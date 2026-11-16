@@ -1,0 +1,124 @@
+"""
+Tests unitarios para el módulo de entrenamiento y modelos neuronales (Fase 2).
+"""
+
+import shutil
+import tempfile
+from pathlib import Path
+import numpy as np
+import pytest
+import torch
+
+from src.training.config import TrainingConfig
+from src.training.dataset import DemonstrationDataset, load_and_split_datasets
+from src.training.evaluate import evaluate_checkpoint
+from src.training.models import Policy1DCNN, PolicyMLP
+from src.training.train import train_policy
+
+
+def test_policy_mlp_forward_and_bounds():
+    cfg = TrainingConfig(input_dim=40, max_linear_vel=0.31, max_angular_vel=1.0)
+    model = PolicyMLP(cfg)
+
+    # Batch de 8 observaciones
+    batch = torch.randn(8, 40)
+    out = model(batch)
+
+    assert out.shape == (8, 2)
+    v = out[:, 0]
+    w = out[:, 1]
+
+    # Comprobar restricciones cinemáticas
+    assert torch.all(v >= 0.0)
+    assert torch.all(v <= 0.31)
+    assert torch.all(w >= -1.0)
+    assert torch.all(w <= 1.0)
+
+
+def test_policy_1dcnn_forward_and_bounds():
+    cfg = TrainingConfig(input_dim=40, max_linear_vel=0.31, max_angular_vel=1.0)
+    model = Policy1DCNN(cfg, num_lidar_bins=36)
+
+    batch = torch.randn(4, 40)
+    out = model(batch)
+
+    assert out.shape == (4, 2)
+    v = out[:, 0]
+    w = out[:, 1]
+
+    assert torch.all(v >= 0.0)
+    assert torch.all(v <= 0.31)
+    assert torch.all(w >= -1.0)
+    assert torch.all(w <= 1.0)
+
+
+def test_model_predict_numpy():
+    model = PolicyMLP()
+    single_obs = np.random.uniform(0.0, 1.0, 40).astype(np.float32)
+
+    pred = model.predict(single_obs)
+    assert isinstance(pred, np.ndarray)
+    assert pred.shape == (2,)
+    assert 0.0 <= pred[0] <= 0.31
+    assert -1.0 <= pred[1] <= 1.0
+
+
+def test_episode_split_no_leakage():
+    # 10 episodios con 10 pasos cada uno (100 muestras)
+    obs = np.random.randn(100, 40).astype(np.float32)
+    acts = np.random.randn(100, 2).astype(np.float32)
+    eps = np.repeat(np.arange(10), 10)
+
+    temp_dir = tempfile.mkdtemp()
+    try:
+        npz_path = Path(temp_dir) / "dummy.npz"
+        np.savez(npz_path, observations=obs, actions=acts, episode_ids=eps)
+
+        train_ds, val_ds, test_ds = load_and_split_datasets([npz_path], val_ratio=0.2, test_ratio=0.2)
+
+        train_eps = set(train_ds.episode_ids.numpy())
+        val_eps = set(val_ds.episode_ids.numpy())
+        test_eps = set(test_ds.episode_ids.numpy())
+
+        # Verificar que no hay solapamiento de episodios entre particiones
+        assert len(train_eps.intersection(val_eps)) == 0
+        assert len(train_eps.intersection(test_eps)) == 0
+        assert len(val_eps.intersection(test_eps)) == 0
+    finally:
+        shutil.rmtree(temp_dir)
+
+
+def test_quick_training_and_evaluation():
+    temp_dir = tempfile.mkdtemp()
+    try:
+        # Generar dataset sintético con patrón predecible
+        n_samples = 60
+        obs = np.ones((n_samples, 40), dtype=np.float32) * 0.5
+        acts = np.tile(np.array([0.2, -0.1], dtype=np.float32), (n_samples, 1))
+        eps = np.repeat(np.arange(6), 10)
+
+        train_ds = DemonstrationDataset(obs[:40], acts[:40], eps[:40])
+        val_ds = DemonstrationDataset(obs[40:50], acts[40:50], eps[40:50])
+        test_ds = DemonstrationDataset(obs[50:], acts[50:], eps[50:])
+
+        cfg = TrainingConfig(
+            epochs=3,
+            batch_size=16,
+            learning_rate=0.01,
+            checkpoint_dir=temp_dir,
+            model_filename="test_policy.pth",
+            device="cpu",
+        )
+
+        model, history = train_policy(train_ds, val_ds, config=cfg, model_type="mlp")
+        ckpt_path = Path(temp_dir) / "test_policy.pth"
+        assert ckpt_path.exists()
+        assert len(history["train_loss"]) == 3
+
+        # Evaluar
+        metrics = evaluate_checkpoint(str(ckpt_path), test_ds, device="cpu")
+        assert "mae_v" in metrics
+        assert "mae_w" in metrics
+        assert metrics["mae_v"] < 0.3
+    finally:
+        shutil.rmtree(temp_dir)
