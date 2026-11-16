@@ -1,7 +1,3 @@
-# ==============================================================================
-# GITIGNORE - ROBÓTICA INTELIGENTE (PRÁCTICA 2)
-# ==============================================================================
-
 # Python
 __pycache__/
 *.py[cod]
@@ -12,68 +8,33 @@ env/
 venv/
 .venv/
 *.egg-info/
-.installed.cfg
-*.egg
-.pytest_cache/
-.coverage
-htmlcov/
 
-# ROS 2 / Colcon Build Artifacts
+# ROS 2 / Colcon
 build/
 install/
 log/
 .colcon/
-colcon.meta
 
-# C / C++ / CMake
+# C / C++ / Compilacion
 *.o
 *.obj
-*.dylib
-*.dll
-CMakeCache.txt
 CMakeFiles/
-CMakeScripts/
-cmake_install.cmake
-Makefile
+CMakeCache.txt
 
-# ROS Bags & Large Sensory Datasets
+# Rosbags y Datasets pesados
 *.db3
 *.db3.*
 *.mcap
 *.bag
 *.pcd
 *.ply
-*.bin
 rosbags/
 datasets/
-1710255615_*
 
-# Editor & System Artifacts
+# Sistema e IDEs
 .DS_Store
 Thumbs.db
 .idea/
 .vscode/
 *.swp
-*.swo
 *~
-*.bak
-
-# Docker logs & temporary mounts
-*.cid
-*.log
-docker_tmp/
-
-# LaTeX Auxiliary Compilation Files
-memoria/*.aux
-memoria/*.log
-memoria/*.out
-memoria/*.toc
-memoria/*.fls
-memoria/*.fdb_latexmk
-memoria/*.synctex.gz
-memoria/*.bbl
-memoria/*.blg
-*.aux
-*.fls
-*.fdb_latexmk
-*.synctex.gz
