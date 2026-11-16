@@ -1,0 +1,201 @@
+\documentclass[11pt,a4paper]{article}
+
+% =============================================================================
+% CONFIGURACIÓN DE PAQUETES Y ESTILO ACADÉMICO EPS-UA
+% =============================================================================
+\usepackage[utf8]{inputenc}
+\usepackage[spanish,es-tabla]{babel}
+\usepackage[margin=2.0cm,top=2.2cm,bottom=2.2cm]{geometry}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsfonts}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{listings}
+\usepackage{microtype}
+\usepackage{hyperref}
+
+% Paleta de colores institucionales
+\definecolor{uaBlue}{RGB}{20, 50, 110}
+\definecolor{uaDarkSlate}{RGB}{35, 45, 60}
+\definecolor{codeBg}{RGB}{248, 249, 250}
+\definecolor{codeFrame}{RGB}{220, 224, 230}
+\definecolor{codeGreen}{RGB}{46, 139, 87}
+\definecolor{codePurple}{RGB}{128, 0, 128}
+
+% Configuración de hipervínculos
+\hypersetup{
+    colorlinks=true,
+    linkcolor=uaBlue,
+    citecolor=uaBlue,
+    urlcolor=uaBlue,
+    pdftitle={Memoria Técnica - Práctica II: Proyecto Abierto de Desarrollo},
+    pdfauthor={Santiago Álvarez Geanta, Guillermo García Blázquez, David Martínez Gómez, Taron Sargsyan}
+}
+
+% Cabeceras y pies de página
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textcolor{uaDarkSlate}{\textbf{Robótica Inteligente} \textbar\ Práctica II: Proyecto de Desarrollo}}
+\fancyhead[R]{\small\textcolor{uaDarkSlate}{EPS \textbar\ Universidad de Alicante}}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.6pt}
+\renewcommand{\footrulewidth}{0.3pt}
+
+% Formato de secciones
+\titleformat{\section}
+  {\normalfont\Large\bfseries\color{uaBlue}}{\thesection}{1em}{}[\titlerule]
+\titleformat{\subsection}
+  {\normalfont\large\bfseries\color{uaDarkSlate}}{\thesubsection}{1em}{}
+\titleformat{\subsubsection}
+  {\normalfont\normalsize\bfseries\color{uaDarkSlate}}{\thesubsubsection}{1em}{}
+
+% Entorno para bloques de código
+\lstset{
+    backgroundcolor=\color{codeBg},
+    frame=single,
+    rulecolor=\color{codeFrame},
+    basicstyle=\ttfamily\footnotesize,
+    keywordstyle=\color{uaBlue}\bfseries,
+    commentstyle=\color{codeGreen}\itshape,
+    stringstyle=\color{codePurple},
+    numbers=none,
+    breaklines=true,
+    breakatwhitespace=true,
+    tabsize=2,
+    showstringspaces=false
+}
+
+% =============================================================================
+% PORTADA Y METADATOS
+% =============================================================================
+\begin{document}
+
+\begin{titlepage}
+    \centering
+    \vspace*{0.5cm}
+    
+    {\Huge \textbf{UNIVERSIDAD DE ALICANTE}}\\[0.3cm]
+    {\LARGE \textbf{Escuela Politécnica Superior}}\\[0.2cm]
+    {\large Grado en Ingeniería en Inteligencia Artificial}\\[1.5cm]
+    
+    \rule{\linewidth}{1.2pt}\\[0.4cm]
+    {\huge \bfseries \textcolor{uaBlue}{PRÁCTICA II: PROYECTO ABIERTO DE DESARROLLO}}\\[0.2cm]
+    {\Large \textbf{Técnicas Avanzadas en Robótica Móvil, SLAM, Percepción y Control}}\\[0.4cm]
+    \rule{\linewidth}{1.2pt}\\[1.5cm]
+    
+    \begin{minipage}{0.48\textwidth}
+        \textbf{Equipo de Trabajo:}
+        \begin{itemize}
+            \item Santiago Álvarez Geanta
+            \item Guillermo García Blázquez
+            \item David Martínez Gómez
+            \item Taron Sargsyan
+        \end{itemize}
+    \end{minipage}
+    \hfill
+    \begin{minipage}{0.48\textwidth}
+        \raggedleft
+        \textbf{Asignatura:} Robótica Inteligente (33683)\\
+        \textbf{Curso Académico:} 2026/2027\\
+        \textbf{Profesorado:} M.A. Muñoz-Bañón, O.M. Mozos\\
+        \textbf{Departamento:} DFISTS\\
+        \textbf{Fecha de Entrega:} Noviembre/Diciembre 2026
+    \end{minipage}
+    
+    \vfill
+    
+    \begin{abstract}
+    \noindent Esta memoria técnica documenta el diseño, formulación matemática, implementación en software y evaluación experimental del proyecto desarrollado para la Práctica II de la asignatura Robótica Inteligente. El trabajo integra el middleware ROS 2 Jazzy, simulación fotorrealista en Gazebo Harmonic, procesamiento sensorial avanzado y evaluación cuantitativa de desempeño.
+    \end{abstract}
+    
+    \vfill
+    {\small Repositorio Oficial del Proyecto: \url{https://github.com/santvz6/RI-Practica-2}}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% =============================================================================
+% 1. INTRODUCCIÓN Y ESTADO DEL ARTE
+% =============================================================================
+\section{Introducción y Estado del Arte}
+\label{sec:intro}
+
+\subsection{Motivación y Contexto}
+El desarrollo de sistemas robóticos autónomos en entornos no estructurados requiere la integración sinérgica de percepción, localización y toma de decisiones. En este proyecto se aborda el reto planteado en el marco de la Práctica II, justificando la selección de la arquitectura y la metodología propuesta.
+
+\subsection{Revisión del Estado del Arte}
+Revisión bibliográfica de los modelos y algoritmos relevantes (SLAM basado en grafos de factores, aprendizaje de políticas de navegación, árboles de comportamiento o segmentación semántica 3D).
+
+% =============================================================================
+% 2. ARQUITECTURA DEL SISTEMA
+% =============================================================================
+\section{Arquitectura del Sistema}
+\label{sec:arquitectura}
+
+\subsection{Diagrama General de Nodos y Middleware}
+Descripción detallada de la arquitectura de comunicación distribuida de ROS 2 Jazzy, incluyendo tópicos publicados/suscritos, servicios sincrónicos y acciones de control.
+
+\subsection{Estructura Cinemática y Transformaciones (TF)}
+Árbol de transformaciones de coordenadas (\texttt{/tf} y \texttt{/tf\_static}) que gobiernan la relación entre el sistema sensor, el chasis de la plataforma y el marco inercial global.
+
+% =============================================================================
+% 3. METODOLOGÍA E IMPLEMENTACIÓN
+% =============================================================================
+\section{Metodología e Implementación}
+\label{sec:metodologia}
+
+\subsection{Modelado Teórico y Algorítmico}
+Desarrollo matemático del enfoque adoptado (e.g. formulación de GTSAM, optimización Gauss-Newton / Levenberg-Marquardt, función de coste ICP, o arquitectura neuronal de clonación de comportamiento).
+
+\subsection{Implementación en ROS 2 y Contenerización}
+Detalles de implementación del código fuente, integración con la pila de simulación (Gazebo Harmonic / Nav2) y configuración del contenedor Docker para garantizar reproducibilidad exacta con un único comando.
+
+% =============================================================================
+% 4. RESULTADOS Y DISCUSIÓN
+% =============================================================================
+\section{Resultados y Discusión}
+\label{sec:resultados}
+
+\subsection{Protocolo Experimental y Entornos de Prueba}
+Descripción de las secuencias sensoriales (Oxford Spires Dataset) o mundos simulados evaluados.
+
+\subsection{Evaluación Cuantitativa y Cualitativa}
+Análisis de métricas de precisión métrica (ATE, RPE), tiempos de cómputo por ciclo, memoria y convergencia del sistema. Tablas comparativas y capturas representativas de la reconstrucción y navegación.
+
+% =============================================================================
+% 5. CONCLUSIONES Y TRABAJO FUTURO
+% =============================================================================
+\section{Conclusiones y Trabajo Futuro}
+\label{sec:conclusiones}
+
+\subsection{Conclusiones}
+Síntesis de los objetivos alcanzados, lecciones aprendidas durante la integración y principales fortalezas del sistema desarrollado.
+
+\subsection{Líneas Futuras}
+Posibles extensiones hacia despliegue en hardware real, optimización en tiempo real sobre GPUs embebidas o integración multirrobot.
+
+% =============================================================================
+% REFERENCIAS
+% =============================================================================
+\begin{thebibliography}{99}
+\bibitem{thrun2005probabilistic}
+S.~Thrun, W.~Burgard, and D.~Fox, \emph{Probabilistic Robotics}. MIT Press, 2005.
+
+\bibitem{cadena2016past}
+C.~Cadena et al., ``Past, Present, and Future of Simultaneous Localization and Mapping: Toward the Robust-Perception Age,'' \emph{IEEE Transactions on Robotics}, vol.~32, no.~6, pp. 1309--1332, 2016.
+
+\bibitem{dellaert2017factor}
+F.~Dellaert and M.~Kaess, ``Factor Graphs for Robot Perception,'' \emph{Foundations and Trends in Robotics}, vol.~6, no.~1-2, pp. 1--139, 2017.
+
+\bibitem{macenski2020marathon}
+S.~Macenski et al., ``The Marathon 2: A Navigation System,'' \emph{IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)}, 2020.
+\end{thebibliography}
+
+\end{document}
