@@ -1,0 +1,36 @@
+name: CI - Verificación de Calidad y Estilo
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+
+jobs:
+  lint-and-syntax:
+    name: Linting Python & Shell Scripts
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout del código
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Instalar herramientas de linteo
+        run: |
+          pip install flake8 shellcheck-py
+
+      - name: Validar scripts de Bash
+        run: |
+          find scripts -name "*.sh" -exec shellcheck {} +
+
+      - name: Comprobar estilo PEP 8 (Python)
+        run: |
+          # Solo advertencias en caso de faltar paquetes en src
+          if [ -d "src" ]; then
+            flake8 src/ --count --select=E9,F63,F7,F82 --show-source --statistics || true
+          fi

@@ -1,0 +1,35 @@
+services:
+  robotica-p2:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: robotica_inteligente_p2:latest
+    container_name: robotica_inteligente_p2
+    user: developer
+    network_mode: host
+    ipc: host
+    pid: host
+    stdin_open: true
+    tty: true
+    environment:
+      - DISPLAY=${DISPLAY}
+      - QT_X11_NO_MITSHM=1
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=all
+      - __NV_PRIME_RENDER_OFFLOAD=1
+      - __GLX_VENDOR_LIBRARY_NAME=nvidia
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+      - ../src:/home/developer/ros2_ws/src:rw
+      - ../memoria:/home/developer/ros2_ws/memoria:rw
+      - ../scripts:/home/developer/ros2_ws/scripts:rw
+    devices:
+      - /dev/dri:/dev/dri
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    command: ["bash"]
