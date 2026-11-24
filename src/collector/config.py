@@ -10,6 +10,11 @@ from typing import Tuple
 class CollectorConfig:
     """Parámetros de configuración del sistema de recolección de trayectorias."""
 
+    # Tópicos ROS 2
+    odom_topic: str = "/odom"
+    cmd_vel_topic: str = "/cmd_vel"
+    scan_topic: str = "/scan"
+
     # Parámetros del sensor LiDAR
     num_lidar_bins: int = 36          # Número de sectores equiespaciados (360° / 36 = 10° por haz)
     lidar_min_range: float = 0.05     # Distancia mínima detectable (m)

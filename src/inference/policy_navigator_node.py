@@ -26,6 +26,10 @@ try:
     from rclpy.node import Node
     from rclpy.qos import QoSHistoryPolicy, QoSProfile, QoSReliabilityPolicy
     from geometry_msgs.msg import PoseStamped, Twist
+    try:
+        from geometry_msgs.msg import TwistStamped
+    except ImportError:
+        TwistStamped = None
     from nav_msgs.msg import Odometry
     from sensor_msgs.msg import LaserScan
     HAS_ROS2 = True
@@ -36,6 +40,7 @@ except (ImportError, ModuleNotFoundError):
     Odometry = object
     PoseStamped = object
     Twist = object
+    TwistStamped = None
 
 try:
     from src.collector.config import CollectorConfig
@@ -109,8 +114,15 @@ class PolicyNavigatorNode(Node):
         # 4. Suscriptores y Publicadores
         self._scan_sub = self.create_subscription(LaserScan, "/scan", self._scan_cb, sensor_qos)
         self._odom_sub = self.create_subscription(Odometry, "/odom", self._odom_cb, 10)
+        self._sim_odom_sub = self.create_subscription(Odometry, "/sim_ground_truth_pose", self._sim_odom_cb, sensor_qos)
         self._goal_sub = self.create_subscription(PoseStamped, "/goal_pose", self._goal_cb, 10)
-        self._cmd_pub = self.create_publisher(Twist, "/cmd_vel", 10)
+        
+        # Publicadores: soporta TwistStamped (/cmd_vel) y Twist (/cmd_vel_unstamped)
+        if TwistStamped is not None:
+            self._cmd_pub = self.create_publisher(TwistStamped, "/cmd_vel", 10)
+        else:
+            self._cmd_pub = self.create_publisher(Twist, "/cmd_vel", 10)
+        self._cmd_unstamped_pub = self.create_publisher(Twist, "/cmd_vel_unstamped", 10)
 
         # 5. Timer del bucle de control reactivo
         period = 1.0 / self.rate_hz
@@ -148,6 +160,10 @@ class PolicyNavigatorNode(Node):
 
     def _odom_cb(self, msg: Odometry):
         self._latest_odom = msg
+
+    def _sim_odom_cb(self, msg: Odometry):
+        if self._latest_odom is None:
+            self._latest_odom = msg
 
     def _goal_cb(self, msg: PoseStamped):
         gx = msg.pose.position.x
@@ -226,25 +242,46 @@ class PolicyNavigatorNode(Node):
             )
             return
 
-        # 7. Publicar comando de velocidad
-        cmd = Twist()
-        cmd.linear.x = float(final_action[0])
-        cmd.angular.z = float(final_action[1])
-        self._cmd_pub.publish(cmd)
+        # 7. Publicar comando de velocidad (TwistStamped y Twist)
+        v_cmd = float(final_action[0])
+        w_cmd = float(final_action[1])
+        if TwistStamped is not None:
+            ts_cmd = TwistStamped()
+            ts_cmd.header.stamp = self.get_clock().now().to_msg()
+            ts_cmd.header.frame_id = "base_link"
+            ts_cmd.twist.linear.x = v_cmd
+            ts_cmd.twist.angular.z = w_cmd
+            self._cmd_pub.publish(ts_cmd)
+        else:
+            cmd = Twist()
+            cmd.linear.x = v_cmd
+            cmd.angular.z = w_cmd
+            self._cmd_pub.publish(cmd)
+
+        unstamped_cmd = Twist()
+        unstamped_cmd.linear.x = v_cmd
+        unstamped_cmd.angular.z = w_cmd
+        self._cmd_unstamped_pub.publish(unstamped_cmd)
 
         # Log informativo periódico
         sys.stdout.write(
             f"\r[IL Nav] Distancia: {dist_m:5.2f}m | Meta: ({gx:.1f}, {gy:.1f}) | "
-            f"Cmd: v={cmd.linear.x:4.2f} m/s, w={cmd.angular.z:5.2f} rad/s | "
+            f"Cmd: v={v_cmd:4.2f} m/s, w={w_cmd:5.2f} rad/s | "
             f"Min LiDAR: {min_dist:4.2f}m | Estado: {safety_status}   "
         )
         sys.stdout.flush()
 
     def _stop_robot(self):
-        stop_cmd = Twist()
-        stop_cmd.linear.x = 0.0
-        stop_cmd.angular.z = 0.0
-        self._cmd_pub.publish(stop_cmd)
+        if TwistStamped is not None:
+            ts_cmd = TwistStamped()
+            ts_cmd.header.stamp = self.get_clock().now().to_msg()
+            ts_cmd.header.frame_id = "base_link"
+            self._cmd_pub.publish(ts_cmd)
+        else:
+            stop_cmd = Twist()
+            self._cmd_pub.publish(stop_cmd)
+        stop_unstamped = Twist()
+        self._cmd_unstamped_pub.publish(stop_unstamped)
 
 
 def main():

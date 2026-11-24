@@ -27,6 +27,10 @@ from rclpy.qos import QoSHistoryPolicy, QoSProfile, QoSReliabilityPolicy
 
 from action_msgs.msg import GoalStatus
 from geometry_msgs.msg import Point, PoseStamped, Quaternion, Twist
+try:
+    from geometry_msgs.msg import TwistStamped
+except ImportError:
+    TwistStamped = None
 from nav_msgs.msg import Odometry
 from nav2_msgs.action import NavigateToPose
 from sensor_msgs.msg import LaserScan
@@ -102,14 +106,25 @@ class AutoRecorderNode(Node):
 
         # Suscripciones
         self._scan_sub = self.create_subscription(
-            LaserScan, "/scan", self._scan_callback, sensor_qos
+            LaserScan, self.config.scan_topic, self._scan_callback, sensor_qos
         )
         self._odom_sub = self.create_subscription(
-            Odometry, "/odom", self._odom_callback, 10
+            Odometry, self.config.odom_topic, self._odom_callback, 10
         )
-        self._cmd_sub = self.create_subscription(
-            Twist, "/cmd_vel", self._cmd_callback, 10
+        # Respaldo: si /odom no publica, suscripción a ground truth en simulación
+        self._sim_odom_sub = self.create_subscription(
+            Odometry, "/sim_ground_truth_pose", self._sim_odom_callback, sensor_qos
         )
+
+        # Suscripción a cmd_vel (soporta TwistStamped de TB4 Gazebo y Twist estándar)
+        if TwistStamped is not None:
+            self._cmd_sub = self.create_subscription(
+                TwistStamped, self.config.cmd_vel_topic, self._cmd_callback, 10
+            )
+        else:
+            self._cmd_sub = self.create_subscription(
+                Twist, self.config.cmd_vel_topic, self._cmd_callback, 10
+            )
 
         # Cliente de acción de Nav2
         self._nav2_client = ActionClient(self, NavigateToPose, "navigate_to_pose")
@@ -134,8 +149,15 @@ class AutoRecorderNode(Node):
     def _odom_callback(self, msg: Odometry):
         self._latest_odom = msg
 
-    def _cmd_callback(self, msg: Twist):
-        self._latest_cmd_vel = msg
+    def _sim_odom_callback(self, msg: Odometry):
+        if self._latest_odom is None:
+            self._latest_odom = msg
+
+    def _cmd_callback(self, msg):
+        if hasattr(msg, "twist"):
+            self._latest_cmd_vel = msg.twist
+        else:
+            self._latest_cmd_vel = msg
 
     # -------------------------------------------------------------------------
     # Muestreo Periódico de Pares (Estado, Acción)
@@ -304,22 +326,35 @@ def main(args=None):
     parser = argparse.ArgumentParser(description="Recolector de demostraciones Nav2 para Imitation Learning.")
     parser.add_argument("--episodes", type=int, default=20, help="Número de episodios exitosos a recolectar")
     parser.add_argument("--rate", type=float, default=10.0, help="Frecuencia de muestreo en Hz (defecto: 10)")
+    parser.add_argument("--odom-topic", type=str, default="/odom", help="Tópico de odometría (/odom o /sim_ground_truth_pose)")
+    parser.add_argument("--cmd-vel-topic", type=str, default="/cmd_vel", help="Tópico de velocidad (/cmd_vel o /cmd_vel_nav)")
     parsed_args, remaining_args = parser.parse_known_args()
 
     rclpy.init(args=remaining_args)
 
-    cfg = CollectorConfig(sample_rate_hz=parsed_args.rate)
+    cfg = CollectorConfig(
+        sample_rate_hz=parsed_args.rate,
+        odom_topic=parsed_args.odom_topic,
+        cmd_vel_topic=parsed_args.cmd_vel_topic,
+    )
     node = AutoRecorderNode(config=cfg, target_episodes=parsed_args.episodes)
 
     try:
+        from rclpy.executors import ExternalShutdownException
+        shutdown_exceptions = (KeyboardInterrupt, ExternalShutdownException)
+    except ImportError:
+        shutdown_exceptions = (KeyboardInterrupt,)
+
+    try:
         rclpy.spin(node)
-    except KeyboardInterrupt:
+    except shutdown_exceptions:
         node.get_logger().info("Interrupción por usuario. Guardando muestras acumuladas...")
         if node.dataset_writer.total_samples > 0:
             node.dataset_writer.save()
     finally:
         node.destroy_node()
-        rclpy.shutdown()
+        if rclpy.ok():
+            rclpy.shutdown()
 
 
 if __name__ == "__main__":
