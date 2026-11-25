@@ -203,6 +203,12 @@ class PolicyNavigatorNode(Node):
             max_goal_dist=10.0,
         )
 
+        # Mitigación de Causal Confusion (de Haan et al., 2019):
+        # Si el robot está detenido y la meta está a distancia, inyectar velocidad previa
+        # nominal para romper inercia de reposo
+        if self._goal_active and dist_m > self.goal_tolerance and curr_v < 0.08:
+            curr_v = 0.18
+
         # 3. Procesar escaneo LiDAR
         raw_ranges = list(self._latest_scan.ranges)
         lidar_feat = self.lidar_processor.process(raw_ranges)
@@ -305,12 +311,24 @@ def main():
         node.set_goal(args.goal[0], args.goal[1])
 
     try:
+        from rclpy.executors import ExternalShutdownException
+        shutdown_exceptions = (KeyboardInterrupt, ExternalShutdownException)
+    except ImportError:
+        shutdown_exceptions = (KeyboardInterrupt,)
+
+    try:
         rclpy.spin(node)
-    except KeyboardInterrupt:
-        node._stop_robot()
+    except shutdown_exceptions:
+        pass
     finally:
+        try:
+            if rclpy.ok():
+                node._stop_robot()
+        except Exception:
+            pass
         node.destroy_node()
-        rclpy.shutdown()
+        if rclpy.ok():
+            rclpy.shutdown()
 
 
 if __name__ == "__main__":
