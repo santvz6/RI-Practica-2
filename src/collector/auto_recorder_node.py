@@ -317,9 +317,10 @@ class AutoRecorderNode(Node):
         except Exception as e:
             self.get_logger().error(f"Error al guardar dataset: {e}")
 
-        # Parar timers
+        # Parar timers y salir limpiamente
         self._sample_timer.cancel()
         self._manager_timer.cancel()
+        raise SystemExit(0)
 
 
 def main(args=None):
