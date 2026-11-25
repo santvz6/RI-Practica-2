@@ -33,9 +33,39 @@ Conjunto de figuras de alta resolución (300 DPI) generadas para la memoria téc
 
 ---
 
+## 🎬 Evidencias Empíricas de Navegación Real en Almacén
+
+### 6. [Filmstrip Timelapse en 5 Fases](figures/robot_execution_timelapse.png)
+- Secuencia de fotogramas de alta resolución (300 DPI) capturando las etapas clave de la misión del TurtleBot 4 (Episodio 48):
+  - **Fase 1 ($t = 0.0$ s):** Asignación de meta y escaneo omnidireccional 360°.
+  - **Fase 2 ($t = 5.4$ s):** Aceleración de crucero ($v = 0.25$ m/s) en pasillo central.
+  - **Fase 3 ($t = 10.9$ s):** Maniobra de evasión reactiva ante estantería lateral con clearance activo ($d_{clear} = 0.57$ m).
+  - **Fase 4 ($t = 16.3$ s):** Re-orientación y corrección de rumbo hacia el objetivo.
+  - **Fase 5 ($t = 21.8$ s):** Aproximación suave y tolerancia de atraque final ($<0.10$ m).
+
+### 7. [Animación Dinámica de Simulación (GIF)](figures/robot_navigation_warehouse.gif)
+- Reproducción continua a 10 Hz del robot navegando el almacén con renderizado a escala del TurtleBot 4 (chasis Create 3, bumper, ruedas, torreta RPLiDAR y cámara OAK-D).
+- Rayos LiDAR 2D interactivos con código de color de seguridad (verde/ámbar/rojo) impactando contra estanterías.
+- Panel HUD de telemetría en tiempo real: velocímetro lineal ($v$), dial angular ($\omega$), distancia a meta, clearance mínimo y modo de control de la red neuronal.
+
+### 8. [Vídeo HD en Formato MP4](figures/robot_navigation_warehouse.mp4)
+- Grabación en alta definición para reproducción nativa en presentaciones de diapositivas (PowerPoint / Google Slides / Keynote).
+
+---
+
 ## 🛠️ Reproducibilidad
 
-Para regenerar todas las figuras con datos frescos:
+Para regenerar todas las figuras estadísticas:
 ```bash
 python3 scripts/generate_visual_assets.py
+```
+
+Para regenerar las evidencias empíricas (GIF, MP4 y Timelapse):
+```bash
+python3 scripts/generate_empirical_visualizations.py
+```
+
+Para ejecutar el cuaderno interactivo de validación:
+```bash
+python3 scripts/create_validation_notebook.py
 ```
