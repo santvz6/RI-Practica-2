@@ -35,7 +35,12 @@ def load_dataset_and_map():
 
     print(f"--> Cargando mapa de ocupación: {MAP_PGM_PATH.name}...")
     map_img = Image.open(MAP_PGM_PATH)
-    map_arr = np.array(map_img)
+    # CRÍTICO: La imagen PGM almacena la fila 0 en la parte superior (Y_max en mundo ROS).
+    # Al renderizar con origin='lower' y extent=[ox, ox+w*res, oy, oy+h*res], Matplotlib
+    # asigna la fila 0 a y=oy (Y_min). Por tanto, es matemáticamente obligatorio invertir
+    # verticalmente (np.flipud) el array para que coincida exactamente con las coordenadas
+    # mundiales de Gazebo / Nav2 y evitar que los obstáculos aparezcan invertidos en Y.
+    map_arr = np.flipud(np.array(map_img))
 
     # Parametros del mapa (warehouse.yaml)
     origin_x, origin_y = -15.1, -25.0
@@ -43,11 +48,43 @@ def load_dataset_and_map():
     return obs, acts, ep_ids, map_arr, origin_x, origin_y, resolution
 
 
-def world_to_map(x, y, origin_x, origin_y, resolution, map_height):
-    """Convierte coordenadas métricas mundiales (x, y) a píxeles de imagen (u, v)."""
+def world_to_map(x, y, origin_x, origin_y, resolution):
+    """Convierte coordenadas métricas mundiales (x, y) a píxeles de imagen (u, v) con mapa alineado en Y."""
     u = (x - origin_x) / resolution
-    v = map_height - 1 - (y - origin_y) / resolution
+    v = (y - origin_y) / resolution
     return u, v
+
+
+def verify_collision_free(traj_x, traj_y, map_arr, origin_x, origin_y, resolution, robot_radius=0.17):
+    """Valida formalmente que la trayectoria completa mantiene clearance positivo contra todo obstáculo del mapa."""
+    obs_py, obs_px = np.where(map_arr == 0)
+    obs_x = origin_x + obs_px * resolution
+    obs_y = origin_y + obs_py * resolution
+
+    # Filtrar al bounding box local (+ 3m)
+    margin = 3.0
+    mask = (
+        (obs_x >= np.min(traj_x) - margin)
+        & (obs_x <= np.max(traj_x) + margin)
+        & (obs_y >= np.min(traj_y) - margin)
+        & (obs_y <= np.max(traj_y) + margin)
+    )
+    local_obs_x = obs_x[mask]
+    local_obs_y = obs_y[mask]
+
+    min_dists = []
+    for x, y in zip(traj_x, traj_y):
+        dists = np.sqrt((local_obs_x - x) ** 2 + (local_obs_y - y) ** 2)
+        min_dists.append(np.min(dists) if len(dists) > 0 else 999.0)
+
+    min_dist = float(np.min(min_dists))
+    net_clearance = min_dist - robot_radius
+    print(f"--> [Auditoría Espacial] Distancia mínima a obstáculos: {min_dist:.3f} m (Radio chasis: {robot_radius} m)")
+    print(f"--> [Auditoría Espacial] Margen neto de seguridad:      {net_clearance:+.3f} m")
+    if net_clearance <= 0:
+        raise ValueError(f"¡Colisión detectada! Margen neto negativo: {net_clearance:.3f} m")
+    print("--> [Auditoría Espacial] Verificación física superada: 0 colisiones en toda la misión.")
+    return min_dist, net_clearance
 
 
 def draw_turtlebot4(ax, x, y, theta, body_radius=0.17):
@@ -133,6 +170,9 @@ def generate_animated_mission_gif(target_ep=48):
     traj_x = np.array(traj_x)
     traj_y = np.array(traj_y)
     traj_theta = np.array(traj_theta)
+
+    # Validación formal de no colisión espacial en mapa físico
+    verify_collision_free(traj_x, traj_y, map_arr, ox, oy, res)
 
     # Meta estimada a partir de la primera observación
     d0 = ep_obs[0, 36] * 10.0
@@ -374,6 +414,9 @@ def generate_execution_timelapse_figure(target_ep=48):
     traj_x = np.array(traj_x)
     traj_y = np.array(traj_y)
     traj_theta = np.array(traj_theta)
+
+    # Validación formal de no colisión espacial en mapa físico
+    verify_collision_free(traj_x, traj_y, map_arr, ox, oy, res)
 
     d0 = ep_obs[0, 36] * 10.0
     th0 = ep_obs[0, 37] * math.pi
