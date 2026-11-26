@@ -36,20 +36,24 @@ Conjunto de figuras de alta resolución (300 DPI) generadas para la memoria téc
 ## 🎬 Evidencias Empíricas de Navegación Real en Almacén
 
 ### 6. [Filmstrip Timelapse en 5 Fases](figures/robot_execution_timelapse.png)
-- Secuencia de fotogramas de alta resolución (300 DPI) capturando las etapas clave de la misión del TurtleBot 4 (Episodio 48):
-  - **Fase 1 ($t = 0.0$ s):** Asignación de meta y escaneo omnidireccional 360°.
-  - **Fase 2 ($t = 5.4$ s):** Aceleración de crucero ($v = 0.25$ m/s) en pasillo central.
-  - **Fase 3 ($t = 10.9$ s):** Maniobra de evasión reactiva ante estantería lateral con clearance activo ($d_{clear} = 0.57$ m).
-  - **Fase 4 ($t = 16.3$ s):** Re-orientación y corrección de rumbo hacia el objetivo.
-  - **Fase 5 ($t = 21.8$ s):** Aproximación suave y tolerancia de atraque final ($<0.10$ m).
+- Secuencia de fotogramas de alta resolución (300 DPI) del TurtleBot 4 en `warehouse` (**Episodio 11**, $6.71$ m recorridos):
+  - **Fase 1 ($t = 0.0$ s):** Inicio bloqueado en pasillo sur entre estantería inferior y `shelf_7`.
+  - **Fase 2 ($t = 8.0$ s):** Maniobra de rodeo estrecho en esquina de `shelf_7` (clearance LiDAR activo de $0.52$–$0.56$ m).
+  - **Fase 3 ($t = 14.3$ s):** Salida limpia al pasillo central tras superar el obstáculo.
+  - **Fase 4 ($t = 22.1$ s):** Crucero estable ($v = 0.26$ m/s) por pasillo norte.
+  - **Fase 5 ($t = 29.8$ s):** Deceleración y parada final certificada por Nav2.
 
-### 7. [Animación Dinámica de Simulación (GIF)](figures/robot_navigation_warehouse.gif)
-- Reproducción continua a 10 Hz del robot navegando el almacén con renderizado a escala del TurtleBot 4 (chasis Create 3, bumper, ruedas, torreta RPLiDAR y cámara OAK-D).
-- Rayos LiDAR 2D interactivos con código de color de seguridad (verde/ámbar/rojo) impactando contra estanterías.
-- Panel HUD de telemetría en tiempo real: velocímetro lineal ($v$), dial angular ($\omega$), distancia a meta, clearance mínimo y modo de control de la red neuronal.
+### 7. [Evaluación Multi-Escenario en Paralelo (4 Niveles de Dificultad)](figures/robot_multi_scenarios_parallel.png)
+- Comparativa 2×4 (300 DPI) enfrentando simultáneamente 4 regímenes reales crecientes de dificultad en Gazebo:
+  - **Nivel 1 — Fácil (`Ep. 2`):** Pasillo abierto directo ($4.18$ m, clearance mínimo $1.36$ m).
+  - **Nivel 2 — Intermedio (`Ep. 11`):** Evasión de esquina de `shelf_7` ($6.71$ m, $288.7^\circ$ de giro, clearance mínimo $0.52$ m).
+  - **Nivel 3 — Difícil (`Ep. 24`):** Travesía larga norte $\to$ sur ($7.29$ m) con entrada al corralón sur frente a estantería inferior ($0.55$ m).
+  - **Nivel 4 — Súper Difícil (`Ep. 49`):** Paso por hueco estrecho entre `Person 1` y extremo este de `shelf_7` ($0.43$ m) seguido de giro cerrado de $400^\circ$.
+- Incluye curvas temporales sincronizadas de velocidad lineal $v(t)$ y clearance mínimo LiDAR $d_{min}(t)$.
 
-### 8. [Vídeo HD en Formato MP4](figures/robot_navigation_warehouse.mp4)
-- Grabación en alta definición para reproducción nativa en presentaciones de diapositivas (PowerPoint / Google Slides / Keynote).
+### 8. [Animación Dinámica de Simulación (GIF y MP4)](figures/robot_navigation_warehouse.mp4)
+- Reproducción individual a 10 Hz (**Episodio 11**: [`robot_navigation_warehouse.gif`](figures/robot_navigation_warehouse.gif) / [`robot_navigation_warehouse.mp4`](figures/robot_navigation_warehouse.mp4)) y **cuadrícula paralela 2×2** con los 4 niveles simultáneos ([`robot_multi_scenarios_parallel.gif`](figures/robot_multi_scenarios_parallel.gif) / [`robot_multi_scenarios_parallel.mp4`](figures/robot_multi_scenarios_parallel.mp4)).
+- Renderizado a escala del TurtleBot 4 (chasis Create 3, bumper, ruedas, torreta RPLiDAR y cámara OAK-D), rayos LiDAR con código de color y cabina de telemetría en tiempo real.
 
 ---
 

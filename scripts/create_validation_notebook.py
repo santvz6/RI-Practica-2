@@ -543,12 +543,13 @@ plt.show()
 """
     nb.cells.append(new_code_cell(c13))
 
-    # Celda 14: Seccion 7 MD - Evidencia Empírica Dinámica
+    # Celda 14: Seccion 7 MD - Evidencia Empírica Dinámica y Multi-Escenario
     c14 = """---
-## 7. Evidencia Empírica Dinámica de la Navegación Real (Timelapse, GIF y Vídeo)
-Para corroborar el comportamiento reactivo y guiado del TurtleBot 4 en el escenario de almacén:
-1. **Filmstrip Timelapse (5 Fases):** Captura secuencial del avance del robot, rayos LiDAR activos y clearance.
-2. **Animación Dinámica (GIF y MP4):** Simulación completa a 10 Hz con cabina de telemetría y HUD de control.
+## 7. Evidencia Empírica Dinámica y Multi-Escenario (Timelapse, Paralelo 4 Niveles, GIF y Vídeo)
+Para corroborar el comportamiento reactivo y guiado del TurtleBot 4 en distintos niveles de dificultad del almacén:
+1. **Filmstrip Timelapse (5 Fases - Episodio 11):** Evasión estrecha rodeando estantería `shelf_7` con rayos LiDAR activos.
+2. **Comparativa Multi-Escenario en Paralelo (4 Niveles):** Contrastes simultáneos entre *Fácil (Ep. 2)*, *Intermedio (Ep. 11)*, *Difícil (Ep. 24)* y *Súper Difícil (Ep. 49)*.
+3. **Animaciones Dinámicas (GIF y MP4):** Simulación individual (Ep. 11) y cuadrícula paralela 2×2 a 10 Hz con telemetría.
 """
     nb.cells.append(new_markdown_cell(c14))
 
@@ -557,22 +558,36 @@ Para corroborar el comportamiento reactivo y guiado del TurtleBot 4 en el escena
 if timelapse_path.exists():
     from PIL import Image
     im = Image.open(timelapse_path)
-    plt.figure(figsize=(18, 4.2), dpi=150)
+    plt.figure(figsize=(18, 4.4), dpi=150)
     plt.imshow(im)
     plt.axis("off")
     plt.title("Evidencia Empírica de Navegación: Evasión de Estantería en Warehouse (Episodio 11)",
               fontweight="bold", fontsize=12, pad=10)
     plt.show()
 
+multi_path = FIGURES_DIR / "robot_multi_scenarios_parallel.png"
+if multi_path.exists():
+    from PIL import Image
+    im_multi = Image.open(multi_path)
+    plt.figure(figsize=(18, 8.8), dpi=150)
+    plt.imshow(im_multi)
+    plt.axis("off")
+    plt.title("Evaluación Paralela en 4 Niveles de Dificultad: Fácil → Súper Difícil",
+              fontweight="bold", fontsize=12, pad=10)
+    plt.show()
+
 print("="*75)
 print(" RECURSOS EMPÍRICOS MULTIMEDIA GENERADOS PARA LA DEFENSA")
 print("="*75)
-gif_p = FIGURES_DIR / "robot_navigation_warehouse.gif"
-mp4_p = FIGURES_DIR / "robot_navigation_warehouse.mp4"
-if gif_p.exists():
-    print(f" ✓ GIF Animado:  {gif_p.name} ({gif_p.stat().st_size / (1024*1024):.2f} MB)")
-if mp4_p.exists():
-    print(f" ✓ Vídeo HD MP4: {mp4_p.name} ({mp4_p.stat().st_size / (1024*1024):.2f} MB)")
+for media_name in [
+    "robot_navigation_warehouse.gif",
+    "robot_navigation_warehouse.mp4",
+    "robot_multi_scenarios_parallel.gif",
+    "robot_multi_scenarios_parallel.mp4",
+]:
+    mp = FIGURES_DIR / media_name
+    if mp.exists():
+        print(f" ✓ {mp.name:<38} ({mp.stat().st_size / (1024*1024):.2f} MB)")
 print("="*75)
 """
     nb.cells.append(new_code_cell(c15))
@@ -604,6 +619,9 @@ artifacts_to_hash = [
     FIGURES_DIR / "robot_execution_timelapse.png",
     FIGURES_DIR / "robot_navigation_warehouse.gif",
     FIGURES_DIR / "robot_navigation_warehouse.mp4",
+    FIGURES_DIR / "robot_multi_scenarios_parallel.png",
+    FIGURES_DIR / "robot_multi_scenarios_parallel.gif",
+    FIGURES_DIR / "robot_multi_scenarios_parallel.mp4",
 ]
 
 print("="*105)
