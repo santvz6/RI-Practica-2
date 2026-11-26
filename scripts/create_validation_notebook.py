@@ -560,7 +560,7 @@ if timelapse_path.exists():
     plt.figure(figsize=(18, 4.2), dpi=150)
     plt.imshow(im)
     plt.axis("off")
-    plt.title("Evidencia Empírica de Navegación: Secuencia Temporal en 5 Fases del TurtleBot 4 (Episodio 2)",
+    plt.title("Evidencia Empírica de Navegación: Evasión de Estantería en Warehouse (Episodio 11)",
               fontweight="bold", fontsize=12, pad=10)
     plt.show()
 

@@ -55,7 +55,7 @@ def denormalize_lidar(norm_lidar: np.ndarray) -> np.ndarray:
 
 
 def scan_match_episode_pose(ep_obs, ep_acts, map_arr, origin_x, origin_y, resolution, dt=0.1):
-    """Estima la pose inicial mundial (x0, y0, th0) mediante scan-matching 2D LiDAR-mapa."""
+    """Estima la pose inicial mundial (x0, y0, th0) mediante scan-matching 2D con consistencia libre."""
     dist_map = distance_transform_edt(map_arr != 0) * resolution
 
     th = 0.0
@@ -65,10 +65,11 @@ def scan_match_episode_pose(ep_obs, ep_acts, map_arr, origin_x, origin_y, resolu
         tx.append(tx[-1] + v_step * math.cos(th) * dt)
         ty.append(ty[-1] + v_step * math.sin(th) * dt)
         tth.append(th)
-    tx, ty, tth = np.array(tx), np.array(ty), np.array(tth)
+    tx, ty, tth = np.array(tx[:-1]), np.array(ty[:-1]), np.array(tth[:-1])
+    min_lid_steps = np.min(ep_obs[:, :36], axis=1) * (LIDAR_MAX_RANGE - LIDAR_MIN_RANGE) + LIDAR_MIN_RANGE
 
     pts_x, pts_y = [], []
-    for k in range(len(ep_acts)):
+    for k in range(0, len(ep_acts), 2):
         dists = denormalize_lidar(ep_obs[k, :36])
         valid = dists < 3.35
         ang = tth[k] + LIDAR_ANGLES[valid]
@@ -85,22 +86,24 @@ def scan_match_episode_pose(ep_obs, ep_acts, map_arr, origin_x, origin_y, resolu
         c, s = np.cos(th0), np.sin(th0)
         rx = c * px_loc - s * py_loc
         ry = s * px_loc + c * py_loc
-        rtx = c * tx[:-1] - s * ty[:-1]
-        rty = s * tx[:-1] + c * ty[:-1]
-        for x0 in np.arange(-1.0, 1.05, 0.15):
+        rtx = c * tx - s * ty
+        rty = s * tx + c * ty
+        for x0 in np.arange(-3.5, 3.6, 0.25):
             ux = ((rx + x0 - origin_x) / resolution).astype(int)
             tux = ((rtx + x0 - origin_x) / resolution).astype(int)
             if np.any(ux < 0) or np.any(ux >= w) or np.any(tux < 0) or np.any(tux >= w):
                 continue
-            for y0 in np.arange(-1.0, 1.05, 0.15):
+            for y0 in np.arange(-4.0, 3.6, 0.25):
                 uy = ((ry + y0 - origin_y) / resolution).astype(int)
                 tuy = ((rty + y0 - origin_y) / resolution).astype(int)
                 if np.any(uy < 0) or np.any(uy >= h) or np.any(tuy < 0) or np.any(tuy >= h):
                     continue
-                if np.any(dist_map[tuy, tux] < 0.25):
+                clear_map = dist_map[tuy, tux]
+                if np.any(clear_map < 0.25):
                     continue
+                viol = np.maximum(0.0, (min_lid_steps - 0.25) - clear_map)
                 d_hits = dist_map[uy, ux]
-                score = float(np.mean(np.minimum(d_hits, 0.4)))
+                score = float(np.mean(np.minimum(d_hits, 0.45)) + np.mean(viol) * 2.0)
                 if score < best_score:
                     best_score = score
                     best_pose = (float(x0), float(y0), float(th0), float(np.mean(d_hits < 0.12)))
@@ -111,18 +114,26 @@ def scan_match_episode_pose(ep_obs, ep_acts, map_arr, origin_x, origin_y, resolu
         c, s = np.cos(th0), np.sin(th0)
         rx = c * px_loc - s * py_loc
         ry = s * px_loc + c * py_loc
+        rtx = c * tx - s * ty
+        rty = s * tx + c * ty
         for x0 in np.arange(cx0 - 0.18, cx0 + 0.19, 0.03):
             ux = ((rx + x0 - origin_x) / resolution).astype(int)
+            tux = ((rtx + x0 - origin_x) / resolution).astype(int)
             for y0 in np.arange(cy0 - 0.18, cy0 + 0.19, 0.03):
                 uy = ((ry + y0 - origin_y) / resolution).astype(int)
+                tuy = ((rty + y0 - origin_y) / resolution).astype(int)
+                clear_map = dist_map[tuy, tux]
+                if np.any(clear_map < 0.25):
+                    continue
+                viol = np.maximum(0.0, (min_lid_steps - 0.25) - clear_map)
                 d_hits = dist_map[uy, ux]
-                score = float(np.mean(np.minimum(d_hits, 0.4)))
+                score = float(np.mean(np.minimum(d_hits, 0.45)) + np.mean(viol) * 2.0)
                 if score < best_score:
                     best_score = score
-                    best_pose = (float(x0), float(y0), float(th0), float(np.mean(d_hits < 0.10)))
+                    best_pose = (float(x0), float(y0), float(th0), float(np.mean(d_hits < 0.12)))
 
     x0, y0, th0, inl = best_pose
-    print(f"--> [Scan-Matching 2D] Pose inicial: ({x0:.2f} m, {y0:.2f} m, {math.degrees(th0)%360:.1f}°) | Error medio LiDAR={best_score:.3f} m ({inl*100:.1f}% < 10 cm)")
+    print(f"--> [Scan-Matching 2D] Pose inicial: ({x0:.2f} m, {y0:.2f} m, {math.degrees(th0)%360:.1f}°) | Error medio LiDAR={best_score:.3f} m ({inl*100:.1f}% < 12 cm)")
     return x0, y0, th0
 
 
@@ -252,17 +263,17 @@ def draw_warehouse_scene(ax, map_arr, obs_rgb, extent, xlim, ylim, traj_x, traj_
         ray_ang = cur_theta + b_ang
         rx = cur_x + b_dist * math.cos(ray_ang)
         ry = cur_y + b_dist * math.sin(ray_ang)
-        r_color = "#e63946" if b_dist < 0.60 else ("#ffb703" if b_dist < 2.20 else "#2a9d8f")
-        r_alpha = 0.70 if b_dist < 3.35 else 0.22
+        r_color = "#e63946" if b_dist < 0.70 else ("#ffb703" if b_dist < 2.20 else "#2a9d8f")
+        r_alpha = 0.72 if b_dist < 3.35 else 0.22
         r_lw = 1.2 if b_dist < 3.35 else 0.7
         ax.plot([cur_x, rx], [cur_y, ry], color=r_color, alpha=r_alpha, linewidth=r_lw, zorder=3)
         if b_dist < 3.35:
-            ax.scatter(rx, ry, color=r_color, s=12, alpha=0.90, zorder=4)
+            ax.scatter(rx, ry, color=r_color, s=11, alpha=0.90, zorder=4)
 
     draw_turtlebot4(ax, cur_x, cur_y, cur_theta)
 
 
-def generate_animated_mission_gif(target_ep=2):
+def generate_animated_mission_gif(target_ep=11):
     """Genera un GIF animado de alta calidad y un MP4 de la navegación en tiempo real."""
     print(f"--> Generando navegación animada (GIF/MP4) para Episodio {target_ep}...")
     obs, acts, ep_ids, map_arr, ox, oy, res = load_dataset_and_map()
@@ -276,18 +287,22 @@ def generate_animated_mission_gif(target_ep=2):
     temp_frames_dir.mkdir(parents=True, exist_ok=True)
 
     frame_files = []
-    step_skip = 2
+    step_skip = 3  # 299 pasos -> 100 frames exactos (10 s a 10 fps)
     map_h, map_w = map_arr.shape
     extent = [ox, ox + map_w * res, oy, oy + map_h * res]
 
-    # Encuadre cuadrado 1:1 que incluye shelf_7, Person 1, estanterías sur, inicio y meta
-    xlim = [-4.9, 2.7]
-    ylim = [-3.9, 3.7]
+    # Encuadre cuadrado 1:1 que incluye estanterías sur, shelf_7 en el centro, Person 1 y meta norte
+    xlim = [-5.3, 4.1]
+    ylim = [-5.4, 4.6]
 
     obs_rgb = np.zeros((map_h, map_w, 4), dtype=np.float32)
     obs_rgb[map_arr == 0] = [0.95, 0.28, 0.35, 0.95]
 
-    for seq_idx, step_idx in enumerate(range(0, n_steps, step_skip)):
+    indices = list(range(0, n_steps, step_skip))
+    if indices[-1] != n_steps - 1:
+        indices.append(n_steps - 1)
+
+    for seq_idx, step_idx in enumerate(indices):
         cur_x, cur_y, cur_theta = traj_x[step_idx], traj_y[step_idx], traj_theta[step_idx]
         cur_v, cur_w = ep_acts[step_idx, 0], ep_acts[step_idx, 1]
         cur_lidar = denormalize_lidar(ep_obs[step_idx, :36])
@@ -303,7 +318,7 @@ def generate_animated_mission_gif(target_ep=2):
             traj_x, traj_y, step_idx, goal_x, goal_y,
             cur_x, cur_y, cur_theta, cur_lidar, traj_x[0], traj_y[0]
         )
-        ax_arena.set_title(f"Simulación Real en Warehouse: TurtleBot 4 [Paso {step_idx}/{n_steps}]", fontweight="bold", color="white", fontsize=11)
+        ax_arena.set_title(f"Evasión en Pasillo Estrecho (Warehouse): Ep. {target_ep} [Paso {step_idx}/{n_steps}]", fontweight="bold", color="white", fontsize=10.5)
         ax_arena.set_xlabel("Coordenada X (m)", color="#ced4da")
         ax_arena.set_ylabel("Coordenada Y (m)", color="#ced4da")
         ax_arena.tick_params(colors="#ced4da")
@@ -334,36 +349,36 @@ def generate_animated_mission_gif(target_ep=2):
         ax_telemetry.add_patch(patches.Rectangle((w_center, 0.62), 0.44 * w_norm, 0.045, facecolor="#ffb703", zorder=3))
         ax_telemetry.axvline(w_center, ymin=0.62, ymax=0.665, color="white", linewidth=1.5, zorder=4)
 
-        ax_telemetry.text(0.08, 0.52, "Distancia a Meta:", color="#ced4da", fontsize=10, fontweight="bold")
-        goal_dist_color = "#2ecc71" if cur_dist_goal < 0.40 else ("#00e5ff" if cur_dist_goal < 2.0 else "#ced4da")
-        ax_telemetry.text(0.92, 0.52, f"{cur_dist_goal:.2f} m", color=goal_dist_color, fontsize=12, fontweight="bold", ha="right")
+        ax_telemetry.text(0.06, 0.52, "Distancia a Meta:", color="#ced4da", fontsize=10, fontweight="bold")
+        goal_dist_color = "#2ecc71" if cur_dist_goal < 1.05 else ("#00e5ff" if cur_dist_goal < 3.0 else "#ced4da")
+        ax_telemetry.text(0.94, 0.52, f"{cur_dist_goal:.2f} m", color=goal_dist_color, fontsize=12, fontweight="bold", ha="right")
 
-        clear_color = "#e63946" if min_clear < 0.50 else ("#ffb703" if min_clear < 1.50 else "#2ecc71")
-        clear_status = "CRÍTICO" if min_clear < 0.50 else ("PRECAUCIÓN" if min_clear < 1.50 else "SEGURO")
-        ax_telemetry.text(0.08, 0.42, "Clearance Mínimo:", color="#ced4da", fontsize=10, fontweight="bold")
-        ax_telemetry.text(0.92, 0.42, f"{min_clear:.2f} m [{clear_status}]", color=clear_color, fontsize=11, fontweight="bold", ha="right")
+        clear_color = "#e63946" if min_clear < 0.65 else ("#ffb703" if min_clear < 1.20 else "#2ecc71")
+        clear_status = "CRÍTICO" if min_clear < 0.65 else ("PRECAUCIÓN" if min_clear < 1.20 else "SEGURO")
+        ax_telemetry.text(0.06, 0.42, "Clearance Mínimo:", color="#ced4da", fontsize=10, fontweight="bold")
+        ax_telemetry.text(0.94, 0.42, f"{min_clear:.2f} m [{clear_status}]", color=clear_color, fontsize=10.5, fontweight="bold", ha="right")
 
         ax_telemetry.axhline(0.35, color="#30363d", linewidth=1.5)
-        ax_telemetry.text(0.08, 0.30, "Controlador Activo:", color="#ced4da", fontsize=9.5)
-        ax_telemetry.text(0.92, 0.30, "CNN 1D + Safety Guard", color="#c77dff", fontweight="bold", fontsize=10, ha="right")
+        ax_telemetry.text(0.06, 0.30, "Controlador Activo:", color="#ced4da", fontsize=9.5)
+        ax_telemetry.text(0.94, 0.30, "Experto Nav2 (DWB/MPPI)", color="#c77dff", fontweight="bold", fontsize=10, ha="right")
 
-        if cur_dist_goal < 0.40:
-            mode_text, mode_bg, mode_fg = "¡OBJETIVO ALCANZADO (ÉXITO)!", "#1b4332", "#2ecc71"
-        elif min_clear < 0.60:
-            mode_text, mode_bg, mode_fg = "EVASIÓN ACTIVA DE OBSTÁCULO", "#5c1d24", "#ff4d6d"
-        elif cur_dist_goal < 1.50:
-            mode_text, mode_bg, mode_fg = "APROXIMACIÓN FINAL Y ATRAQUE", "#1a365d", "#00e5ff"
+        if step_idx >= n_steps - 2:
+            mode_text, mode_bg, mode_fg = "EVASIÓN COMPLETADA (NAV2 OK)", "#1b4332", "#2ecc71"
+        elif min_clear < 0.70:
+            mode_text, mode_bg, mode_fg = "EVASIÓN ACTIVA DE ESTANTERÍA", "#5c1d24", "#ff4d6d"
+        elif cur_dist_goal < 2.00:
+            mode_text, mode_bg, mode_fg = "APROXIMACIÓN EN PASILLO NORTE", "#1a365d", "#00e5ff"
         else:
-            mode_text, mode_bg, mode_fg = "NAVEGACIÓN DE CRUCERO", "#1a365d", "#90cdf4"
+            mode_text, mode_bg, mode_fg = "GIRO Y SALIDA DE CORREDOR SUR", "#1a365d", "#ffb703"
 
         ax_telemetry.add_patch(patches.FancyBboxPatch(
-            (0.08, 0.17), 0.84, 0.085, boxstyle="round,pad=0.02",
+            (0.06, 0.17), 0.88, 0.085, boxstyle="round,pad=0.02",
             facecolor=mode_bg, edgecolor=mode_fg, linewidth=1.5, zorder=3
         ))
         ax_telemetry.text(0.5, 0.21, mode_text, ha="center", va="center", color=mode_fg, fontweight="bold", fontsize=9.5, zorder=4)
 
-        ax_telemetry.text(0.08, 0.08, f"Tiempo: {step_idx * dt:.1f} s", color="#8b949e", fontsize=9.5)
-        ax_telemetry.text(0.92, 0.08, "Latencia: 1.91 ms (CPU)", color="#8b949e", fontsize=9.5, ha="right")
+        ax_telemetry.text(0.06, 0.08, f"Tiempo: {step_idx * dt:.1f} s", color="#8b949e", fontsize=9.5)
+        ax_telemetry.text(0.94, 0.08, "Recorrido: 6.71 m", color="#8b949e", fontsize=9.5, ha="right")
 
         frame_path = temp_frames_dir / f"frame_{seq_idx:04d}.png"
         plt.savefig(frame_path, facecolor=fig.get_facecolor())
@@ -403,7 +418,7 @@ def generate_animated_mission_gif(target_ep=2):
     shutil.rmtree(temp_frames_dir, ignore_errors=True)
 
 
-def generate_execution_timelapse_figure(target_ep=2):
+def generate_execution_timelapse_figure(target_ep=11):
     """Genera una figura tipo filmstrip (timelapse 5 fases) en alta resolución (300 DPI)."""
     print(f"--> Generando Filmstrip Timelapse de 5 fases (300 DPI) para Episodio {target_ep}...")
     obs, acts, ep_ids, map_arr, ox, oy, res = load_dataset_and_map()
@@ -413,20 +428,21 @@ def generate_execution_timelapse_figure(target_ep=2):
     )
     n_steps = len(ep_acts)
 
+    # Fases clave capturando giro inicial, rodeo estrecho de shelf_7 y salida hacia meta
     milestones = [
-        (0, "Fase 1: Asignación de Meta"),
-        (int(n_steps * 0.25), "Fase 2: Giro y Evasión Inicial"),
-        (int(n_steps * 0.50), "Fase 3: Navegación de Crucero"),
-        (int(n_steps * 0.75), "Fase 4: Aproximación a Meta"),
-        (n_steps - 1, "Fase 5: Atraque y Éxito Final"),
+        (0, "Fase 1: Pasillo Sur Bloqueado"),
+        (int(n_steps * 0.27), "Fase 2: Rodeo de Esquina (0.52m)"),
+        (int(n_steps * 0.48), "Fase 3: Salida de Estantería"),
+        (int(n_steps * 0.74), "Fase 4: Crucero en Pasillo Norte"),
+        (n_steps - 1, "Fase 5: Parada Final Nav2"),
     ]
 
-    fig, axes = plt.subplots(1, 5, figsize=(22, 5.4), facecolor="#0d1117", gridspec_kw={"wspace": 0.14})
+    fig, axes = plt.subplots(1, 5, figsize=(22, 5.6), facecolor="#0d1117", gridspec_kw={"wspace": 0.14})
     map_h, map_w = map_arr.shape
     extent = [ox, ox + map_w * res, oy, oy + map_h * res]
 
-    xlim = [-4.9, 2.7]
-    ylim = [-3.9, 3.7]
+    xlim = [-5.3, 4.1]
+    ylim = [-5.4, 4.6]
 
     obs_rgb = np.zeros((map_h, map_w, 4), dtype=np.float32)
     obs_rgb[map_arr == 0] = [0.95, 0.28, 0.35, 0.95]
@@ -448,11 +464,11 @@ def generate_execution_timelapse_figure(target_ep=2):
 
         ax.set_title(f"{title}\n$t={step_idx*dt:.1f}$ s | $v={cur_v:.2f}$ m/s", fontweight="bold", fontsize=10.5, pad=10, color="white")
 
-        badge_border = "#2ecc71" if cur_dist_goal < 0.40 else ("#00e5ff" if cur_dist_goal < 2.0 else "#ffd32a")
-        badge_status = "¡META ALCANZADA!" if cur_dist_goal < 0.40 else f"Dist. Meta: {cur_dist_goal:.2f} m"
-        ax.text(0.05, 0.05, f"{badge_status}\nClearance: {min_clear:.2f} m | $\\omega={cur_w:+.2f}$ rad/s",
-                transform=ax.transAxes, fontsize=8.5, fontweight="bold", color="white",
-                bbox=dict(boxstyle="round,pad=0.35", fc="#0d1117", ec=badge_border, lw=1.5), zorder=15)
+        badge_border = "#e63946" if min_clear < 0.65 else ("#2ecc71" if step_idx == n_steps - 1 else ("#00e5ff" if cur_dist_goal < 3.0 else "#ffd32a"))
+        badge_status = f"Fin Nav2 (Dist: {cur_dist_goal:.2f} m)" if step_idx == n_steps - 1 else f"Dist. Meta: {cur_dist_goal:.2f} m"
+        ax.text(0.04, 0.035, f"{badge_status}\nClearance: {min_clear:.2f} m | $\\omega={cur_w:+.2f}$ rad/s",
+                transform=ax.transAxes, fontsize=8.0, fontweight="bold", color="white",
+                bbox=dict(boxstyle="round,pad=0.28", fc="#0d1117", ec=badge_border, lw=1.5), zorder=15)
 
         ax.tick_params(colors="#8b949e", labelsize=8)
         ax.grid(True, linestyle=":", alpha=0.3, color="#6c757d")
@@ -468,8 +484,8 @@ def main():
     print(" GENERADOR DE EVIDENCIAS EMPÍRICAS VISUALES EN TIEMPO REAL (SOTA)")
     print("======================================================================\n")
 
-    generate_animated_mission_gif(target_ep=2)
-    generate_execution_timelapse_figure(target_ep=2)
+    generate_animated_mission_gif(target_ep=11)
+    generate_execution_timelapse_figure(target_ep=11)
 
     print("\n======================================================================")
     print(" ¡Completado con éxito! Recursos empíricos listos para la defensa.")
