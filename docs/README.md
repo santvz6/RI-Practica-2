@@ -43,32 +43,44 @@ Conjunto de figuras de alta resolución (300 DPI) generadas para la memoria téc
   - **Fase 4 ($t = 22.1$ s):** Crucero estable ($v = 0.26$ m/s) por pasillo norte.
   - **Fase 5 ($t = 29.8$ s):** Deceleración y parada final certificada por Nav2.
 
-### 7. [Evaluación Multi-Escenario en Paralelo (4 Niveles de Dificultad)](figures/robot_multi_scenarios_parallel.png)
-- Comparativa 2×4 (300 DPI) enfrentando 4 regímenes reales crecientes de dificultad y longitud:
-  - **Nivel 1 — Fácil (`Ep. 2`):** Pasillo abierto directo ($4.18$ m, clearance mínimo $1.36$ m).
-  - **Nivel 2 — Intermedio (`Ep. 11`):** Evasión de esquina de `shelf_7` ($6.71$ m, $289^\circ$ de giro, clearance mínimo $0.52$ m).
-  - **Nivel 3 — Difícil (`Ep. 49`):** Paso por hueco estrecho entre `Person 1` y extremo este de `shelf_7` ($0.43$ m) seguido de giro cerrado de $400^\circ$ ($5.91$ m).
-  - **Nivel 4 — Extremo (`extreme_gauntlet_world`, `18×14 m`):** Circuito inédito con **`40` obstáculos interiores** (4 tabiques en chicane, 12 cajas, 24 pilares) + `4` muros perimetrales, completando **`52.75 m`** en $188.0$ s ($1801^\circ$ giro acumulado, clearance LiDAR mínimo $0.28$ m, `0` colisiones).
-- Incluye curvas temporales sincronizadas de velocidad lineal $v(t)$ y clearance mínimo LiDAR $d_{min}(t)$.
+### 7. [Comparativa Paralela Dual (2D + Gazebo 3D) en 4 Mundos Igualmente Complejos](figures/robot_multi_scenarios_parallel.png)
+- Lámina comparativa **3×4 (300 DPI)** evaluando **4 topologías espaciales completamente distintas** de idéntico formato (`18×14 m`, `39–48` obstáculos interiores + `4` muros, `0` colisiones), mostrando simultáneamente la **interfaz táctica 2D**, la **vista real 3D del simulador Gazebo Harmonic (Ogre2)** y las **curvas temporales $v(t)$ vs clearance LiDAR**:
+  1. **Chicane Logística (`extreme_gauntlet_world.sdf`):** `40` obstáculos interiores (`4` tabiques alternos + `12` cajas + `24` pilares) — **`52.75 m`** en `188.0 s`, `1801°` giro, error final `0.213 m`, min LiDAR `0.28 m` (margen `+0.125 m`).
+  2. **Laberinto Espiral (`spiral_labyrinth_world.sdf`):** `39` obstáculos interiores (espiral concéntrica al núcleo central) — **`84.98 m`** en `275.9 s`, `1845°` giro, error final `0.206 m`, min LiDAR `0.42 m` (margen `+0.247 m`).
+  3. **Almacén Trampas en U (`warehouse_u_traps_world.sdf`):** `40` obstáculos interiores (escape desde bolsillo ciego en U + bahías con pallets) — **`32.74 m`** en `110.4 s`, `1058°` giro, error final `0.215 m`, min LiDAR `0.33 m` (margen `+0.180 m`).
+  4. **Arrecife Asteroides OOD (`asteroid_slalom_world.sdf`):** `48` obstáculos interiores (`3` arrecifes diagonales sin muros largos + slalom orgánico en S) — **`35.44 m`** en `116.1 s`, `985°` giro, error final `0.210 m`, min LiDAR `0.46 m` (margen `+0.287 m`).
 
-### 8. [Circuito Extremo de Alta Densidad (52.75 m, 40 Obstáculos)](figures/robot_extreme_gauntlet_timelapse.png)
-- Lámina panorámica + 5 zooms locales (`300 DPI`) en [`robot_extreme_gauntlet_timelapse.png`](figures/robot_extreme_gauntlet_timelapse.png) y vídeo/GIF con mapa global + tracker local ±2.7 m + telemetría ([`robot_extreme_gauntlet.mp4`](figures/robot_extreme_gauntlet.mp4) / [`robot_extreme_gauntlet.gif`](figures/robot_extreme_gauntlet.gif)).
+### 8. [Showcase Híbrido (Interfaz Táctica 2D + Simulador Real Gazebo Harmonic 3D)](figures/robot_extreme_gauntlet_timelapse.png)
+- Lámina híbrida (`300 DPI`) en [`robot_extreme_gauntlet_timelapse.png`](figures/robot_extreme_gauntlet_timelapse.png) combinando mapa táctico global `18×14 m`, cámara isométrica 3D de Gazebo Harmonic (`Ogre2` con modelo oficial Clearpath TurtleBot 4), `5` zooms locales ±2.85 m con raycasting LiDAR 360° y sus `5` capturas reales de cámara en 3ª persona (`chase_cam`) en los mismos hitos.
+- Vídeo HD híbrido ([`robot_extreme_gauntlet.mp4`](figures/robot_extreme_gauntlet.mp4) / [`robot_extreme_gauntlet.gif`](figures/robot_extreme_gauntlet.gif)) con 4 vistas sincronizadas (`Mapa Global 2D` + `Gazebo Isométrica 3D` + `Gazebo Chase-Cam 3ª Persona` + `Zoom Local 2D`) y barra HUD de telemetría en tiempo real.
 
-### 9. [Animación Dinámica de Simulación (GIF y MP4)](figures/robot_navigation_warehouse.mp4)
-- Reproducción individual a 10 Hz (**Episodio 11**: [`robot_navigation_warehouse.gif`](figures/robot_navigation_warehouse.gif) / [`robot_navigation_warehouse.mp4`](figures/robot_navigation_warehouse.mp4)) y **cuadrícula paralela 2×2** con los 4 niveles simultáneos ([`robot_multi_scenarios_parallel.gif`](figures/robot_multi_scenarios_parallel.gif) / [`robot_multi_scenarios_parallel.mp4`](figures/robot_multi_scenarios_parallel.mp4)).
+### 9. [Animaciones Paralelas Sincronizadas (GIF y MP4)](figures/robot_multi_scenarios_parallel.mp4)
+- Reproducción en paralelo **2×4 sincronizada** (fila superior: interfaz táctica 2D con LiDAR 360°; fila inferior: simulador real Gazebo Harmonic 3D en 3ª persona sobre los 4 mundos complejos): [`robot_multi_scenarios_parallel.mp4`](figures/robot_multi_scenarios_parallel.mp4) / [`robot_multi_scenarios_parallel.gif`](figures/robot_multi_scenarios_parallel.gif).
+- Secuencia individual histórica en almacén (**Episodio 11**): [`robot_navigation_warehouse.mp4`](figures/robot_navigation_warehouse.mp4) / [`robot_navigation_warehouse.gif`](figures/robot_navigation_warehouse.gif).
 
 ---
 
 ## 🛠️ Reproducibilidad
 
-Para regenerar todas las figuras estadísticas:
+Para regenerar los 4 mundos complejos (`SDF`, `PGM/YAML` y trayectorias `.npz`):
 ```bash
-python3 scripts/generate_visual_assets.py
+python3 src/benchmark/multi_complex_worlds.py
 ```
 
-Para regenerar las evidencias empíricas (GIF, MP4 y Timelapse):
+Para capturar los pares de vistas reales 3D en Gazebo Harmonic (`Ogre2 EGL` headless dentro del contenedor Docker):
+```bash
+docker exec robotica_inteligente_grado env -u DISPLAY bash -c \
+  "source /opt/ros/jazzy/setup.bash && python3 /home/developer/p2/scripts/render_gazebo_views.py"
+```
+
+Para regenerar las evidencias empíricas híbridas (2D + Gazebo 3D, MP4, GIF y Timelapse):
 ```bash
 python3 scripts/generate_empirical_visualizations.py
+```
+
+Para regenerar las figuras estadísticas:
+```bash
+python3 scripts/generate_visual_assets.py
 ```
 
 Para ejecutar el cuaderno interactivo de validación:

@@ -543,13 +543,17 @@ plt.show()
 """
     nb.cells.append(new_code_cell(c13))
 
-    # Celda 14: Seccion 7 MD - Evidencia Empírica Dinámica, Multi-Escenario y Escenario Extremo
+    # Celda 14: Seccion 7 MD - Evidencia Empírica Híbrida (Interfaz 2D + Gazebo Harmonic 3D) y 4 Topologías Complejas
     c14 = """---
-## 7. Evidencia Empírica Dinámica, Multi-Escenario y Circuito Extremo (52.75 m)
-Para demostrar las capacidades de navegación en regímenes progresivos de complejidad y distancia:
-1. **Filmstrip Timelapse (Episodio 11 - Warehouse):** Evasión estrecha rodeando estantería `shelf_7`.
-2. **Escenario Extremo Largo (`extreme_gauntlet_world.sdf`):** Recorrido de **`52.75 m`** (`188.0 s`, **`1800.5°`** de giro) superando **`40` obstáculos interiores** (4 chicanes, 12 cajas, 24 cilindros) y `4` muros perimetrales.
-3. **Comparativa Paralela 4 Niveles:** *Fácil (Ep. 2)*, *Intermedio (Ep. 11)*, *Difícil (Ep. 49)* y *Extremo (Gauntlet 52.75 m)*.
+## 7. Evidencia Empírica Híbrida (Interfaz Táctica 2D + Simulador Real Gazebo Harmonic 3D)
+Para validar el sistema de navegación desde dos perspectivas complementarias (*interfaz táctica 2D + simulador físico 3D real* con el modelo oficial TurtleBot 4):
+1. **Filmstrip Timelapse (Episodio 11 - Warehouse):** Evasión estrecha rodeando estantería `shelf_7` (`6.71 m`).
+2. **Escenario Híbrido Chicane Logística (`extreme_gauntlet_world.sdf`):** Recorrido de **`52.75 m`** (`188.0 s`, **`1801°`** de giro, error final `0.213 m`) con **`40` obstáculos interiores + `4` muros**, combinando **mapa táctico 2D** y vistas **Gazebo Harmonic Ogre2 3D** (*isométrica + cámara 3ª persona*).
+3. **Evaluación Paralela en 4 Topologías Igualmente Complejas (`18×14 m`, `39–48` obstáculos, `0` colisiones):**
+   - **1. Chicane Logística** (`40` obst.): `52.75 m`, `188.0 s`, `1801°` giro (`+0.125 m` margen)
+   - **2. Laberinto Espiral** (`39` obst.): `84.98 m`, `275.9 s`, `1845°` giro (`+0.247 m` margen)
+   - **3. Almacén Trampas en U** (`40` obst.): `32.74 m`, `110.4 s`, `1058°` giro (`+0.180 m` margen)
+   - **4. Arrecife Asteroides OOD** (`48` obst.): `35.44 m`, `116.1 s`, `985°` giro (`+0.287 m` margen)
 """
     nb.cells.append(new_markdown_cell(c14))
 
@@ -572,7 +576,7 @@ if extreme_path.exists():
     plt.figure(figsize=(18, 9.8), dpi=150)
     plt.imshow(im_ext)
     plt.axis("off")
-    plt.title("Escenario Extremo Inédito (18×14 m, 40 Obstáculos): Recorrido Completo 52.75 m",
+    plt.title("Escenario Híbrido (2D + Gazebo Harmonic 3D): Chicane Logística 52.75 m",
               fontweight="bold", fontsize=12, pad=10)
     plt.show()
 
@@ -580,10 +584,10 @@ multi_path = FIGURES_DIR / "robot_multi_scenarios_parallel.png"
 if multi_path.exists():
     from PIL import Image
     im_multi = Image.open(multi_path)
-    plt.figure(figsize=(18, 8.8), dpi=150)
+    plt.figure(figsize=(18, 11.4), dpi=150)
     plt.imshow(im_multi)
     plt.axis("off")
-    plt.title("Evaluación Paralela en 4 Niveles: Fácil (4.2m) → Intermedio (6.7m) → Difícil (400°) → Extremo (52.8m)",
+    plt.title("Comparativa Paralela Dual (2D + Gazebo 3D): 4 Mundos Complejos (~40+ Obstáculos)",
               fontweight="bold", fontsize=12, pad=10)
     plt.show()
 
@@ -623,6 +627,9 @@ Para auditar que todas las evidencias gráficas corresponden exactamente a los m
 artifacts_to_hash = [
     DATASET_PATH,
     WORKSPACE_ROOT / "data" / "demonstrations" / "extreme_gauntlet_nav2.npz",
+    WORKSPACE_ROOT / "data" / "demonstrations" / "spiral_labyrinth_nav2.npz",
+    WORKSPACE_ROOT / "data" / "demonstrations" / "warehouse_u_traps_nav2.npz",
+    WORKSPACE_ROOT / "data" / "demonstrations" / "asteroid_slalom_nav2.npz",
     WORKSPACE_ROOT / "checkpoints" / "best_policy_cnn.pth",
     WORKSPACE_ROOT / "checkpoints" / "best_policy_mlp.pth",
     FIGURES_DIR / "fig1_dataset_analysis.png",

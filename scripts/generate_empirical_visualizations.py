@@ -8,9 +8,11 @@ Generador de evidencias empíricas y visuales dinámicas del robot TurtleBot 4:
   3) Comparativa multi-escenario en paralelo (Fácil -> Intermedio -> Difícil -> Extremo).
 """
 
+import json
 import math
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -24,11 +26,14 @@ from PIL import Image
 from scipy.ndimage import distance_transform_edt
 
 WORKSPACE_DIR = Path("/home/sant_vz6/orca/workspaces/UA-4/robotica-inteligente/1-cuatrimestre/robotica-inteligente/practicas/2")
+if str(WORKSPACE_DIR) not in sys.path:
+    sys.path.insert(0, str(WORKSPACE_DIR))
 OUTPUT_DIR = WORKSPACE_DIR / "docs" / "figures"
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
 DATASET_PATH = WORKSPACE_DIR / "data" / "demonstrations" / "expert_nav2_20261125_150339.npz"
 MAP_PGM_PATH = WORKSPACE_DIR / "data" / "maps" / "warehouse.pgm"
+GAZEBO_FRAMES_DIR = WORKSPACE_DIR / "data" / "gazebo_frames"
 
 EXTREME_NPZ_PATH = WORKSPACE_DIR / "data" / "demonstrations" / "extreme_gauntlet_nav2.npz"
 EXTREME_PGM_PATH = WORKSPACE_DIR / "data" / "maps" / "extreme_gauntlet.pgm"
@@ -44,27 +49,30 @@ WAREHOUSE_YLIM = [-5.4, 4.6]
 EXTREME_XLIM = [-9.3, 9.3]
 EXTREME_YLIM = [-7.3, 7.3]
 
-WAREHOUSE_PROFILES: List[Dict] = [
+COMPLEX_WORLD_PROFILES: List[Dict] = [
     {
-        "ep": 2,
-        "level": "NIVEL 1: FÁCIL",
-        "subtitle": "Pasillo Abierto Directo",
-        "color": "#2ecc71",
-        "hint": (0.0, -0.2, 355.0),
-    },
-    {
-        "ep": 11,
-        "level": "NIVEL 2: INTERMEDIO",
-        "subtitle": "Rodeo de Esquina shelf_7",
+        "key": "extreme_gauntlet",
+        "title": "1. Chicane Logística",
+        "subtitle": "Tabiques Alternos + Pilares",
         "color": "#00e5ff",
-        "hint": (-1.52, -3.21, 20.0),
     },
     {
-        "ep": 49,
-        "level": "NIVEL 3: DIFÍCIL",
-        "subtitle": "Paso Estrecho + Giro 400°",
+        "key": "spiral_labyrinth",
+        "title": "2. Laberinto Espiral",
+        "subtitle": "Espiral Concéntrica al Núcleo",
+        "color": "#c77dff",
+    },
+    {
+        "key": "warehouse_u_traps",
+        "title": "3. Almacén Trampas en U",
+        "subtitle": "Bolsillos Ciegos + Pallets",
         "color": "#ffb703",
-        "hint": (1.12, 1.56, 25.0),
+    },
+    {
+        "key": "asteroid_slalom",
+        "title": "4. Arrecife Asteroides OOD",
+        "subtitle": "3 Arrecifes + Slalom Orgánico",
+        "color": "#ff4d6d",
     },
 ]
 
@@ -331,7 +339,7 @@ def draw_map_scene(
     draw_turtlebot4(ax, cur_x, cur_y, cur_theta, body_radius=robot_radius)
 
 
-def compile_frames_to_media(frame_files: List[Path], temp_frames_dir: Path, gif_out: Path, mp4_out: Path, fixed_size: Tuple[int, int]):
+def compile_frames_to_media(frame_files: List[Path], temp_frames_dir: Path, gif_out: Path, mp4_out: Path, fixed_size: Tuple[int, int], fps: int = 10):
     """Compila una secuencia de fotogramas PNG en GIF animado y vídeo MP4 H.264."""
     print(f"--> Compilando {len(frame_files)} frames en GIF animado: {gif_out.name}...")
     frames_img = []
@@ -341,14 +349,14 @@ def compile_frames_to_media(frame_files: List[Path], temp_frames_dir: Path, gif_
                 im = im.resize(fixed_size, Image.Resampling.LANCZOS)
             frames_img.append(np.array(im.convert("RGB")))
 
-    imageio.mimsave(gif_out, frames_img, fps=10, loop=0)
+    imageio.mimsave(gif_out, frames_img, fps=fps, loop=0)
     print(f"    Guardado GIF: {gif_out} ({gif_out.stat().st_size / (1024*1024):.2f} MB)")
 
     if shutil.which("ffmpeg"):
         print(f"--> Compilando vídeo MP4 en alta definición: {mp4_out.name}...")
         cmd = [
             "ffmpeg", "-y",
-            "-framerate", "10",
+            "-framerate", str(fps),
             "-i", str(temp_frames_dir / "frame_%04d.png"),
             "-c:v", "libx264",
             "-profile:v", "high",
@@ -531,11 +539,52 @@ def generate_execution_timelapse_figure(target_ep=11):
     print(f"    Guardado Timelapse: {out_file} ({out_file.stat().st_size / 1024:.1f} KB)")
 
 
-def load_extreme_gauntlet_scenario() -> Dict:
-    """Carga el escenario extremo 18x14m (40 obstáculos, 52.75 m) y su mapa PGM."""
-    print(f"--> Cargando escenario extremo: {EXTREME_NPZ_PATH.name}...")
-    d = np.load(EXTREME_NPZ_PATH)
-    map_img = Image.open(EXTREME_PGM_PATH)
+def _nearest_gz_frame_idx(pose_indices: List[int], step_idx: int) -> int:
+    """Devuelve el índice de frame Gazebo 3D más cercano al paso de simulación step_idx."""
+    arr = np.asarray(pose_indices, dtype=int)
+    return int(np.argmin(np.abs(arr - int(step_idx))))
+
+
+def _load_gz_frame(gz_dir: Path, kind: str, frame_idx: int) -> Optional[np.ndarray]:
+    """Carga un frame PNG real capturado de Gazebo Harmonic (iso o chase)."""
+    img_path = gz_dir / f"{kind}_{frame_idx:03d}.png"
+    if not img_path.exists():
+        return None
+    with Image.open(img_path) as im:
+        return np.array(im.convert("RGB"))
+
+
+def _draw_gazebo_viewport(ax, img_arr: Optional[np.ndarray], border_color: str, badge_text: str):
+    """Dibuja un viewport real del simulador Gazebo 3D con marco estilizado y etiqueta."""
+    ax.set_facecolor("#11161f")
+    if img_arr is not None:
+        ax.imshow(img_arr)
+    else:
+        ax.text(0.5, 0.5, "Gazebo 3D frame no disponible", color="#8b949e", ha="center", va="center", transform=ax.transAxes)
+    ax.set_xticks([])
+    ax.set_yticks([])
+    for sp in ax.spines.values():
+        sp.set_edgecolor(border_color)
+        sp.set_linewidth(1.8)
+    ax.text(
+        0.03, 0.94, badge_text, transform=ax.transAxes,
+        fontsize=7.8, fontweight="bold", color="#e6edf3", va="top",
+        bbox=dict(boxstyle="round,pad=0.22", fc="#0d1117", ec=border_color, alpha=0.88, lw=1.1),
+        zorder=15,
+    )
+
+
+def load_complex_world_scenario(profile: Dict) -> Dict:
+    """Carga un escenario complejo 18x14 m (.npz + .pgm + frames reales Gazebo 3D)."""
+    key = profile["key"]
+    npz_path = WORKSPACE_DIR / "data" / "demonstrations" / f"{key}_nav2.npz"
+    pgm_path = WORKSPACE_DIR / "data" / "maps" / f"{key}.pgm"
+    gz_dir = GAZEBO_FRAMES_DIR / key
+    print(f"--> Cargando escenario complejo [{profile['title']}]: {npz_path.name}...")
+
+    d = np.load(npz_path, allow_pickle=True)
+    meta = json.loads(str(d["metadata"].item())) if "metadata" in d else {}
+    map_img = Image.open(pgm_path)
     map_arr = np.flipud(np.array(map_img))
     ox, oy, res = -9.0, -7.0, 0.03
     h, w = map_arr.shape
@@ -552,11 +601,15 @@ def load_extreme_gauntlet_scenario() -> Dict:
     cum_dist = np.concatenate([[0.0], np.cumsum(np.hypot(np.diff(poses[:, 0]), np.diff(poses[:, 1])))])
     turn_deg = float(np.degrees(np.sum(np.abs(acts[:, 1])) * dt))
 
+    manifest_path = gz_dir / "manifest.json"
+    gz_pose_indices = json.loads(manifest_path.read_text(encoding="utf-8"))["pose_indices"] if manifest_path.exists() else []
+
     return {
-        "ep": 999,
-        "level": "NIVEL 4: EXTREMO (OOD)",
-        "subtitle": "Chicanes + Pilares + Cajas (40 Obst.)",
-        "color": "#ff4d6d",
+        "key": key,
+        "title": profile["title"],
+        "subtitle": profile["subtitle"],
+        "color": profile["color"],
+        "num_obstacles": int(meta.get("num_obstacles", 40)),
         "obs": obs,
         "acts": acts,
         "tx": poses[:, 0],
@@ -577,12 +630,19 @@ def load_extreme_gauntlet_scenario() -> Dict:
         "extent": extent,
         "xlim": EXTREME_XLIM,
         "ylim": EXTREME_YLIM,
+        "gz_dir": gz_dir,
+        "gz_pose_indices": gz_pose_indices,
     }
 
 
+def load_all_parallel_scenarios() -> List[Dict]:
+    """Carga los 4 escenarios igualmente complejos y distintos (~40+ obstáculos, 18x14 m) + Gazebo 3D."""
+    return [load_complex_world_scenario(prof) for prof in COMPLEX_WORLD_PROFILES]
+
+
 def generate_extreme_gauntlet_timelapse(ex: Dict):
-    """Genera lámina panorámica + 5 zooms locales (300 DPI) del escenario extremo de 52.75 m."""
-    print("--> Generando lámina panorámica + 5 fases locales del Escenario Extremo (300 DPI)...")
+    """Genera lámina híbrida 2D + Gazebo Harmonic 3D (300 DPI) del escenario Chicane Logística (52.75 m)."""
+    print("--> Generando lámina híbrida (Dibujo 2D + Simulador Gazebo 3D) del Escenario Extremo (300 DPI)...")
     n_steps = len(ex["acts"])
     dt = 0.1
     milestones = [
@@ -590,39 +650,46 @@ def generate_extreme_gauntlet_timelapse(ex: Dict):
         (int(n_steps * 0.34), "F2: Descenso Obstáculos"),
         (int(n_steps * 0.58), "F3: Bosque Denso Pilares"),
         (int(n_steps * 0.80), "F4: Cuello de Botella SE"),
-        (n_steps - 1, "F5: Atraque Meta (0.21m)"),
+        (n_steps - 1, "F5: Atraque Meta"),
     ]
 
-    fig = plt.figure(figsize=(22, 12.2), facecolor="#0d1117")
-    gs = fig.add_gridspec(2, 5, height_ratios=[1.55, 1.0], hspace=0.22, wspace=0.14)
+    fig = plt.figure(figsize=(23, 15.8), facecolor="#0d1117")
+    gs = fig.add_gridspec(3, 5, height_ratios=[1.48, 1.0, 0.92], hspace=0.25, wspace=0.14)
 
-    # Fila superior: vista panorámica completa 18m x 14m
-    ax_pano = fig.add_subplot(gs[0, :])
+    # Fila 0 izquierda (3 cols): Mapa Táctico 2D panorámico 18x14m
+    ax_pano = fig.add_subplot(gs[0, :3])
     draw_map_scene(
         ax_pano, ex["map_arr"], ex["obs_rgb"], ex["extent"], EXTREME_XLIM, EXTREME_YLIM,
         ex["tx"], ex["ty"], n_steps - 1, ex["tx"][-1], ex["ty"][-1], ex["tth"][-1],
         ex["lidar_all"][-1], ex["tx"][0], ex["ty"][0],
         goal_x=ex["gx"], goal_y=ex["gy"], traj_color="#00e5ff", robot_radius=0.20, lidar_dot_size=8
     )
-
-    # Etiquetar hitos F1..F5 sobre el mapa panorámico
     for idx_m, (s_idx, _) in enumerate(milestones[:-1]):
         mx, my = ex["tx"][s_idx], ex["ty"][s_idx]
         ax_pano.scatter([mx], [my], color="#ffd32a", s=95, zorder=14, edgecolors="#0d1117", linewidths=1.5)
-        ax_pano.text(mx, my + 0.42, f"F{idx_m+1}", color="#ffd32a", fontweight="bold", fontsize=9.5, ha="center",
+        ax_pano.text(mx, my + 0.44, f"F{idx_m+1}", color="#ffd32a", fontweight="bold", fontsize=9.5, ha="center",
                      bbox=dict(boxstyle="round,pad=0.18", fc="#0d1117", ec="#ffd32a", lw=1.0), zorder=15)
-
     ax_pano.set_title(
-        f"ESCENARIO EXTREMO (18.0 × 14.0 m | 40 Obstáculos + 4 Muros): Ruta Real {ex['path_len']:.2f} m en {ex['duration']:.1f} s ({ex['turn_deg']:.0f}° giro, 0 colisiones)",
-        fontweight="bold", fontsize=13.5, color="white", pad=10
+        f"Interfaz Táctica 2D (Costmap + A* + LiDAR 360°) — {ex['path_len']:.2f} m en {ex['duration']:.1f} s ({ex['turn_deg']:.0f}° giro)",
+        fontweight="bold", fontsize=12.0, color="#00e5ff", pad=10
     )
-    ax_pano.set_xlabel("Coordenada X (m)", color="#ced4da", fontsize=10)
-    ax_pano.set_ylabel("Coordenada Y (m)", color="#ced4da", fontsize=10)
-    ax_pano.tick_params(colors="#8b949e", labelsize=9)
+    ax_pano.set_xlabel("Coordenada X (m)", color="#ced4da", fontsize=9.5)
+    ax_pano.set_ylabel("Coordenada Y (m)", color="#ced4da", fontsize=9.5)
+    ax_pano.tick_params(colors="#8b949e", labelsize=8.5)
     ax_pano.grid(True, linestyle=":", alpha=0.28, color="#6c757d")
 
-    # Fila inferior: 5 paneles locales con zoom +-2.9 m siguiendo maniobras clave
-    zoom_r = 2.9
+    # Fila 0 derecha (2 cols): Vista Real del Simulador Gazebo Harmonic 3D (Isométrica)
+    ax_iso = fig.add_subplot(gs[0, 3:])
+    last_gz_idx = max(0, len(ex["gz_pose_indices"]) - 1)
+    iso_img = _load_gz_frame(ex["gz_dir"], "iso", last_gz_idx)
+    _draw_gazebo_viewport(ax_iso, iso_img, "#2ecc71", "GAZEBO HARMONIC (Ogre2 3D Arena)")
+    ax_iso.set_title(
+        f"Simulador Real Gazebo 3D — TurtleBot 4 + {ex['num_obstacles']} Obstáculos + Baliza Meta",
+        fontweight="bold", fontsize=12.0, color="#2ecc71", pad=10
+    )
+
+    # Filas 1 y 2 (5 cols): Arriba Zoom Táctico 2D, Abajo Cámara Chase 3D real de Gazebo en los mismos 5 instantes
+    zoom_r = 2.85
     for col, (s_idx, label) in enumerate(milestones):
         ax_z = fig.add_subplot(gs[1, col])
         cx, cy, cth = ex["tx"][s_idx], ex["ty"][s_idx], ex["tth"][s_idx]
@@ -641,33 +708,37 @@ def generate_extreme_gauntlet_timelapse(ex: Dict):
             goal_y=ex["gy"] if d_goal < 4.0 else None,
             show_future=True, traj_color="#ff4d6d", robot_radius=0.17, lidar_dot_size=9
         )
-
-        ax_z.set_title(f"{label}\n$t={s_idx*dt:.1f}$ s | $v={cur_v:.2f}$ m/s", fontweight="bold", fontsize=10, color="white", pad=8)
-        b_col = "#2ecc71" if d_goal < 0.25 else ("#e63946" if min_clr < 0.50 else "#ff4d6d")
-        st = "¡META (0.21 m)!" if d_goal < 0.25 else f"Ruta: {d_trav:.1f} m | Meta: {d_goal:.1f} m"
+        ax_z.set_title(f"{label}\n$t={s_idx*dt:.1f}$ s | $v={cur_v:.2f}$ m/s", fontweight="bold", fontsize=9.8, color="white", pad=8)
+        b_col = "#2ecc71" if d_goal < 0.25 else ("#e63946" if min_clr < 0.50 else "#00e5ff")
+        st = f"META ({d_goal:.2f} m)" if d_goal < 0.25 else f"Ruta: {d_trav:.1f}m | Clr: {min_clr:.2f}m"
         ax_z.text(
-            0.04, 0.04, f"{st}\nClearance: {min_clr:.2f} m",
-            transform=ax_z.transAxes, fontsize=8.0, fontweight="bold", color="white",
-            bbox=dict(boxstyle="round,pad=0.28", fc="#0d1117", ec=b_col, lw=1.4), zorder=15
+            0.04, 0.04, st, transform=ax_z.transAxes, fontsize=7.8, fontweight="bold", color="white",
+            bbox=dict(boxstyle="round,pad=0.25", fc="#0d1117", ec=b_col, lw=1.4), zorder=15
         )
         ax_z.tick_params(colors="#8b949e", labelsize=7.5)
         ax_z.grid(True, linestyle=":", alpha=0.28, color="#6c757d")
 
+        ax_gz = fig.add_subplot(gs[2, col])
+        gz_idx = _nearest_gz_frame_idx(ex["gz_pose_indices"], s_idx) if ex["gz_pose_indices"] else 0
+        ch_img = _load_gz_frame(ex["gz_dir"], "chase", gz_idx)
+        _draw_gazebo_viewport(ax_gz, ch_img, b_col, f"Gazebo 3D Chase — t={s_idx*dt:.1f}s")
+
+    fig.suptitle(
+        f"Evidencia Híbrida (Interfaz Táctica 2D + Simulador Real Gazebo Harmonic 3D) — {ex['title']} ({ex['path_len']:.2f} m, 0 colisiones)",
+        fontsize=14.0, fontweight="bold", color="white", y=0.955
+    )
+
     out_file = OUTPUT_DIR / "robot_extreme_gauntlet_timelapse.png"
     plt.savefig(out_file, dpi=300, facecolor="#0d1117", bbox_inches="tight")
     plt.close()
-    print(f"    Guardado Extreme Timelapse: {out_file} ({out_file.stat().st_size / 1024:.1f} KB)")
+    print(f"    Guardado Extreme Híbrido: {out_file} ({out_file.stat().st_size / 1024:.1f} KB)")
 
 
 def generate_extreme_gauntlet_video(ex: Dict):
-    """Genera vídeo HD MP4 y GIF animado del Escenario Extremo (panorámica + zoom tracker + telemetría)."""
-    print("--> Generando vídeo MP4 y GIF del Escenario Extremo (52.75 m, 40 obstáculos)...")
-    n_steps = len(ex["acts"])
+    """Genera vídeo HD MP4 y GIF híbrido 2D + Gazebo Harmonic 3D (iso + chase + tracker + telemetría)."""
+    print("--> Generando vídeo HD MP4 y GIF híbrido 2D + Gazebo 3D del Escenario Extremo...")
     dt = 0.1
-    step_skip = 15  # 1880 pasos -> ~126 frames (12.6 s a 10 fps)
-    indices = list(range(0, n_steps, step_skip))
-    if indices[-1] != n_steps - 1:
-        indices.append(n_steps - 1)
+    pose_indices = ex["gz_pose_indices"] or np.linspace(0, len(ex["acts"]) - 1, 90, dtype=int).tolist()
 
     temp_dir = WORKSPACE_DIR / "data" / "temp_frames_extreme"
     shutil.rmtree(temp_dir, ignore_errors=True)
@@ -675,88 +746,106 @@ def generate_extreme_gauntlet_video(ex: Dict):
 
     frame_files = []
     zoom_r = 2.7
-    for seq_idx, s_idx in enumerate(indices):
+    n_frames = len(pose_indices)
+    for f_i, s_idx in enumerate(pose_indices):
+        act_idx = min(s_idx, len(ex["acts"]) - 1)
         cx, cy, cth = ex["tx"][s_idx], ex["ty"][s_idx], ex["tth"][s_idx]
-        cur_v, cur_w = float(ex["acts"][s_idx, 0]), float(ex["acts"][s_idx, 1])
-        cur_lid = ex["lidar_all"][s_idx]
+        cur_v, cur_w = (0.0, 0.0) if f_i == n_frames - 1 else (float(ex["acts"][act_idx, 0]), float(ex["acts"][act_idx, 1]))
+        cur_lid = ex["lidar_all"][act_idx]
         min_clr = float(np.min(cur_lid))
         d_goal = math.hypot(ex["gx"] - cx, ex["gy"] - cy)
         d_trav = float(ex["cum_dist"][s_idx])
 
-        fig = plt.figure(figsize=(15, 7.6), dpi=100, facecolor="#0d1117")
-        gs = fig.add_gridspec(2, 2, width_ratios=[1.65, 1.0], height_ratios=[1.15, 1.0], wspace=0.14, hspace=0.22)
+        fig = plt.figure(figsize=(16, 9.6), dpi=100, facecolor="#0d1117")
+        gs = fig.add_gridspec(
+            3, 2,
+            height_ratios=[1.20, 1.05, 0.34],
+            width_ratios=[1.30, 1.0],
+            left=0.05, right=0.97, top=0.92, bottom=0.04,
+            wspace=0.14, hspace=0.22
+        )
 
-        # Izquierda (2 filas): Mapa global completo 18x14m
-        ax_glob = fig.add_subplot(gs[:, 0])
+        # Arriba izquierda: Interfaz 2D Global 18x14m
+        ax_glob = fig.add_subplot(gs[0, 0])
         draw_map_scene(
             ax_glob, ex["map_arr"], ex["obs_rgb"], ex["extent"], EXTREME_XLIM, EXTREME_YLIM,
             ex["tx"], ex["ty"], s_idx, cx, cy, cth, cur_lid, ex["tx"][0], ex["ty"][0],
-            goal_x=ex["gx"], goal_y=ex["gy"], traj_color="#00e5ff", robot_radius=0.22, lidar_dot_size=8
+            goal_x=ex["gx"], goal_y=ex["gy"], traj_color="#00e5ff", robot_radius=0.22, lidar_dot_size=7
         )
-        # Recuadro indicando el tracker local
         ax_glob.add_patch(patches.Rectangle(
             (cx - zoom_r, cy - zoom_r), 2 * zoom_r, 2 * zoom_r,
-            facecolor="none", edgecolor="#ffd32a", linewidth=1.2, linestyle=":", zorder=14
+            facecolor="none", edgecolor="#ffd32a", linewidth=1.3, linestyle=":", zorder=14
         ))
-        ax_glob.set_title(
-            f"Circuito Extremo (18×14 m | 40 Obstáculos) — t = {s_idx*dt:.1f} / {ex['duration']:.1f} s",
-            fontweight="bold", fontsize=11, color="white"
-        )
-        ax_glob.set_xlabel("Coordenada X (m)", color="#ced4da", fontsize=9)
-        ax_glob.set_ylabel("Coordenada Y (m)", color="#ced4da", fontsize=9)
-        ax_glob.tick_params(colors="#ced4da", labelsize=8)
-        ax_glob.grid(True, linestyle=":", alpha=0.28, color="#6c757d")
+        ax_glob.set_title("Interfaz Táctica 2D — Mapa Costmap + LiDAR 360° + Tracker", fontweight="bold", fontsize=10.5, color="#00e5ff")
+        ax_glob.tick_params(colors="#8b949e", labelsize=7.5)
+        ax_glob.grid(True, linestyle=":", alpha=0.25, color="#6c757d")
 
-        # Derecha arriba: Zoom local siguiendo al robot
-        ax_loc = fig.add_subplot(gs[0, 1])
+        # Abajo izquierda: Simulador Gazebo 3D Vista Isométrica Global
+        ax_iso = fig.add_subplot(gs[1, 0])
+        iso_img = _load_gz_frame(ex["gz_dir"], "iso", f_i)
+        _draw_gazebo_viewport(ax_iso, iso_img, "#2ecc71", f"SIMULADOR GAZEBO 3D — Vista Isométrica Arena ({ex['num_obstacles']} Obst.)")
+
+        # Arriba derecha: Simulador Gazebo 3D Chase-Cam (3ª persona detrás del TurtleBot 4)
+        ax_chase = fig.add_subplot(gs[0, 1])
+        ch_img = _load_gz_frame(ex["gz_dir"], "chase", f_i)
+        _draw_gazebo_viewport(ax_chase, ch_img, "#ffb703", "SIMULADOR GAZEBO 3D — Cámara 3ª Persona TurtleBot 4")
+
+        # Abajo derecha: Tracker Local 2D (+-2.7 m)
+        ax_loc = fig.add_subplot(gs[1, 1])
         draw_map_scene(
             ax_loc, ex["map_arr"], ex["obs_rgb"], ex["extent"],
             [cx - zoom_r, cx + zoom_r], [cy - zoom_r, cy + zoom_r],
             ex["tx"], ex["ty"], s_idx, cx, cy, cth, cur_lid, ex["tx"][0], ex["ty"][0],
             goal_x=ex["gx"] if d_goal < 4.5 else None,
             goal_y=ex["gy"] if d_goal < 4.5 else None,
-            traj_color="#ff4d6d", robot_radius=0.17, lidar_dot_size=11
+            traj_color="#ff4d6d", robot_radius=0.17, lidar_dot_size=10
         )
-        ax_loc.set_title("Tracker Local (±2.7 m) + LiDAR 360°", fontweight="bold", fontsize=10, color="#ffd32a")
+        ax_loc.set_title("Zoom Táctico Local (±2.7 m) — Evasión en Tiempo Real", fontweight="bold", fontsize=10.2, color="#ffd32a")
         ax_loc.tick_params(colors="#8b949e", labelsize=7.5)
         ax_loc.grid(True, linestyle=":", alpha=0.25, color="#6c757d")
 
-        # Derecha abajo: Telemetría
-        ax_tel = fig.add_subplot(gs[1, 1])
-        ax_tel.set_facecolor("#0d1117")
+        # Fila inferior completa: Panel HUD de Telemetría
+        ax_tel = fig.add_subplot(gs[2, :])
+        ax_tel.set_facecolor("#161b22")
         ax_tel.set_xlim(0, 1)
         ax_tel.set_ylim(0, 1)
-        ax_tel.axis("off")
+        ax_tel.set_xticks([])
+        ax_tel.set_yticks([])
+        for sp in ax_tel.spines.values():
+            sp.set_edgecolor("#30363d")
+            sp.set_linewidth(1.5)
 
-        ax_tel.text(0.04, 0.92, "Vel. Lineal:", color="#ced4da", fontsize=9.5, fontweight="bold")
-        ax_tel.text(0.96, 0.92, f"{cur_v:.3f} m/s", color="#00e5ff", fontsize=10, fontweight="bold", ha="right")
-        ax_tel.add_patch(patches.Rectangle((0.04, 0.82), 0.92, 0.06, facecolor="#21262d", edgecolor="#30363d"))
-        ax_tel.add_patch(patches.Rectangle((0.04, 0.82), 0.92 * max(0.0, min(1.0, cur_v / 0.31)), 0.06, facecolor="#00e5ff"))
+        ax_tel.text(0.018, 0.72, f"Vel. Lineal v: {cur_v:.3f} m/s", color="#00e5ff", fontsize=10.2, fontweight="bold")
+        ax_tel.add_patch(patches.Rectangle((0.018, 0.28), 0.155, 0.24, facecolor="#21262d", edgecolor="#30363d"))
+        ax_tel.add_patch(patches.Rectangle((0.018, 0.28), 0.155 * max(0.0, min(1.0, cur_v / 0.31)), 0.24, facecolor="#00e5ff"))
 
-        ax_tel.text(0.04, 0.68, "Vel. Angular:", color="#ced4da", fontsize=9.5, fontweight="bold")
-        ax_tel.text(0.96, 0.68, f"{cur_w:+.3f} rad/s", color="#ffb703", fontsize=9.5, fontweight="bold", ha="right")
-        ax_tel.add_patch(patches.Rectangle((0.04, 0.58), 0.92, 0.06, facecolor="#21262d", edgecolor="#30363d"))
-        w_mid = 0.04 + 0.46
-        ax_tel.add_patch(patches.Rectangle((w_mid, 0.58), 0.46 * max(-1.0, min(1.0, cur_w / 1.0)), 0.06, facecolor="#ffb703"))
-        ax_tel.axvline(w_mid, ymin=0.58, ymax=0.64, color="white", linewidth=1.3)
+        ax_tel.text(0.198, 0.72, f"Vel. Angular ω: {cur_w:+.3f} rad/s", color="#ffb703", fontsize=10.2, fontweight="bold")
+        ax_tel.add_patch(patches.Rectangle((0.198, 0.28), 0.155, 0.24, facecolor="#21262d", edgecolor="#30363d"))
+        ax_tel.add_patch(patches.Rectangle((0.2755, 0.28), 0.0775 * max(-1.0, min(1.0, cur_w / 1.0)), 0.24, facecolor="#ffb703"))
+        ax_tel.axvline(0.2755, ymin=0.28, ymax=0.52, color="white", linewidth=1.2)
 
-        ax_tel.text(0.04, 0.44, f"Recorrido: {d_trav:.1f} / {ex['path_len']:.1f} m", color="#00e5ff", fontsize=9.5, fontweight="bold")
-        ax_tel.text(0.96, 0.44, f"Meta: {d_goal:.2f} m", color="#2ecc71" if d_goal < 0.30 else "#ced4da", fontsize=9.5, fontweight="bold", ha="right")
+        ax_tel.text(0.382, 0.72, f"Ruta: {d_trav:.1f} / {ex['path_len']:.1f} m", color="#e6edf3", fontsize=10.2, fontweight="bold")
+        ax_tel.text(0.382, 0.30, f"Dist. Meta: {d_goal:.2f} m", color="#2ecc71" if d_goal < 0.35 else "#90cdf4", fontsize=10.2, fontweight="bold")
 
         clr_col = "#e63946" if min_clr < 0.45 else ("#ffb703" if min_clr < 0.90 else "#2ecc71")
-        ax_tel.text(0.04, 0.30, f"Clearance Mínimo: {min_clr:.2f} m", color=clr_col, fontsize=9.5, fontweight="bold")
+        ax_tel.text(0.585, 0.72, f"Clearance Mín: {min_clr:.2f} m", color=clr_col, fontsize=10.2, fontweight="bold")
+        ax_tel.text(0.585, 0.30, f"Tiempo: {s_idx*dt:.1f} / {ex['duration']:.1f} s", color="#8b949e", fontsize=10.0, fontweight="bold")
 
-        if s_idx >= n_steps - 1:
-            m_txt, m_bg, m_fg = "¡CIRCUITO EXTREMO COMPLETADO (52.75 m)!", "#1b4332", "#2ecc71"
+        if f_i >= n_frames - 1:
+            m_txt, m_bg, m_fg = "META ALCANZADA ✓", "#1b4332", "#2ecc71"
         elif min_clr < 0.48:
-            m_txt, m_bg, m_fg = "EVASIÓN ESTRECHA DE OBSTÁCULO", "#5c1d24", "#ff4d6d"
+            m_txt, m_bg, m_fg = "EVASIÓN CRÍTICA", "#5c1d24", "#ff4d6d"
         else:
-            m_txt, m_bg, m_fg = "NAVEGACIÓN GUIADA A* + DWA", "#1a365d", "#90cdf4"
+            m_txt, m_bg, m_fg = "A* + DWA ACTIVO", "#1a365d", "#00e5ff"
+        ax_tel.add_patch(patches.FancyBboxPatch((0.835, 0.20), 0.145, 0.60, boxstyle="round,pad=0.015", facecolor=m_bg, edgecolor=m_fg, lw=1.6))
+        ax_tel.text(0.9075, 0.50, m_txt, ha="center", va="center", color=m_fg, fontweight="bold", fontsize=9.2)
 
-        ax_tel.add_patch(patches.FancyBboxPatch((0.04, 0.06), 0.92, 0.16, boxstyle="round,pad=0.02", facecolor=m_bg, edgecolor=m_fg, lw=1.5))
-        ax_tel.text(0.5, 0.14, m_txt, ha="center", va="center", color=m_fg, fontweight="bold", fontsize=9.0)
+        fig.suptitle(
+            f"Simulación Híbrida Dual (Interfaz Táctica 2D + Gazebo Harmonic 3D): {ex['title']} [{f_i*100//max(1, n_frames-1)}%]",
+            fontsize=13.0, fontweight="bold", color="white", y=0.965
+        )
 
-        frame_path = temp_dir / f"frame_{seq_idx:04d}.png"
+        frame_path = temp_dir / f"frame_{f_i:04d}.png"
         plt.savefig(frame_path, facecolor="#0d1117")
         plt.close()
         frame_files.append(frame_path)
@@ -765,109 +854,67 @@ def generate_extreme_gauntlet_video(ex: Dict):
         frame_files, temp_dir,
         OUTPUT_DIR / "robot_extreme_gauntlet.gif",
         OUTPUT_DIR / "robot_extreme_gauntlet.mp4",
-        fixed_size=(1500, 760),
+        fixed_size=(1600, 960),
+        fps=9,
     )
     shutil.rmtree(temp_dir, ignore_errors=True)
 
 
-def load_all_parallel_scenarios() -> List[Dict]:
-    """Combina 3 escenarios reales de Warehouse + Escenario 4 Extremo (52.75 m, 40 obstáculos)."""
-    obs, acts, ep_ids, map_arr, ox, oy, res = load_dataset_and_map()
-    dist_map = distance_transform_edt(map_arr != 0) * res
-    map_h, map_w = map_arr.shape
-    extent = [ox, ox + map_w * res, oy, oy + map_h * res]
-    obs_rgb = build_obstacle_rgba(map_arr)
-    dt = 0.1
-
-    scenarios = []
-    for prof in WAREHOUSE_PROFILES:
-        print(f"--> Preparando escenario {prof['level']} (Episodio {prof['ep']})...")
-        ep_obs, ep_acts, tx, ty, tth, gx, gy = reconstruct_episode_in_map(
-            obs, acts, ep_ids, prof["ep"], map_arr, ox, oy, res,
-            dt=dt, hint=prof["hint"], dist_map=dist_map
-        )
-        lidar_all = denormalize_lidar(ep_obs[:, :36])
-        min_lid_curve = np.min(lidar_all, axis=1)
-        crit_step = int(np.argmin(min_lid_curve)) if prof["ep"] != 2 else int(len(ep_acts) * 0.5)
-
-        scenarios.append({
-            **prof,
-            "obs": ep_obs,
-            "acts": ep_acts,
-            "tx": tx,
-            "ty": ty,
-            "tth": tth,
-            "gx": gx,
-            "gy": gy,
-            "lidar_all": lidar_all,
-            "min_lid_curve": min_lid_curve,
-            "crit_step": crit_step,
-            "min_lid": float(np.min(min_lid_curve)),
-            "path_len": float(np.sum(np.abs(ep_acts[:, 0]) * dt)),
-            "turn_deg": float(np.degrees(np.sum(np.abs(ep_acts[:, 1])) * dt)),
-            "duration": len(ep_acts) * dt,
-            "map_arr": map_arr,
-            "obs_rgb": obs_rgb,
-            "extent": extent,
-            "xlim": WAREHOUSE_XLIM,
-            "ylim": WAREHOUSE_YLIM,
-        })
-
-    # Nivel 4: Escenario Extremo Largo (40 obstáculos, 52.75 m)
-    scenarios.append(load_extreme_gauntlet_scenario())
-    return scenarios
-
-
 def generate_multi_scenario_comparison_figure(scenarios: List[Dict]):
-    """Genera lámina comparativa 2x4 (300 DPI): Fácil -> Intermedio -> Difícil -> Extremo (52.75 m)."""
-    print("--> Generando figura multi-escenario en paralelo (2x4, 300 DPI)...")
+    """Genera lámina comparativa 3x4 (300 DPI): 4 mapas complejos distintos (Dibujo 2D + Gazebo 3D + Perfil)."""
+    print("--> Generando figura multi-escenario 4 mundos complejos (3x4: 2D + Gazebo 3D + Dinámica)...")
     dt = 0.1
-    fig = plt.figure(figsize=(22, 10.6), facecolor="#0d1117")
-    gs = fig.add_gridspec(2, 4, height_ratios=[1.55, 1.0], hspace=0.28, wspace=0.26)
+    fig = plt.figure(figsize=(24, 15.2), facecolor="#0d1117")
+    gs = fig.add_gridspec(3, 4, height_ratios=[1.35, 1.05, 0.92], hspace=0.28, wspace=0.22)
 
     for col, sc in enumerate(scenarios):
-        ax_map = fig.add_subplot(gs[0, col])
         s_idx = sc["crit_step"]
         cur_x, cur_y, cur_th = sc["tx"][s_idx], sc["ty"][s_idx], sc["tth"][s_idx]
         cur_lidar = sc["lidar_all"][s_idx]
-        show_goal = (sc["ep"] in (2, 999))
 
+        # Fila 0: Interfaz Táctica 2D (Costmap + A* + LiDAR)
+        ax_map = fig.add_subplot(gs[0, col])
         draw_map_scene(
             ax_map, sc["map_arr"], sc["obs_rgb"], sc["extent"], sc["xlim"], sc["ylim"],
             sc["tx"], sc["ty"], s_idx, cur_x, cur_y, cur_th, cur_lidar,
             sc["tx"][0], sc["ty"][0],
-            goal_x=sc["gx"] if show_goal else None,
-            goal_y=sc["gy"] if show_goal else None,
+            goal_x=sc["gx"], goal_y=sc["gy"],
             show_future=True, traj_color=sc["color"],
-            robot_radius=0.22 if sc["ep"] == 999 else 0.17,
-            lidar_dot_size=7 if sc["ep"] == 999 else 10
+            robot_radius=0.22, lidar_dot_size=7
         )
-
-        ep_tag = "Gauntlet 18×14m" if sc["ep"] == 999 else f"Ep. {sc['ep']}"
         ax_map.set_title(
-            f"{sc['level']} ({ep_tag})\n{sc['subtitle']}",
-            fontweight="bold", fontsize=10.5, pad=10, color=sc["color"]
+            f"{sc['title']} ({sc['num_obstacles']} Obst.)\n{sc['subtitle']}",
+            fontweight="bold", fontsize=11.0, pad=10, color=sc["color"]
         )
         badge_txt = (
-            f"Ruta: {sc['path_len']:.2f} m | Giro: {sc['turn_deg']:.0f}°\n"
+            f"Ruta: {sc['path_len']:.1f} m | Giro: {sc['turn_deg']:.0f}°\n"
             f"Clearance mín: {sc['min_lid']:.2f} m @ t={s_idx*dt:.1f}s"
         )
         ax_map.text(
             0.04, 0.035, badge_txt, transform=ax_map.transAxes,
             fontsize=8.0, fontweight="bold", color="white",
-            bbox=dict(boxstyle="round,pad=0.28", fc="#0d1117", ec=sc["color"], lw=1.5), zorder=15
+            bbox=dict(boxstyle="round,pad=0.26", fc="#0d1117", ec=sc["color"], lw=1.4), zorder=15
         )
         ax_map.tick_params(colors="#8b949e", labelsize=8)
-        ax_map.grid(True, linestyle=":", alpha=0.3, color="#6c757d")
+        ax_map.grid(True, linestyle=":", alpha=0.28, color="#6c757d")
 
-        ax_prof = fig.add_subplot(gs[1, col])
+        # Fila 1: Simulador Real Gazebo Harmonic 3D (iso_cam en el instante crítico)
+        ax_gz = fig.add_subplot(gs[1, col])
+        gz_idx = _nearest_gz_frame_idx(sc["gz_pose_indices"], s_idx) if sc["gz_pose_indices"] else 0
+        iso_img = _load_gz_frame(sc["gz_dir"], "iso", gz_idx)
+        _draw_gazebo_viewport(ax_gz, iso_img, sc["color"], f"Gazebo 3D Arena — t={s_idx*dt:.1f}s")
+        if col == 0:
+            ax_gz.set_ylabel("Simulador Gazebo 3D", color="#ced4da", fontsize=10, fontweight="bold")
+
+        # Fila 2: Dinámica v(t) vs Clearance LiDAR
+        ax_prof = fig.add_subplot(gs[2, col])
         ax_prof.set_facecolor("#161b22")
         t_arr = np.arange(len(sc["acts"])) * dt
         v_arr = sc["acts"][:, 0]
         c_arr = sc["min_lid_curve"]
 
-        ln1 = ax_prof.plot(t_arr, v_arr, color="#00e5ff", linewidth=1.8, label="Vel. $v$ (m/s)")
-        ax_prof.set_ylim(-0.08, 0.35)
+        ln1 = ax_prof.plot(t_arr, v_arr, color="#00e5ff", linewidth=1.6, label="Vel. $v$ (m/s)")
+        ax_prof.set_ylim(-0.08, 0.36)
         ax_prof.set_xlabel("Tiempo de misión (s)", color="#ced4da", fontsize=9)
         if col == 0:
             ax_prof.set_ylabel("Vel. $v$ (m/s)", color="#00e5ff", fontsize=9)
@@ -876,8 +923,8 @@ def generate_multi_scenario_comparison_figure(scenarios: List[Dict]):
         ax_prof.grid(True, linestyle=":", alpha=0.25, color="#6c757d")
 
         ax_clr = ax_prof.twinx()
-        ln2 = ax_clr.plot(t_arr, c_arr, color="#ff7b54", linewidth=1.8, label="Clearance (m)")
-        ax_clr.axhline(0.60, color="#e63946", linestyle="--", linewidth=1.1, alpha=0.85)
+        ln2 = ax_clr.plot(t_arr, c_arr, color="#ff7b54", linewidth=1.6, label="Clearance (m)")
+        ax_clr.axhline(0.45, color="#e63946", linestyle="--", linewidth=1.0, alpha=0.80)
         ax_clr.axvline(s_idx * dt, color=sc["color"], linestyle=":", linewidth=1.3, alpha=0.9)
         ax_clr.set_ylim(0.0, 3.8)
         if col == len(scenarios) - 1:
@@ -887,12 +934,12 @@ def generate_multi_scenario_comparison_figure(scenarios: List[Dict]):
         ax_clr.tick_params(axis="y", colors="#ff7b54", labelsize=8)
 
         lines = ln1 + ln2
-        ax_prof.legend(lines, [l.get_label() for l in lines], loc="upper right", fontsize=7.6, facecolor="#0d1117", edgecolor="#30363d", labelcolor="white")
+        ax_prof.legend(lines, [l.get_label() for l in lines], loc="upper right", fontsize=7.5, facecolor="#0d1117", edgecolor="#30363d", labelcolor="white")
         ax_prof.set_title("Dinámica $v(t)$ vs Clearance LiDAR", fontsize=9.5, color="#ced4da", pad=6)
 
     fig.suptitle(
-        "Evaluación Multi-Escenario en Paralelo: Fácil (4.2m) → Intermedio (6.7m) → Difícil (400°) → EXTREMO (52.8m, 40 Obstáculos)",
-        fontsize=13.5, fontweight="bold", color="white", y=0.96
+        "Evaluación Paralela en 4 Mundos Complejos Distintos (18×14 m, ~40+ Obstáculos): Interfaz Táctica 2D + Simulador Real Gazebo 3D",
+        fontsize=14.0, fontweight="bold", color="white", y=0.955
     )
 
     out_file = OUTPUT_DIR / "robot_multi_scenarios_parallel.png"
@@ -902,73 +949,77 @@ def generate_multi_scenario_comparison_figure(scenarios: List[Dict]):
 
 
 def generate_multi_scenario_parallel_video(scenarios: List[Dict]):
-    """Genera vídeo MP4 y GIF en cuadrícula 2x2 sincronizada por progreso (0% -> 100%)."""
-    print("--> Generando animación 2x2 en paralelo de los 4 escenarios (GIF/MP4)...")
+    """Genera vídeo MP4 y GIF en paralelo 2x4 (Arriba: 4 Mapas Tácticos 2D; Abajo: 4 Cámaras Gazebo 3D en vivo)."""
+    print("--> Generando animación paralela 2x4 (4 Mapas 2D + 4 Simuladores Gazebo 3D sincronizados)...")
     dt = 0.1
-    n_frames = 110
+    n_frames = min(len(sc["gz_pose_indices"]) for sc in scenarios if sc["gz_pose_indices"]) if all(sc["gz_pose_indices"] for sc in scenarios) else 90
 
     temp_dir = WORKSPACE_DIR / "data" / "temp_frames_multi"
     shutil.rmtree(temp_dir, ignore_errors=True)
     temp_dir.mkdir(parents=True, exist_ok=True)
 
     frame_files = []
-    for seq_idx in range(n_frames):
-        prog = seq_idx / max(1, n_frames - 1)
-        fig, axes = plt.subplots(2, 2, figsize=(14, 10), dpi=100, facecolor="#0d1117")
-        fig.subplots_adjust(left=0.05, right=0.97, top=0.90, bottom=0.06, wspace=0.14, hspace=0.22)
+    for f_i in range(n_frames):
+        prog = f_i / max(1, n_frames - 1)
+        fig = plt.figure(figsize=(20.0, 10.6), dpi=100, facecolor="#0d1117")
+        gs = fig.add_gridspec(
+            2, 4,
+            height_ratios=[1.12, 1.0],
+            left=0.04, right=0.98, top=0.90, bottom=0.04,
+            wspace=0.14, hspace=0.20
+        )
 
-        for idx, sc in enumerate(scenarios):
-            ax = axes[idx // 2, idx % 2]
-            n_ep = len(sc["acts"])
-            step_idx = min(int(round(prog * (n_ep - 1))), n_ep - 1)
-            finished = (seq_idx == n_frames - 1)
+        for col, sc in enumerate(scenarios):
+            step_idx = sc["gz_pose_indices"][f_i] if sc["gz_pose_indices"] else min(int(round(prog * (len(sc["tx"]) - 1))), len(sc["tx"]) - 1)
+            act_idx = min(step_idx, len(sc["acts"]) - 1)
+            finished = (f_i == n_frames - 1)
 
             cur_x, cur_y, cur_th = sc["tx"][step_idx], sc["ty"][step_idx], sc["tth"][step_idx]
-            cur_v = 0.0 if finished else float(sc["acts"][step_idx, 0])
-            cur_w = 0.0 if finished else float(sc["acts"][step_idx, 1])
-            cur_lidar = sc["lidar_all"][step_idx]
+            cur_v = 0.0 if finished else float(sc["acts"][act_idx, 0])
+            cur_w = 0.0 if finished else float(sc["acts"][act_idx, 1])
+            cur_lidar = sc["lidar_all"][act_idx]
             min_clear = float(np.min(cur_lidar))
-            show_goal = (sc["ep"] in (2, 999))
 
+            # Fila 0: Interfaz 2D Costmap + LiDAR
+            ax_2d = fig.add_subplot(gs[0, col])
             draw_map_scene(
-                ax, sc["map_arr"], sc["obs_rgb"], sc["extent"], sc["xlim"], sc["ylim"],
+                ax_2d, sc["map_arr"], sc["obs_rgb"], sc["extent"], sc["xlim"], sc["ylim"],
                 sc["tx"], sc["ty"], step_idx, cur_x, cur_y, cur_th, cur_lidar,
                 sc["tx"][0], sc["ty"][0],
-                goal_x=sc["gx"] if show_goal else None,
-                goal_y=sc["gy"] if show_goal else None,
-                traj_color=sc["color"],
-                robot_radius=0.24 if sc["ep"] == 999 else 0.17,
-                lidar_dot_size=7 if sc["ep"] == 999 else 10
+                goal_x=sc["gx"], goal_y=sc["gy"],
+                traj_color=sc["color"], robot_radius=0.24, lidar_dot_size=6
             )
-
-            ep_tag = "Gauntlet 52.8m" if sc["ep"] == 999 else f"Ep. {sc['ep']}"
-            ax.set_title(
-                f"{sc['level']} ({ep_tag}) — {sc['subtitle']}\n"
+            ax_2d.set_title(
+                f"{sc['title']} ({sc['path_len']:.1f}m | {sc['num_obstacles']} Obst.)\n"
                 f"$t={step_idx*dt:.1f}/{sc['duration']:.1f}$ s | $v={cur_v:.2f}$ m/s",
-                fontweight="bold", fontsize=9.8, color=sc["color"], pad=8
+                fontweight="bold", fontsize=9.8, color=sc["color"], pad=7
             )
-
             if finished:
-                st_txt, st_col = "COMPLETADO ✓", "#2ecc71"
-            elif min_clear < 0.60:
+                st_txt, st_col = "META OK ✓", "#2ecc71"
+            elif min_clear < 0.45:
                 st_txt, st_col = "EVASIÓN CRÍTICA", "#ff4d6d"
             else:
                 st_txt, st_col = "EN RUTA", sc["color"]
 
-            ax.text(
+            ax_2d.text(
                 0.03, 0.035,
-                f"{st_txt} | Clr: {min_clear:.2f} m | $\\omega={cur_w:+.2f}$ rad/s",
-                transform=ax.transAxes, fontsize=8.2, fontweight="bold", color="white",
-                bbox=dict(boxstyle="round,pad=0.28", fc="#0d1117", ec=st_col, lw=1.5), zorder=15
+                f"{st_txt} | Clr: {min_clear:.2f}m | $\\omega={cur_w:+.2f}$",
+                transform=ax_2d.transAxes, fontsize=7.6, fontweight="bold", color="white",
+                bbox=dict(boxstyle="round,pad=0.22", fc="#0d1117", ec=st_col, lw=1.3), zorder=15
             )
-            ax.tick_params(colors="#8b949e", labelsize=8)
-            ax.grid(True, linestyle=":", alpha=0.3, color="#6c757d")
+            ax_2d.tick_params(colors="#8b949e", labelsize=7.2)
+            ax_2d.grid(True, linestyle=":", alpha=0.26, color="#6c757d")
+
+            # Fila 1: Simulador Real Gazebo Harmonic 3D Chase-Cam en vivo
+            ax_3d = fig.add_subplot(gs[1, col])
+            ch_img = _load_gz_frame(sc["gz_dir"], "chase", f_i)
+            _draw_gazebo_viewport(ax_3d, ch_img, st_col, f"Gazebo 3D — {sc['subtitle']}")
 
         fig.suptitle(
-            f"Simulación Paralela Multi-Dificultad (Warehouse + Escenario Extremo 40 Obst.) [{prog*100:.0f}%]",
-            fontsize=13, fontweight="bold", color="white", y=0.965
+            f"Comparativa Paralela Dual: Interfaz Táctica 2D + Simulador Gazebo Harmonic 3D en 4 Topologías Complejas [{prog*100:.0f}%]",
+            fontsize=13.5, fontweight="bold", color="white", y=0.96
         )
-        frame_path = temp_dir / f"frame_{seq_idx:04d}.png"
+        frame_path = temp_dir / f"frame_{f_i:04d}.png"
         plt.savefig(frame_path, facecolor="#0d1117")
         plt.close()
         frame_files.append(frame_path)
@@ -977,29 +1028,31 @@ def generate_multi_scenario_parallel_video(scenarios: List[Dict]):
         frame_files, temp_dir,
         OUTPUT_DIR / "robot_multi_scenarios_parallel.gif",
         OUTPUT_DIR / "robot_multi_scenarios_parallel.mp4",
-        fixed_size=(1400, 1000),
+        fixed_size=(2000, 1060),
+        fps=9,
     )
     shutil.rmtree(temp_dir, ignore_errors=True)
 
 
 def main():
     print("======================================================================")
-    print(" GENERADOR DE EVIDENCIAS EMPÍRICAS VISUALES EN TIEMPO REAL (SOTA)")
+    print(" GENERADOR DE EVIDENCIAS EMPÍRICAS VISUALES DUALES (2D + GAZEBO 3D)")
     print("======================================================================\n")
 
-    generate_animated_mission_gif(target_ep=11)
-    generate_execution_timelapse_figure(target_ep=11)
+    if "--skip-baseline" not in sys.argv:
+        generate_animated_mission_gif(target_ep=11)
+        generate_execution_timelapse_figure(target_ep=11)
 
     scenarios = load_all_parallel_scenarios()
-    extreme_sc = scenarios[-1]
-    generate_extreme_gauntlet_timelapse(extreme_sc)
-    generate_extreme_gauntlet_video(extreme_sc)
+    hero_sc = scenarios[0]  # 1. Chicane Logística (52.75 m, 40 obstáculos)
+    generate_extreme_gauntlet_timelapse(hero_sc)
+    generate_extreme_gauntlet_video(hero_sc)
 
     generate_multi_scenario_comparison_figure(scenarios)
     generate_multi_scenario_parallel_video(scenarios)
 
     print("\n======================================================================")
-    print(" ¡Completado con éxito! Recursos empíricos, multi-escenario y Extremo listos.")
+    print(" ¡Completado con éxito! Visualizaciones 2D + Gazebo 3D listas.")
     print("======================================================================\n")
 
 
