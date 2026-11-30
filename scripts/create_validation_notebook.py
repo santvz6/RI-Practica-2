@@ -543,13 +543,13 @@ plt.show()
 """
     nb.cells.append(new_code_cell(c13))
 
-    # Celda 14: Seccion 7 MD - Evidencia Empírica Dinámica y Multi-Escenario
+    # Celda 14: Seccion 7 MD - Evidencia Empírica Dinámica, Multi-Escenario y Escenario Extremo
     c14 = """---
-## 7. Evidencia Empírica Dinámica y Multi-Escenario (Timelapse, Paralelo 4 Niveles, GIF y Vídeo)
-Para corroborar el comportamiento reactivo y guiado del TurtleBot 4 en distintos niveles de dificultad del almacén:
-1. **Filmstrip Timelapse (5 Fases - Episodio 11):** Evasión estrecha rodeando estantería `shelf_7` con rayos LiDAR activos.
-2. **Comparativa Multi-Escenario en Paralelo (4 Niveles):** Contrastes simultáneos entre *Fácil (Ep. 2)*, *Intermedio (Ep. 11)*, *Difícil (Ep. 24)* y *Súper Difícil (Ep. 49)*.
-3. **Animaciones Dinámicas (GIF y MP4):** Simulación individual (Ep. 11) y cuadrícula paralela 2×2 a 10 Hz con telemetría.
+## 7. Evidencia Empírica Dinámica, Multi-Escenario y Circuito Extremo (52.75 m)
+Para demostrar las capacidades de navegación en regímenes progresivos de complejidad y distancia:
+1. **Filmstrip Timelapse (Episodio 11 - Warehouse):** Evasión estrecha rodeando estantería `shelf_7`.
+2. **Escenario Extremo Largo (`extreme_gauntlet_world.sdf`):** Recorrido de **`52.75 m`** (`188.0 s`, **`1800.5°`** de giro) superando **`40` obstáculos interiores** (4 chicanes, 12 cajas, 24 cilindros) y `4` muros perimetrales.
+3. **Comparativa Paralela 4 Niveles:** *Fácil (Ep. 2)*, *Intermedio (Ep. 11)*, *Difícil (Ep. 49)* y *Extremo (Gauntlet 52.75 m)*.
 """
     nb.cells.append(new_markdown_cell(c14))
 
@@ -561,7 +561,18 @@ if timelapse_path.exists():
     plt.figure(figsize=(18, 4.4), dpi=150)
     plt.imshow(im)
     plt.axis("off")
-    plt.title("Evidencia Empírica de Navegación: Evasión de Estantería en Warehouse (Episodio 11)",
+    plt.title("Evidencia Empírica: Evasión de Estantería en Warehouse (Episodio 11)",
+              fontweight="bold", fontsize=12, pad=10)
+    plt.show()
+
+extreme_path = FIGURES_DIR / "robot_extreme_gauntlet_timelapse.png"
+if extreme_path.exists():
+    from PIL import Image
+    im_ext = Image.open(extreme_path)
+    plt.figure(figsize=(18, 9.8), dpi=150)
+    plt.imshow(im_ext)
+    plt.axis("off")
+    plt.title("Escenario Extremo Inédito (18×14 m, 40 Obstáculos): Recorrido Completo 52.75 m",
               fontweight="bold", fontsize=12, pad=10)
     plt.show()
 
@@ -572,7 +583,7 @@ if multi_path.exists():
     plt.figure(figsize=(18, 8.8), dpi=150)
     plt.imshow(im_multi)
     plt.axis("off")
-    plt.title("Evaluación Paralela en 4 Niveles de Dificultad: Fácil → Súper Difícil",
+    plt.title("Evaluación Paralela en 4 Niveles: Fácil (4.2m) → Intermedio (6.7m) → Difícil (400°) → Extremo (52.8m)",
               fontweight="bold", fontsize=12, pad=10)
     plt.show()
 
@@ -582,6 +593,8 @@ print("="*75)
 for media_name in [
     "robot_navigation_warehouse.gif",
     "robot_navigation_warehouse.mp4",
+    "robot_extreme_gauntlet.gif",
+    "robot_extreme_gauntlet.mp4",
     "robot_multi_scenarios_parallel.gif",
     "robot_multi_scenarios_parallel.mp4",
 ]:
@@ -609,6 +622,7 @@ Para auditar que todas las evidencias gráficas corresponden exactamente a los m
 
 artifacts_to_hash = [
     DATASET_PATH,
+    WORKSPACE_ROOT / "data" / "demonstrations" / "extreme_gauntlet_nav2.npz",
     WORKSPACE_ROOT / "checkpoints" / "best_policy_cnn.pth",
     WORKSPACE_ROOT / "checkpoints" / "best_policy_mlp.pth",
     FIGURES_DIR / "fig1_dataset_analysis.png",
@@ -619,6 +633,9 @@ artifacts_to_hash = [
     FIGURES_DIR / "robot_execution_timelapse.png",
     FIGURES_DIR / "robot_navigation_warehouse.gif",
     FIGURES_DIR / "robot_navigation_warehouse.mp4",
+    FIGURES_DIR / "robot_extreme_gauntlet_timelapse.png",
+    FIGURES_DIR / "robot_extreme_gauntlet.gif",
+    FIGURES_DIR / "robot_extreme_gauntlet.mp4",
     FIGURES_DIR / "robot_multi_scenarios_parallel.png",
     FIGURES_DIR / "robot_multi_scenarios_parallel.gif",
     FIGURES_DIR / "robot_multi_scenarios_parallel.mp4",

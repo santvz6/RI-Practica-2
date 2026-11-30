@@ -44,16 +44,18 @@ Conjunto de figuras de alta resolución (300 DPI) generadas para la memoria téc
   - **Fase 5 ($t = 29.8$ s):** Deceleración y parada final certificada por Nav2.
 
 ### 7. [Evaluación Multi-Escenario en Paralelo (4 Niveles de Dificultad)](figures/robot_multi_scenarios_parallel.png)
-- Comparativa 2×4 (300 DPI) enfrentando simultáneamente 4 regímenes reales crecientes de dificultad en Gazebo:
+- Comparativa 2×4 (300 DPI) enfrentando 4 regímenes reales crecientes de dificultad y longitud:
   - **Nivel 1 — Fácil (`Ep. 2`):** Pasillo abierto directo ($4.18$ m, clearance mínimo $1.36$ m).
-  - **Nivel 2 — Intermedio (`Ep. 11`):** Evasión de esquina de `shelf_7` ($6.71$ m, $288.7^\circ$ de giro, clearance mínimo $0.52$ m).
-  - **Nivel 3 — Difícil (`Ep. 24`):** Travesía larga norte $\to$ sur ($7.29$ m) con entrada al corralón sur frente a estantería inferior ($0.55$ m).
-  - **Nivel 4 — Súper Difícil (`Ep. 49`):** Paso por hueco estrecho entre `Person 1` y extremo este de `shelf_7` ($0.43$ m) seguido de giro cerrado de $400^\circ$.
+  - **Nivel 2 — Intermedio (`Ep. 11`):** Evasión de esquina de `shelf_7` ($6.71$ m, $289^\circ$ de giro, clearance mínimo $0.52$ m).
+  - **Nivel 3 — Difícil (`Ep. 49`):** Paso por hueco estrecho entre `Person 1` y extremo este de `shelf_7` ($0.43$ m) seguido de giro cerrado de $400^\circ$ ($5.91$ m).
+  - **Nivel 4 — Extremo (`extreme_gauntlet_world`, `18×14 m`):** Circuito inédito con **`40` obstáculos interiores** (4 tabiques en chicane, 12 cajas, 24 pilares) + `4` muros perimetrales, completando **`52.75 m`** en $188.0$ s ($1801^\circ$ giro acumulado, clearance LiDAR mínimo $0.28$ m, `0` colisiones).
 - Incluye curvas temporales sincronizadas de velocidad lineal $v(t)$ y clearance mínimo LiDAR $d_{min}(t)$.
 
-### 8. [Animación Dinámica de Simulación (GIF y MP4)](figures/robot_navigation_warehouse.mp4)
+### 8. [Circuito Extremo de Alta Densidad (52.75 m, 40 Obstáculos)](figures/robot_extreme_gauntlet_timelapse.png)
+- Lámina panorámica + 5 zooms locales (`300 DPI`) en [`robot_extreme_gauntlet_timelapse.png`](figures/robot_extreme_gauntlet_timelapse.png) y vídeo/GIF con mapa global + tracker local ±2.7 m + telemetría ([`robot_extreme_gauntlet.mp4`](figures/robot_extreme_gauntlet.mp4) / [`robot_extreme_gauntlet.gif`](figures/robot_extreme_gauntlet.gif)).
+
+### 9. [Animación Dinámica de Simulación (GIF y MP4)](figures/robot_navigation_warehouse.mp4)
 - Reproducción individual a 10 Hz (**Episodio 11**: [`robot_navigation_warehouse.gif`](figures/robot_navigation_warehouse.gif) / [`robot_navigation_warehouse.mp4`](figures/robot_navigation_warehouse.mp4)) y **cuadrícula paralela 2×2** con los 4 niveles simultáneos ([`robot_multi_scenarios_parallel.gif`](figures/robot_multi_scenarios_parallel.gif) / [`robot_multi_scenarios_parallel.mp4`](figures/robot_multi_scenarios_parallel.mp4)).
-- Renderizado a escala del TurtleBot 4 (chasis Create 3, bumper, ruedas, torreta RPLiDAR y cámara OAK-D), rayos LiDAR con código de color y cabina de telemetría en tiempo real.
 
 ---
 
