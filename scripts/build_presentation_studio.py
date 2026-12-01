@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Generador del Estudio Interactivo SOTA (docs/presentation_studio.html) para defensa oral.
-Incrusta docs/studio_data.json de forma autocontenida (zero CORS en file:// y offline-ready)
-y articula 4 modos en tiempo real: Cinema 60 FPS, Telemetría XAI 4-Mundos, Laboratorio Forense
-de Causal Confusion y Arquitectura Interactiva Archify.
+Generador del Estudio de Presentación Guiada (docs/presentation_studio.html).
+Diseño secuencial de 7 diapositivas serenas con jerarquía visual 1-2-3 (1 Foco Principal
++ 1 Contexto Breve), divulgación progresiva sin sobrecarga cognitiva, zero CORS offline-ready
+y conservación íntegra de todos los vídeos 60 FPS, mundos 2D/3D Gazebo, auditoría XAI y Archify.
 """
 
 from __future__ import annotations
@@ -21,936 +21,779 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RI · P2 // Autonomous Navigation &amp; XAI Keynote Studio</title>
+  <title>RI · P2 // Presentación Oral: Navegación Autónoma &amp; XAI</title>
   <style>
     :root {
-      --bg-void: #060910;
-      --bg-panel: #0b111c;
-      --bg-elevated: #111928;
-      --border-subtle: rgba(148, 163, 184, 0.14);
-      --border-strong: rgba(148, 163, 184, 0.28);
-      --ink-primary: #f1f5f9;
-      --ink-muted: #94a3b8;
-      --ink-dim: #64748b;
-      --cyan: #22d3ee;
+      --bg: #080c14;
+      --surface: #0f1623;
+      --surface-soft: #151e2e;
+      --border: rgba(148, 163, 184, 0.14);
+      --border-hover: rgba(148, 163, 184, 0.30);
+      --ink: #f1f5f9;
+      --ink-soft: #94a3b8;
+      --ink-muted: #64748b;
+      --accent: #38bdf8;
       --rose: #fb7185;
-      --amber: #f59e0b;
-      --emerald: #10b981;
+      --emerald: #34d399;
+      --amber: #fbbf24;
       --font-sans: "Inter", "Segoe UI", "DejaVu Sans", system-ui, -apple-system, sans-serif;
       --font-mono: "JetBrains Mono", "Fira Code", "DejaVu Sans Mono", ui-monospace, monospace;
-      --radius: 10px;
+      --radius: 14px;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
       height: 100%;
-      background: var(--bg-void);
-      color: var(--ink-primary);
+      width: 100%;
+      background: var(--bg);
+      color: var(--ink);
       font-family: var(--font-sans);
-      font-size: 13px;
-      line-height: 1.4;
+      font-size: 15px;
+      line-height: 1.55;
       overflow: hidden;
       -webkit-font-smoothing: antialiased;
     }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 
-    .tabular { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-
-    /* Shell layout */
-    .studio-shell {
+    /* Shell */
+    .deck {
       display: grid;
-      grid-template-rows: 54px minmax(0, 1fr);
+      grid-template-rows: 58px minmax(0, 1fr) 56px;
       grid-template-columns: minmax(0, 1fr);
       height: 100vh;
       width: 100vw;
       max-width: 100vw;
       overflow: hidden;
-      background:
-        radial-gradient(ellipse 80% 45% at 50% -10%, rgba(34, 211, 238, 0.08), transparent 70%),
-        var(--bg-void);
+      background: radial-gradient(ellipse 75% 45% at 50% -15%, rgba(56, 189, 248, 0.06), transparent 70%), var(--bg);
     }
 
-    /* Top Command Bar */
-    .topbar {
+    /* Quiet Top Stepper Header */
+    .deck-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 16px;
-      border-bottom: 1px solid var(--border-subtle);
-      background: rgba(11, 17, 28, 0.92);
-      backdrop-filter: blur(8px);
-      gap: 12px;
-      z-index: 20;
+      padding: 0 clamp(18px, 3vw, 42px);
+      border-bottom: 1px solid var(--border);
+      background: rgba(8, 12, 20, 0.85);
+      gap: 20px;
       min-width: 0;
-      max-width: 100%;
     }
-
-    .brand {
+    .deck-id {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-soft);
+      white-space: nowrap;
       display: flex;
       align-items: center;
       gap: 10px;
-      min-width: 0;
-      flex: 0 1 auto;
+    }
+    .dot-pulse {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--accent);
     }
 
-    .brand-mark {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: var(--cyan);
-      box-shadow: 0 0 12px var(--cyan);
-      flex-shrink: 0;
-    }
-
-    .brand-title {
-      font-weight: 700;
-      font-size: 13px;
-      letter-spacing: 0.02em;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .brand-sub {
-      color: var(--ink-muted);
-      font-size: 11px;
-      font-weight: 500;
-      white-space: nowrap;
-    }
-
-    .mode-nav {
+    .stepper {
       display: flex;
       align-items: center;
       gap: 4px;
-      background: var(--bg-void);
-      border: 1px solid var(--border-subtle);
-      padding: 3px;
-      border-radius: 8px;
-      flex-shrink: 0;
+      overflow-x: auto;
+      scrollbar-width: none;
     }
-
-    .mode-btn {
+    .step-pill {
       appearance: none;
-      border: 0;
+      border: 1px solid transparent;
       background: transparent;
       color: var(--ink-muted);
       font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 150ms ease;
+    }
+    .step-pill:hover { color: var(--ink); background: rgba(255,255,255,0.04); }
+    .step-pill.active {
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.10);
+      border-color: rgba(56, 189, 248, 0.28);
+      font-weight: 600;
+    }
+
+    /* Main Centered Stage */
+    .stage {
+      position: relative;
+      min-height: 0;
+      min-width: 0;
+      display: flex;
+      justify-content: center;
+      padding: clamp(18px, 2.6vh, 34px) clamp(20px, 3.5vw, 56px);
+      overflow: hidden;
+    }
+
+    .slide {
+      display: none;
+      width: 100%;
+      max-width: 1360px;
+      height: 100%;
+      min-height: 0;
+      min-width: 0;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .slide.active { display: flex; }
+
+    .slide-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+      flex-shrink: 0;
+    }
+    .eyebrow {
       font-size: 11.5px;
       font-weight: 600;
-      padding: 6px 10px;
-      border-radius: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+    .slide-title {
+      font-size: clamp(22px, 2.2vw, 30px);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+    .slide-lead {
+      font-size: 14.5px;
+      color: var(--ink-soft);
+      max-width: 72ch;
+      margin-top: 4px;
+    }
+
+    /* Segmented quiet controls & buttons */
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 7px 14px;
+      border-radius: 8px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      transition: background 140ms ease, color 140ms ease;
+      gap: 7px;
+      text-decoration: none;
+      transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
       white-space: nowrap;
     }
-    .mode-btn:hover { color: var(--ink-primary); background: rgba(255, 255, 255, 0.04); }
-    .mode-btn.active {
-      background: var(--bg-elevated);
-      color: var(--cyan);
-      box-shadow: inset 0 0 0 1px rgba(34, 211, 238, 0.35);
-    }
-    .kbd-hint {
-      font-family: var(--font-mono);
-      font-size: 10px;
-      color: var(--ink-dim);
-      padding: 1px 5px;
-      border: 1px solid var(--border-subtle);
-      border-radius: 4px;
-    }
-    .mode-btn.active .kbd-hint { color: var(--cyan); border-color: rgba(34, 211, 238, 0.35); }
+    .btn:hover { border-color: var(--border-hover); background: var(--surface-soft); }
+    .btn.primary { background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.4); color: var(--accent); }
+    .btn.active { background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.45); color: var(--accent); }
 
-    .kpi-strip {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      white-space: nowrap;
+    .seg-group {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 3px;
+      border-radius: 10px;
+      gap: 3px;
       flex-shrink: 0;
     }
-    .kpi-item {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      line-height: 1.15;
-    }
-    .kpi-val { font-size: 12px; font-weight: 700; }
-    .kpi-lbl { font-size: 9.5px; color: var(--ink-dim); text-transform: uppercase; letter-spacing: 0.05em; }
-
-    /* Views container */
-    .stage {
-      position: relative;
-      overflow: hidden;
-      height: 100%;
-      width: 100%;
-      min-width: 0;
-      min-height: 0;
-    }
-    .view {
-      display: none;
-      height: 100%;
-      width: 100%;
-      min-width: 0;
-      min-height: 0;
-    }
-    .view.active { display: flex; }
-
-    /* ======================== MODE 1: CINEMA 60 FPS ======================== */
-    .cinema-layout {
-      flex-direction: column;
-      padding: 12px 16px;
-      gap: 10px;
-    }
-
-    .cinema-main {
-      flex: 1;
-      min-height: 0;
-      min-width: 0;
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 295px;
-      gap: 12px;
-    }
-
-    .video-stage {
-      position: relative;
-      min-width: 0;
-      min-height: 0;
-      background: #020408;
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius);
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .video-stage video {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      background: #020408;
-    }
-    .video-badge-overlay {
-      position: absolute;
-      top: 12px;
-      left: 12px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 5px 10px;
-      border-radius: 6px;
-      background: rgba(6, 9, 16, 0.82);
-      border: 1px solid var(--border-strong);
-      font-size: 11.5px;
-      backdrop-filter: blur(6px);
-      pointer-events: none;
-    }
-    .rec-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--rose);
-      box-shadow: 0 0 8px var(--rose);
-    }
-
-    .reel-sidebar {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      background: var(--bg-panel);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius);
-      padding: 12px;
-      overflow-y: auto;
-    }
-    .section-head {
-      font-size: 10.5px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--ink-muted);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .reel-card {
-      text-align: left;
-      width: 100%;
-      background: var(--bg-elevated);
-      border: 1px solid var(--border-subtle);
-      border-radius: 8px;
-      padding: 10px 11px;
-      color: var(--ink-primary);
-      cursor: pointer;
-      transition: border-color 140ms ease, transform 140ms ease;
-    }
-    .reel-card:hover { border-color: var(--border-strong); }
-    .reel-card.active {
-      border-color: var(--cyan);
-      background: linear-gradient(135deg, rgba(34, 211, 238, 0.11), rgba(17, 25, 40, 0.95));
-    }
-    .reel-title { font-size: 12.5px; font-weight: 700; margin-bottom: 3px; display: flex; justify-content: space-between; gap: 6px; }
-    .reel-meta { font-size: 10.5px; color: var(--cyan); font-family: var(--font-mono); margin-bottom: 4px; }
-    .reel-desc { font-size: 11px; color: var(--ink-muted); line-height: 1.35; }
-
-    .talking-point-box {
-      margin-top: auto;
-      background: rgba(251, 113, 133, 0.07);
-      border: 1px solid rgba(251, 113, 133, 0.25);
-      border-radius: 8px;
-      padding: 10px 11px;
-    }
-    .talking-point-box h4 {
-      font-size: 10.5px;
-      text-transform: uppercase;
-      letter-spacing: 0.07em;
-      color: var(--rose);
-      margin-bottom: 4px;
-    }
-    .talking-point-box p { font-size: 11.5px; color: var(--ink-primary); line-height: 1.4; }
-
-    .cinema-controls {
-      height: 44px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background: var(--bg-panel);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius);
-      padding: 0 14px;
-      gap: 14px;
-    }
-    .ctrl-group { display: flex; align-items: center; gap: 8px; }
-    .btn-pill {
+    .seg-btn {
       appearance: none;
-      border: 1px solid var(--border-subtle);
-      background: var(--bg-elevated);
-      color: var(--ink-primary);
-      font-family: var(--font-sans);
-      font-size: 11.5px;
-      font-weight: 600;
-      padding: 5px 11px;
-      border-radius: 6px;
-      cursor: pointer;
-    }
-    .btn-pill:hover { border-color: var(--cyan); color: var(--cyan); }
-    .btn-pill.active { background: rgba(34, 211, 238, 0.16); border-color: var(--cyan); color: var(--cyan); }
-
-    /* ======================== MODE 2: TELEMETRY XAI 4-WORLDS ======================== */
-    .xai-layout {
-      flex-direction: column;
-      padding: 12px 16px;
-      gap: 10px;
-      min-width: 0;
-    }
-
-    .world-bar {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 8px;
-      min-width: 0;
-    }
-    .world-tab {
-      appearance: none;
-      border: 1px solid var(--border-subtle);
-      background: var(--bg-panel);
-      color: var(--ink-muted);
-      border-radius: 8px;
-      padding: 7px 11px;
-      text-align: left;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      min-width: 0;
-      transition: border-color 140ms ease, background 140ms ease;
-    }
-    .world-tab:hover { border-color: var(--border-strong); color: var(--ink-primary); }
-    .world-tab.active {
-      background: var(--bg-elevated);
-      color: var(--ink-primary);
-      border-color: var(--world-color, var(--cyan));
-      box-shadow: inset 3px 0 0 var(--world-color, var(--cyan));
-    }
-    .world-name { font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .world-sub { font-size: 10.5px; color: var(--ink-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .world-stat { text-align: right; flex-shrink: 0; font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-muted); }
-
-    .xai-grid {
-      flex: 1;
-      min-height: 0;
-      min-width: 0;
-      display: grid;
-      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
-      gap: 12px;
-    }
-
-    .panel {
-      background: var(--bg-panel);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius);
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      min-height: 0;
-      min-width: 0;
-    }
-    .panel-head {
-      padding: 8px 12px;
-      border-bottom: 1px solid var(--border-subtle);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      background: rgba(17, 25, 40, 0.5);
-    }
-    .panel-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--ink-muted); }
-    .canvas-wrap {
-      flex: 1;
-      min-height: 0;
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: #070b13;
-      padding: 6px;
-    }
-    .canvas-wrap canvas {
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
-
-    .right-stack {
-      display: grid;
-      grid-template-rows: 1.08fr 1fr;
-      gap: 10px;
-      min-height: 0;
-    }
-
-    .gz-stage {
-      flex: 1;
-      min-height: 0;
-      position: relative;
-      background: #04070c;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-    }
-    .gz-stage img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-    }
-    .gz-hud {
-      position: absolute;
-      bottom: 8px;
-      left: 8px;
-      right: 8px;
-      display: flex;
-      justify-content: space-between;
-      padding: 4px 9px;
-      background: rgba(6, 9, 16, 0.78);
-      border: 1px solid var(--border-subtle);
-      border-radius: 6px;
-      font-family: var(--font-mono);
-      font-size: 10.5px;
-      color: var(--ink-primary);
-    }
-
-    .xai-radar-body {
-      flex: 1;
-      min-height: 0;
-      min-width: 0;
-      display: grid;
-      grid-template-columns: 155px minmax(0, 1fr);
-      gap: 10px;
-      padding: 8px 12px;
-      align-items: center;
-    }
-    .radar-box {
-      height: 100%;
-      min-height: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .radar-box canvas { width: 100%; height: 100%; max-height: 185px; }
-
-    .metrics-col {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      min-width: 0;
-    }
-
-    .attr-bar-label {
-      display: flex;
-      justify-content: space-between;
-      font-size: 10.5px;
-      font-family: var(--font-mono);
-      margin-bottom: 3px;
-    }
-    .attr-bar-track {
-      height: 10px;
-      border-radius: 5px;
-      overflow: hidden;
-      display: flex;
-      background: var(--bg-void);
-      border: 1px solid var(--border-subtle);
-    }
-    .attr-seg { height: 100%; transition: width 90ms linear; }
-
-    .cmd-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-    }
-    .cmd-card {
-      background: var(--bg-void);
-      border: 1px solid var(--border-subtle);
-      border-radius: 6px;
-      padding: 6px 8px;
-    }
-    .cmd-card .lbl { font-size: 9.5px; color: var(--ink-dim); text-transform: uppercase; letter-spacing: 0.05em; }
-    .cmd-card .row { display: flex; justify-content: space-between; align-items: baseline; margin-top: 2px; font-family: var(--font-mono); font-size: 11px; }
-
-    /* Scrubber bar */
-    .scrubber-bar {
-      height: 46px;
-      background: var(--bg-panel);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius);
-      padding: 0 12px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    .scrubber-bar input[type="range"] {
-      flex: 1;
-      accent-color: var(--cyan);
-      cursor: pointer;
-    }
-    .jump-chips { display: flex; gap: 5px; }
-    .chip {
-      appearance: none;
-      border: 1px solid var(--border-subtle);
-      background: var(--bg-void);
-      color: var(--ink-muted);
-      font-size: 10.5px;
-      padding: 3px 8px;
-      border-radius: 999px;
-      cursor: pointer;
-    }
-    .chip:hover { color: var(--ink-primary); border-color: var(--cyan); }
-
-    /* ======================== MODE 3: FORENSICS & BENCHMARKS ======================== */
-    .forensics-layout {
-      flex-direction: column;
-      overflow-y: auto;
-      overflow-x: hidden;
-      padding: 16px 20px 26px;
-      gap: 14px;
-      min-width: 0;
-    }
-
-    .forensics-hero {
-      display: grid;
-      grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
-      gap: 14px;
-      min-width: 0;
-    }
-    .card {
-      background: var(--bg-panel);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius);
-      padding: 14px 16px;
-      min-width: 0;
-    }
-    .card-h {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 10px;
-      gap: 10px;
-    }
-    .card-h h3 { font-size: 13.5px; font-weight: 700; }
-
-    .big-stat-row {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      margin-bottom: 12px;
-    }
-    .big-stat {
-      background: var(--bg-void);
-      border: 1px solid var(--border-subtle);
-      border-radius: 8px;
-      padding: 10px 12px;
-    }
-    .big-stat .num { font-size: 21px; font-weight: 800; font-family: var(--font-mono); line-height: 1.15; }
-    .big-stat .desc { font-size: 11px; color: var(--ink-muted); margin-top: 3px; }
-
-    .probe-bar { margin-bottom: 9px; }
-    .probe-bar-head { display: flex; justify-content: space-between; font-size: 11.5px; margin-bottom: 4px; }
-    .probe-track {
-      height: 14px;
-      border-radius: 6px;
-      background: var(--bg-void);
-      border: 1px solid var(--border-subtle);
-      overflow: hidden;
-    }
-    .probe-fill { height: 100%; border-radius: 5px; transition: width 220ms ease; }
-
-    .gallery-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-      gap: 12px;
-    }
-    .fig-card {
-      background: var(--bg-panel);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius);
-      overflow: hidden;
-      cursor: pointer;
-      transition: border-color 140ms ease, transform 140ms ease;
-      display: flex;
-      flex-direction: column;
-    }
-    .fig-card:hover { border-color: var(--cyan); transform: translateY(-2px); }
-    .fig-card img {
-      width: 100%;
-      height: 180px;
-      object-fit: contain;
-      padding: 4px;
-      background: #060910;
-      border-bottom: 1px solid var(--border-subtle);
-    }
-    .fig-card-body { padding: 10px 12px; }
-    .fig-card-title { font-size: 12.5px; font-weight: 700; margin-bottom: 3px; }
-    .fig-card-cap { font-size: 11px; color: var(--ink-muted); line-height: 1.35; }
-
-    /* ======================== MODE 4: ARCHITECTURE SHOWCASE ======================== */
-    .arch-layout {
-      flex-direction: column;
-      height: 100%;
-    }
-    .arch-toolbar {
-      height: 40px;
-      padding: 0 18px;
-      border-bottom: 1px solid var(--border-subtle);
-      background: var(--bg-panel);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 11.5px;
-      color: var(--ink-muted);
-    }
-    .arch-iframe {
-      flex: 1;
-      width: 100%;
       border: 0;
-      background: #060910;
+      background: transparent;
+      color: var(--ink-soft);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 6px 13px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .seg-btn:hover { color: var(--ink); }
+    .seg-btn.active { background: var(--surface-soft); color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,0.3); }
+
+    .surface-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      min-width: 0;
+      min-height: 0;
     }
 
-    /* ======================== LIGHTBOX MODAL ======================== */
-    .lightbox {
-      position: fixed;
-      inset: 0;
-      background: rgba(3, 6, 11, 0.94);
-      z-index: 100;
-      display: none;
+    /* ================= SLIDE 1: PORTADA & TESIS ================= */
+    .hero-split {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr 1.18fr;
+      gap: 32px;
+      align-items: center;
+    }
+    .hero-copy { display: flex; flex-direction: column; gap: 22px; }
+    .hero-copy h1 {
+      font-size: clamp(30px, 3vw, 44px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.08;
+    }
+    .hero-copy p { font-size: 16px; color: var(--ink-soft); line-height: 1.6; }
+    .hero-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .metric-clean {
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .metric-clean .val { font-size: 24px; font-weight: 700; line-height: 1.15; }
+    .metric-clean .lbl { font-size: 12px; color: var(--ink-soft); margin-top: 4px; }
+
+    .hero-media {
+      height: 100%;
+      max-height: 540px;
+      display: flex;
       flex-direction: column;
-      padding: 18px 24px;
-      gap: 10px;
+      background: #04070d;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .hero-media img { width: 100%; height: 100%; object-fit: contain; padding: 10px; cursor: zoom-in; }
+
+    /* ================= SLIDE 2: ARQUITECTURA ================= */
+    .arch-frame-wrap {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .arch-frame-wrap iframe { width: 100%; height: 100%; border: 0; background: #fff; }
+
+    /* ================= SLIDE 3: 4 TOPOLOGÍAS & VÍDEOS 60 FPS ================= */
+    .cinema-clean {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1.65fr) minmax(260px, 0.72fr);
+      gap: 24px;
+      align-items: stretch;
+    }
+    .cinema-video-box {
+      background: #03050a;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 0;
+    }
+    .cinema-video-box video { width: 100%; height: 100%; object-fit: contain; }
+    .cinema-notes {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 18px;
+      padding: 24px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+    .note-list { list-style: none; display: flex; flex-direction: column; gap: 12px; }
+    .note-list li {
+      padding-left: 14px;
+      border-left: 2px solid var(--border-hover);
+      font-size: 13.5px;
+      color: var(--ink-soft);
+    }
+    .note-list li strong { color: var(--ink); display: block; font-size: 13.5px; margin-bottom: 2px; }
+
+    /* ================= SLIDE 4: EXPLORADOR 2D + GAZEBO 3D CALMO ================= */
+    .explorer-body {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: 18px;
+    }
+    .explorer-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 0;
+      min-width: 0;
+    }
+    .ep-head {
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-soft);
+    }
+    .ep-canvas { flex: 1; min-height: 0; padding: 8px; background: #05080f; display: flex; }
+    .ep-canvas canvas { width: 100%; height: 100%; display: block; }
+    .ep-gz { flex: 1; min-height: 0; background: #04070c; position: relative; display: flex; align-items: center; justify-content: center; }
+    .ep-gz img { width: 100%; height: 100%; object-fit: contain; }
+    .ep-caption {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      padding: 5px 11px;
+      border-radius: 8px;
+      background: rgba(8, 12, 20, 0.82);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--ink);
+    }
+
+    .quiet-scrubber {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 10px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      flex-shrink: 0;
+    }
+    .quiet-scrubber input[type="range"] { flex: 1; accent-color: var(--accent); cursor: pointer; }
+
+    /* Optional clean XAI drawer pill inside Slide 4 */
+    .xai-inline-pill {
+      padding: 8px 14px;
+      border-top: 1px solid var(--border);
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: rgba(251, 113, 133, 0.06);
+      font-size: 12.5px;
+    }
+    .xai-inline-pill.visible { display: flex; }
+
+    /* ================= SLIDE 5: HALLAZGO XAI CAUSAL CONFUSION ================= */
+    .xai-story-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+      gap: 24px;
+      align-items: stretch;
+    }
+    .finding-col {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 0;
+    }
+    .big-callout {
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .big-callout .num { font-size: 40px; font-weight: 800; color: var(--rose); line-height: 1; }
+    .big-callout .txt { font-size: 14px; color: var(--ink-soft); }
+
+    .clean-bar-item { margin-bottom: 12px; }
+    .clean-bar-item .top { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 5px; }
+    .clean-bar-track { height: 10px; border-radius: 99px; background: rgba(255,255,255,0.06); overflow: hidden; }
+    .clean-bar-fill { height: 100%; border-radius: 99px; transition: width 220ms ease; }
+
+    .xai-media-col {
+      background: #04070c;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 0;
+    }
+    .xai-media-body { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; background: #04070c; }
+    .xai-media-body video, .xai-media-body img { width: 100%; height: 100%; object-fit: contain; }
+
+    /* ================= SLIDE 6: RESULTADOS CUANTITATIVOS ================= */
+    .figure-stage {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1.5fr) minmax(260px, 0.65fr);
+      gap: 24px;
+    }
+    .figure-view {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      min-height: 0;
+    }
+    .figure-view img { width: 100%; height: 100%; object-fit: contain; cursor: zoom-in; }
+
+    /* ================= SLIDE 7: CONCLUSIONES & BÓVEDA ================= */
+    .vault-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .conclusion-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+    }
+    .conclusion-card h3 { font-size: 16px; margin-bottom: 6px; color: var(--ink); }
+    .conclusion-card p { font-size: 13.5px; color: var(--ink-soft); }
+
+    .resource-shelf {
+      flex: 1;
+      min-height: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+    }
+    .res-chips { display: flex; flex-wrap: wrap; gap: 10px; }
+
+    /* Quiet Footer Controls */
+    .deck-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 clamp(18px, 3vw, 42px);
+      border-top: 1px solid var(--border);
+      background: rgba(8, 12, 20, 0.85);
+      font-size: 12.5px;
+      color: var(--ink-muted);
+    }
+
+    /* Lightbox */
+    .lightbox {
+      position: fixed; inset: 0; background: rgba(4, 7, 13, 0.94); z-index: 100;
+      display: none; flex-direction: column; padding: 24px 32px; gap: 14px;
     }
     .lightbox.open { display: flex; }
-    .lightbox-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .lightbox-body {
-      flex: 1;
-      min-height: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .lightbox-body img {
-      max-width: 100%;
-      max-height: 100%;
-      object-fit: contain;
-      border-radius: 8px;
-      border: 1px solid var(--border-strong);
-    }
-
-    /* Hide secondary badge text cleanly on compact screens (<= 1600px) */
-    @media (max-width: 1600px) {
-      .brand-sub { display: none; }
-      .kpi-strip { gap: 10px; }
-    }
+    .lb-head { display: flex; justify-content: space-between; align-items: center; }
+    .lb-media { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+    .lb-media img, .lb-media video { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 10px; }
   </style>
 </head>
 <body>
-  <div class="studio-shell">
-    <!-- TOP COMMAND BAR -->
-    <header class="topbar">
-      <div class="brand">
-        <span class="brand-mark"></span>
-        <div>
-          <div class="brand-title">RI · P2 // Autonomous Navigation &amp; XAI Studio</div>
-          <div class="brand-sub">ROS 2 Jazzy · Gazebo Harmonic · Nav2 Hybrid A* · PyTorch Behavioral Cloning Forensics</div>
-        </div>
+  <div class="deck">
+    <!-- HEADER -->
+    <header class="deck-header">
+      <div class="deck-id">
+        <span class="dot-pulse"></span>
+        <span>RI · Práctica 2</span>
       </div>
 
-      <nav class="mode-nav" aria-label="Presentation Modes">
-        <button class="mode-btn active" data-mode="cinema">
-          <span class="kbd-hint">1</span> Cinema 60 FPS
-        </button>
-        <button class="mode-btn" data-mode="xai">
-          <span class="kbd-hint">2</span> Live 4-World XAI
-        </button>
-        <button class="mode-btn" data-mode="forensics">
-          <span class="kbd-hint">3</span> Forensics &amp; Figures
-        </button>
-        <button class="mode-btn" data-mode="arch">
-          <span class="kbd-hint">4</span> Architecture
-        </button>
+      <nav class="stepper" id="stepper" aria-label="Diapositivas">
+        <button class="step-pill active" data-slide="0">1. Reto</button>
+        <button class="step-pill" data-slide="1">2. Arquitectura</button>
+        <button class="step-pill" data-slide="2">3. Mundos &amp; Vídeos</button>
+        <button class="step-pill" data-slide="3">4. Simulador 2D+3D</button>
+        <button class="step-pill" data-slide="4">5. Hallazgo XAI</button>
+        <button class="step-pill" data-slide="5">6. Resultados</button>
+        <button class="step-pill" data-slide="6">7. Conclusiones</button>
       </nav>
 
-      <div class="kpi-strip tabular">
-        <div class="kpi-item">
-          <span class="kpi-val" style="color: var(--cyan);" id="kpi-hz">5,099 Hz</span>
-          <span class="kpi-lbl">1D-CNN vs 35.9 ms Nav2</span>
-        </div>
-        <div class="kpi-item">
-          <span class="kpi-val" style="color: var(--rose);" id="kpi-ratio">172.3×</span>
-          <span class="kpi-lbl">Causal Dominance</span>
-        </div>
-        <div class="kpi-item">
-          <span class="kpi-val" style="color: var(--emerald);">100%</span>
-          <span class="kpi-lbl">4 Complex Worlds</span>
-        </div>
-      </div>
+      <div class="mono" style="font-size:12px;color:var(--ink-muted);" id="slide-counter">01 / 07</div>
     </header>
 
+    <!-- MAIN STAGE -->
     <main class="stage">
-      <!-- ==================== VIEW 1: CINEMA 60 FPS ==================== -->
-      <section class="view cinema-layout active" id="view-cinema">
-        <div class="cinema-main">
-          <div class="video-stage">
-            <video id="cinema-video" controls autoplay muted loop playsinline src="figures/robot_xai_neural_brain.mp4"></video>
-            <div class="video-badge-overlay tabular">
-              <span class="rec-dot"></span>
-              <span id="cinema-overlay-label">robot_xai_neural_brain.mp4 · 1920×1080 @ 60 FPS</span>
+      <!-- SLIDE 1: INTRO -->
+      <section class="slide active" data-slide-idx="0">
+        <div class="hero-split">
+          <div class="hero-copy">
+            <div>
+              <div class="eyebrow">Robótica Inteligente · Universidad de Alicante</div>
+              <h1>Navegación Autónoma por Imitación y Auditoría XAI</h1>
+            </div>
+            <p>
+              Entrenamos políticas neuronales en PyTorch (<strong style="color:var(--ink);">1D-CNN y MLP</strong>) imitando a
+              <strong style="color:var(--ink);">Nav2 (Hybrid A* + DWA)</strong> en escenarios complejos, acelerando el control
+              hasta <strong style="color:var(--accent);">5,099 Hz</strong> y auditando con gradientes exactos cuándo la red ignora el LiDAR.
+            </p>
+            <div class="hero-metrics">
+              <div class="metric-clean">
+                <div class="val mono" style="color:var(--emerald);">4 Mundos</div>
+                <div class="lbl">39–48 obstáculos · 0 colisiones</div>
+              </div>
+              <div class="metric-clean">
+                <div class="val mono" style="color:var(--accent);" id="h-speedup">183×</div>
+                <div class="lbl" id="h-lat">0.196 ms CNN vs 35.9 ms Nav2</div>
+              </div>
+              <div class="metric-clean">
+                <div class="val mono" style="color:var(--rose);" id="h-causal">172.3×</div>
+                <div class="lbl">Dominancia causal inercial</div>
+              </div>
             </div>
           </div>
 
-          <aside class="reel-sidebar">
-            <div class="section-head">
-              <span>60 FPS Presentation Reels</span>
-              <span class="tabular">4 H.264 MP4</span>
-            </div>
-            <div id="reel-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+          <div class="hero-media">
+            <img src="figures/robot_extreme_gauntlet_timelapse.png" alt="Timelapse Chicane Extrema" data-zoom-title="Chicane Logística Extrema · 52.75 m sin colisiones" />
+          </div>
+        </div>
+      </section>
 
-            <div class="talking-point-box">
-              <h4>Guion Oral Recomendado</h4>
-              <p id="cinema-talking-point"></p>
+      <!-- SLIDE 2: ARQUITECTURA -->
+      <section class="slide" data-slide-idx="1">
+        <div class="slide-head">
+          <div>
+            <div class="eyebrow">02 · Pipeline del Sistema</div>
+            <h2 class="slide-title">De Gazebo Harmonic y Nav2 a Inferencia Segura en Tiempo Real</h2>
+            <p class="slide-lead">Vector de entrada de 40 variables (36 rayos LiDAR + rumbo a meta + velocidad previa) filtrado por <code class="mono">SafetyMonitor</code>.</p>
+          </div>
+          <a href="architecture_showcase.html" target="_blank" class="btn">Abrir a Pantalla Completa ↗</a>
+        </div>
+        <div class="surface-box arch-frame-wrap">
+          <iframe src="architecture_showcase.html" title="Arquitectura del sistema"></iframe>
+        </div>
+      </section>
+
+      <!-- SLIDE 3: 4 MUNDOS COMPLEJOS & VÍDEOS 60 FPS -->
+      <section class="slide" data-slide-idx="2">
+        <div class="slide-head">
+          <div>
+            <div class="eyebrow">03 · Escenarios de Evaluación (60 FPS Full HD)</div>
+            <h2 class="slide-title">Cuatro Topologías Complejas e Independientes</h2>
+          </div>
+          <div class="seg-group" id="reel-tabs">
+            <button class="seg-btn active" data-reel="multi">4 Mundos en Paralelo</button>
+            <button class="seg-btn" data-reel="extreme">Chicane Extrema (52.7 m)</button>
+            <button class="seg-btn" data-reel="warehouse">Almacén Baseline</button>
+          </div>
+        </div>
+
+        <div class="cinema-clean">
+          <div class="cinema-video-box">
+            <video id="s3-video" controls muted loop playsinline preload="metadata" poster="figures/robot_multi_scenarios_parallel.png" src="figures/robot_multi_scenarios_parallel.mp4#t=1.0"></video>
+          </div>
+          <aside class="cinema-notes">
+            <div>
+              <div class="eyebrow" id="s3-badge">1920×1080 @ 60 FPS</div>
+              <h3 id="s3-title" style="font-size:18px;margin-top:4px;">Escuadrón 4-Mundos Simultáneo</h3>
             </div>
+            <p id="s3-desc" style="font-size:14px;color:var(--ink-soft);">
+              Compara en tiempo real cuatro geometrías opuestas de igual dificultad para evaluar generalización real sin memorizar un único mapa.
+            </p>
+            <ul class="note-list" id="s3-points"></ul>
           </aside>
         </div>
+      </section>
 
-        <div class="cinema-controls">
-          <div class="ctrl-group">
-            <button class="btn-pill" id="vid-play-btn">Pausar <span class="kbd-hint">Space</span></button>
-            <span class="tabular" id="vid-time-lbl" style="color:var(--ink-muted);font-size:11.5px;">00.0s / 00.0s</span>
+      <!-- SLIDE 4: EXPLORADOR INTERACTIVO SERENO 2D + GAZEBO 3D -->
+      <section class="slide" data-slide-idx="3">
+        <div class="slide-head">
+          <div>
+            <div class="eyebrow">04 · Simulador Sincronizado</div>
+            <h2 class="slide-title">Recorrido Paso a Paso: Planta 2D y Gazebo Harmonic 3D</h2>
           </div>
-          <div class="ctrl-group">
-            <span style="font-size:11px;color:var(--ink-dim);">Velocidad:</span>
-            <button class="btn-pill vid-speed" data-speed="0.5">0.5×</button>
-            <button class="btn-pill vid-speed active" data-speed="1">1.0×</button>
-            <button class="btn-pill vid-speed" data-speed="1.5">1.5×</button>
-            <button class="btn-pill vid-speed" data-speed="2">2.0×</button>
+          <div class="seg-group" id="s4-worlds"></div>
+        </div>
+
+        <div class="explorer-body">
+          <div class="explorer-panel">
+            <div class="ep-head">
+              <span id="s4-map-title">Mapa Táctico &amp; LiDAR 360°</span>
+              <button class="btn" id="s4-toggle-xai" style="padding:4px 10px;font-size:12px;">Superponer Saliencia ∂ω/∂x</button>
+            </div>
+            <div class="ep-canvas">
+              <canvas id="s4-canvas"></canvas>
+            </div>
+            <div class="xai-inline-pill mono" id="s4-xai-bar">
+              <span style="color:var(--accent);" id="s4-attr-l">LiDAR --%</span>
+              <span style="color:var(--amber);" id="s4-attr-g">Meta --%</span>
+              <span style="color:var(--rose);" id="s4-attr-p">Inercia prev_v/w --%</span>
+            </div>
           </div>
-          <div class="ctrl-group">
-            <button class="btn-pill" id="vid-fs-btn">Pantalla Completa</button>
+
+          <div class="explorer-panel">
+            <div class="ep-head">
+              <span>Simulador Real 3D (Ogre2)</span>
+              <div class="seg-group" style="padding:2px;">
+                <button class="seg-btn active" id="s4-chase" style="padding:3px 10px;font-size:11.5px;">Chase Cam</button>
+                <button class="seg-btn" id="s4-iso" style="padding:3px 10px;font-size:11.5px;">Isométrica</button>
+              </div>
+            </div>
+            <div class="ep-gz">
+              <img id="s4-img" alt="Vista Gazebo Harmonic" />
+              <div class="ep-caption mono" id="s4-caption">t = 0.0 s · Holgura -- m</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="quiet-scrubber">
+          <button class="btn primary" id="s4-play">▶ Reproducir</button>
+          <input type="range" id="s4-slider" min="0" max="89" value="0" />
+          <span class="mono" id="s4-time" style="font-size:12.5px;min-width:110px;text-align:right;">0.0 / 188.0 s</span>
+        </div>
+      </section>
+
+      <!-- SLIDE 5: HALLAZGO XAI CAUSAL CONFUSION -->
+      <section class="slide" data-slide-idx="4">
+        <div class="slide-head">
+          <div>
+            <div class="eyebrow">05 · Hallazgo Científico Central</div>
+            <h2 class="slide-title">Causal Confusion: Cuando la Red Copia su Propia Inercia</h2>
+          </div>
+          <div class="seg-group">
+            <button class="seg-btn active s5-media-tab" data-media="video">Vídeo XAI En Vivo (60 FPS)</button>
+            <button class="seg-btn s5-media-tab" data-media="fig">Lámina Forense Fig. 6</button>
+          </div>
+        </div>
+
+        <div class="xai-story-grid">
+          <div class="finding-col">
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+                <span style="font-size:13px;font-weight:600;color:var(--ink-soft);">Modelo Auditado</span>
+                <div class="seg-group">
+                  <button class="seg-btn active s5-probe" data-probe="cnn_id">1D-CNN (ID)</button>
+                  <button class="seg-btn s5-probe" data-probe="mlp_id">MLP</button>
+                  <button class="seg-btn s5-probe" data-probe="cnn_ood">1D-CNN (OOD)</button>
+                </div>
+              </div>
+
+              <div class="big-callout">
+                <div class="num mono" id="s5-prev-pct">88.7%</div>
+                <div class="txt">de la sensibilidad de giro <code class="mono">|∂ω/∂x|</code> recae en la velocidad previa <strong style="color:var(--ink);">(prev_v, prev_w)</strong> frente a solo <strong class="mono" style="color:var(--accent);" id="s5-lidar-pct">10.2%</strong> en todo el LiDAR 360°.</div>
+              </div>
+            </div>
+
+            <div>
+              <div style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;color:var(--ink-muted);margin-bottom:10px;">
+                Prueba Contrafactual Directa
+              </div>
+              <div class="clean-bar-item">
+                <div class="top"><span>1. Invertir inercia (<code class="mono">prev_w → -prev_w</code>)</span><strong class="mono" style="color:var(--rose);" id="s5-cf-flip">0.814 rad/s</strong></div>
+                <div class="clean-bar-track"><div class="clean-bar-fill" id="s5-bar-flip" style="background:var(--rose);width:95%;"></div></div>
+              </div>
+              <div class="clean-bar-item" style="margin-bottom:0;">
+                <div class="top"><span>2. Obstáculo frontal a 0.28 m</span><strong class="mono" style="color:var(--accent);" id="s5-cf-obs">0.005 rad/s</strong></div>
+                <div class="clean-bar-track"><div class="clean-bar-fill" id="s5-bar-obs" style="background:var(--accent);width:2%;"></div></div>
+              </div>
+            </div>
+
+            <div style="padding:12px 14px;border-radius:10px;background:rgba(52,211,153,0.08);border:1px solid rgba(52,211,153,0.24);font-size:13px;color:var(--ink-soft);">
+              <strong style="color:var(--emerald);">Por qué importa:</strong> Sin nuestro módulo <code class="mono">SafetyMonitor</code>, la red imita bien en open-loop (<span class="mono">0.20 ms</span>) pero ignora obstáculos nuevos si domina la inercia previa (<span class="mono" id="s5-ratio">172.3×</span>).
+            </div>
+          </div>
+
+          <div class="xai-media-col">
+            <div class="xai-media-body" id="s5-media-slot">
+              <video id="s5-video" controls muted loop playsinline preload="metadata" src="figures/robot_xai_neural_brain.mp4#t=1.0"></video>
+              <img id="s5-fig" src="figures/fig6_xai_causal_confusion.png" alt="Figura 6 XAI" style="display:none;cursor:zoom-in;" data-zoom-title="Figura 6 · Radiografía XAI Autograd y Causal Confusion" />
+            </div>
           </div>
         </div>
       </section>
 
-      <!-- ==================== VIEW 2: LIVE 4-WORLD XAI INSPECTOR ==================== -->
-      <section class="view xai-layout" id="view-xai">
-        <div class="world-bar" id="world-bar"></div>
-
-        <div class="xai-grid">
-          <!-- Left: Interactive Occupancy + 36-Ray LiDAR Saliency Map -->
-          <div class="panel">
-            <div class="panel-head">
-              <span class="panel-title">Mapa 2D · Rayos LiDAR Coloreados por Saliencia PyTorch ∂ω/∂x</span>
-              <div style="display:flex;gap:6px;">
-                <button class="btn-pill active" id="tog-rays">LiDAR 360°</button>
-                <button class="btn-pill active" id="tog-path">Plan A*</button>
-                <button class="btn-pill active" id="tog-trail">Estela</button>
-              </div>
-            </div>
-            <div class="canvas-wrap">
-              <canvas id="map-canvas"></canvas>
-            </div>
+      <!-- SLIDE 6: RESULTADOS CUANTITATIVOS -->
+      <section class="slide" data-slide-idx="5">
+        <div class="slide-head">
+          <div>
+            <div class="eyebrow">06 · Validación Cuantitativa (300 DPI)</div>
+            <h2 class="slide-title">Métricas de Entrenamiento, Latencia y Trayectorias</h2>
           </div>
-
-          <!-- Right: Gazebo 3D Frame + Polar Saliency Radar & Gauges -->
-          <div class="right-stack">
-            <div class="panel">
-              <div class="panel-head">
-                <span class="panel-title">Simulador 3D · Gazebo Harmonic Sincronizado</span>
-                <div style="display:flex;gap:6px;">
-                  <button class="btn-pill active" id="cam-chase">Chase Cam</button>
-                  <button class="btn-pill" id="cam-iso">Isométrica 3D</button>
-                </div>
-              </div>
-              <div class="gz-stage">
-                <img id="gz-img" alt="Gazebo Harmonic synchronized frame" />
-                <div class="gz-hud" id="gz-hud">Keyframe 00/89 · t = 0.0 s</div>
-              </div>
-            </div>
-
-            <div class="panel">
-              <div class="panel-head">
-                <span class="panel-title">Atribución Autograd en Tiempo Real (Policy1DCNN)</span>
-                <span class="tabular" id="xai-clr-pill" style="font-size:11px;color:var(--emerald);">Holgura -- m</span>
-              </div>
-              <div class="xai-radar-body">
-                <div class="radar-box">
-                  <canvas id="radar-canvas"></canvas>
-                </div>
-                <div class="metrics-col">
-                  <div>
-                    <div class="attr-bar-label">
-                      <span style="color:var(--cyan);">LiDAR <b id="attr-lidar">10%</b></span>
-                      <span style="color:var(--amber);">Goal <b id="attr-goal">1%</b></span>
-                      <span style="color:var(--rose);">prev_v/w <b id="attr-prev">89%</b></span>
-                    </div>
-                    <div class="attr-bar-track">
-                      <div class="attr-seg" id="bar-lidar" style="background:var(--cyan);width:10%;"></div>
-                      <div class="attr-seg" id="bar-goal" style="background:var(--amber);width:1%;"></div>
-                      <div class="attr-seg" id="bar-prev" style="background:var(--rose);width:89%;"></div>
-                    </div>
-                  </div>
-
-                  <div class="cmd-grid">
-                    <div class="cmd-card">
-                      <div class="lbl">Velocidad Lineal v</div>
-                      <div class="row"><span>Nav2</span><b id="val-v-nav" style="color:var(--cyan);">0.00 m/s</b></div>
-                      <div class="row"><span>CNN</span><b id="val-v-cnn" style="color:var(--emerald);">0.00 m/s</b></div>
-                    </div>
-                    <div class="cmd-card">
-                      <div class="lbl">Velocidad Angular ω</div>
-                      <div class="row"><span>Nav2</span><b id="val-w-nav" style="color:var(--cyan);">0.00 rad/s</b></div>
-                      <div class="row"><span>CNN</span><b id="val-w-cnn" style="color:var(--rose);">0.00 rad/s</b></div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+          <div class="seg-group" id="s6-tabs"></div>
         </div>
 
-        <div class="scrubber-bar">
-          <button class="btn-pill" id="xai-play-btn">▶ Reproducir</button>
-          <button class="btn-pill" id="xai-prev-btn">◀</button>
-          <input type="range" id="xai-slider" min="0" max="89" value="0" />
-          <button class="btn-pill" id="xai-next-btn">▶</button>
-          <span class="tabular" id="xai-time-lbl" style="font-size:11.5px;min-width:115px;text-align:right;">0.0 / 188.0 s</span>
-          <div class="jump-chips">
-            <button class="chip" id="jump-start">Inicio</button>
-            <button class="chip" id="jump-tight">Mín. Holgura</button>
-            <button class="chip" id="jump-turn">Pico |ω|</button>
-            <button class="chip" id="jump-goal">Meta</button>
+        <div class="figure-stage">
+          <div class="figure-view">
+            <img id="s6-img" alt="Figura científica" />
           </div>
+          <aside class="cinema-notes">
+            <div>
+              <div class="eyebrow" id="s6-eyebrow">Benchmark</div>
+              <h3 id="s6-title" style="font-size:18px;margin-top:4px;">Título</h3>
+            </div>
+            <p id="s6-desc" style="font-size:14px;color:var(--ink-soft);"></p>
+            <ul class="note-list" id="s6-bullets"></ul>
+            <button class="btn" id="s6-zoom-btn" style="align-self:flex-start;margin-top:auto;">Ampliar Imagen</button>
+          </aside>
         </div>
       </section>
 
-      <!-- ==================== VIEW 3: FORENSICS & FIGURES ==================== -->
-      <section class="view forensics-layout" id="view-forensics">
-        <div class="forensics-hero">
-          <div class="card">
-            <div class="card-h">
-              <h3>Auditoría Empírica de Causal Confusion (|∂ω/∂x| Exacto)</h3>
-              <div style="display:flex;gap:5px;">
-                <button class="btn-pill probe-sel active" data-probe="cnn_id">CNN 1D (ID)</button>
-                <button class="btn-pill probe-sel" data-probe="mlp_id">MLP 3-Layer</button>
-                <button class="btn-pill probe-sel" data-probe="cnn_ood">CNN 1D (OOD)</button>
-              </div>
-            </div>
-
-            <div class="big-stat-row">
-              <div class="big-stat">
-                <div class="num" style="color:var(--rose);" id="stat-prev">88.7%</div>
-                <div class="desc">Peso en inercia (prev_v, prev_w)</div>
-              </div>
-              <div class="big-stat">
-                <div class="num" style="color:var(--cyan);" id="stat-lidar">10.2%</div>
-                <div class="desc">Atribución total LiDAR 360°</div>
-              </div>
-              <div class="big-stat">
-                <div class="num" style="color:var(--emerald);" id="stat-hz">5,099 Hz</div>
-                <div class="desc" id="stat-lat">0.196 ms inferencia CPU</div>
-              </div>
-            </div>
-
-            <div id="probe-bars"></div>
-          </div>
-
-          <div class="card">
-            <div class="card-h">
-              <h3>Test Contrafactual Directo (Causal Shortcut Probe)</h3>
-              <span class="tabular" id="cf-ratio-badge" style="color:var(--rose);font-weight:700;">172.3× Dominancia Inercial</span>
-            </div>
-            <p style="font-size:12px;color:var(--ink-muted);margin-bottom:12px;">
-              Perturbaciones controladas sobre exactamente los mismos estados del robot demuestran que invertir
-              <code class="tabular" style="color:var(--rose);">prev_w → -prev_w</code> dicta el giro al
-              <b id="cf-flip-pct" style="color:var(--ink-primary);">100.0%</b>, mientras inyectar un obstáculo frontal a <code class="tabular">0.28 m</code> apenas altera la salida de la política neuronal sin capas de seguridad.
-            </p>
-            <div id="cf-bars"></div>
-            <div style="margin-top:12px;padding:10px 12px;border-radius:8px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.28);font-size:11.5px;color:var(--ink-primary);">
-              <strong style="color:var(--emerald);">Conclusión Arquitectónica:</strong>
-              El Policy1DCNN logra un <span class="tabular">183×</span> speedup frente a Nav2 (<span class="tabular">0.196 ms</span> vs <span class="tabular">35.90 ms</span>), pero la supervisión del módulo <code class="tabular">SafetyMonitor</code> y respaldo DWA en bucle cerrado es indispensable para evitar colisiones por copycat inercial.
-            </div>
+      <!-- SLIDE 7: CONCLUSIONES & BÓVEDA DE RECURSOS -->
+      <section class="slide" data-slide-idx="6">
+        <div class="slide-head">
+          <div>
+            <div class="eyebrow">07 · Cierre de Defensa</div>
+            <h2 class="slide-title">Conclusiones y Acceso Rápido a Todos los Anexos</h2>
           </div>
         </div>
 
-        <div class="section-head">
-          <span>Figuras Científicas de Alta Resolución (Clic para Zoom Pantalla Completa)</span>
-          <span class="tabular">7 Visualizaciones Verificadas</span>
+        <div class="vault-grid">
+          <div class="conclusion-card">
+            <h3 style="color:var(--emerald);">1. Oráculo Robusto 4×</h3>
+            <p>Nav2 Hybrid A* + DWA completa los 4 escenarios complejos (<span class="mono">205.9 m</span> totales, <span class="mono">39–48</span> obstáculos c/u) con <span class="mono">0</span> colisiones verificadas.</p>
+          </div>
+          <div class="conclusion-card">
+            <h3 style="color:var(--accent);">2. Aceleración 183× en CPU</h3>
+            <p>La política neuronal <code class="mono">1D-CNN</code> ejecuta en <span class="mono">0.196 ms</span> (<span class="mono">5,099 Hz</span>) frente a <span class="mono">35.90 ms</span> de Nav2, reduciendo drásticamente el cómputo.</p>
+          </div>
+          <div class="conclusion-card">
+            <h3 style="color:var(--rose);">3. IA Explicable Aplicada</h3>
+            <p>El diagnóstico exacto <code class="mono">|∂ω/∂x|</code> expone atajos inerciales (<span class="mono">172.3×</span>) invisible en métricas MSE offline y valida la arquitectura híbrida con seguridad.</p>
+          </div>
         </div>
-        <div class="gallery-grid" id="gallery-grid"></div>
-      </section>
 
-      <!-- ==================== VIEW 4: INTERACTIVE ARCHITECTURE ==================== -->
-      <section class="view arch-layout" id="view-arch">
-        <div class="arch-toolbar">
-          <span>Diagrama Arquitectónico Interactivo Validado (Archify Showcase · Light/Dark · Pan/Zoom · Trace Flow)</span>
-          <a href="architecture_showcase.html" target="_blank" class="btn-pill" style="text-decoration:none;">Abrir en Pestaña Independiente ↗</a>
+        <div class="resource-shelf">
+          <div style="font-size:12.5px;font-weight:600;color:var(--ink-soft);">Vídeos 60 FPS y Láminas Disponibles en 1 Clic (Se abren limpios sobre la presentación)</div>
+          <div class="res-chips" id="s7-vault"></div>
         </div>
-        <iframe class="arch-iframe" src="architecture_showcase.html" title="Arquitectura Interactiva ROS 2 + Gazebo + Nav2 + PyTorch XAI"></iframe>
       </section>
     </main>
+
+    <!-- FOOTER NAVIGATION -->
+    <footer class="deck-footer">
+      <div>Usa <span class="mono">←</span> <span class="mono">→</span> para cambiar de diapositiva · Clic en imágenes para ampliar</div>
+      <div style="display:flex;gap:10px;">
+        <button class="btn" id="btn-prev">← Anterior</button>
+        <button class="btn primary" id="btn-next">Siguiente →</button>
+      </div>
+    </footer>
   </div>
 
   <!-- LIGHTBOX -->
   <div class="lightbox" id="lightbox">
-    <div class="lightbox-top">
-      <div>
-        <strong id="lb-title" style="font-size:14px;"></strong>
-        <span id="lb-cap" style="color:var(--ink-muted);margin-left:10px;font-size:12px;"></span>
-      </div>
-      <button class="btn-pill" id="lb-close">Cerrar <span class="kbd-hint">Esc</span></button>
+    <div class="lb-head">
+      <strong id="lb-title" style="font-size:15px;"></strong>
+      <button class="btn" id="lb-close">Cerrar (Esc)</button>
     </div>
-    <div class="lightbox-body">
-      <img id="lb-img" alt="Zoomed scientific figure" />
-    </div>
+    <div class="lb-media" id="lb-media"></div>
   </div>
 
   <script id="studio-payload" type="application/json">__STUDIO_DATA_JSON__</script>
@@ -960,617 +803,418 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const SUMMARY = DATA.summary;
       const WORLDS = DATA.worlds;
 
-      // Update header KPI strip directly from empirical JSON
-      document.getElementById("kpi-hz").textContent = `${Math.round(SUMMARY.cnn.latency.hz).toLocaleString("en-US")} Hz`;
-      document.getElementById("kpi-ratio").textContent = `${SUMMARY.cnn.counterfactual.causal_dominance_ratio.toFixed(1)}×`;
+      // Sync Slide 1 summary KPIs
+      document.getElementById("h-speedup").textContent = `${Math.round(35.90 / SUMMARY.cnn.latency.mean_ms)}×`;
+      document.getElementById("h-lat").textContent = `${SUMMARY.cnn.latency.mean_ms.toFixed(3)} ms CNN vs 35.9 ms Nav2`;
+      document.getElementById("h-causal").textContent = `${SUMMARY.cnn.counterfactual.causal_dominance_ratio.toFixed(1)}×`;
 
-      // ---------------- MODE SWITCHING & GLOBAL KEYBOARD ----------------
-      const modeBtns = Array.from(document.querySelectorAll(".mode-btn"));
-      const views = {
-        cinema: document.getElementById("view-cinema"),
-        xai: document.getElementById("view-xai"),
-        forensics: document.getElementById("view-forensics"),
-        arch: document.getElementById("view-arch"),
-      };
-      let activeMode = "cinema";
-      let xaiPlaying = false;
+      // ---------------- SLIDE ENGINE ----------------
+      const slides = Array.from(document.querySelectorAll(".slide"));
+      const pills = Array.from(document.querySelectorAll(".step-pill"));
+      let curSlide = 0;
+      let s4Playing = false;
 
-      function switchMode(mode) {
-        activeMode = mode;
-        modeBtns.forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
-        Object.keys(views).forEach(k => views[k].classList.toggle("active", k === mode));
-        if (mode === "xai") {
-          requestAnimationFrame(() => renderXaiFrame());
-        }
-      }
-      modeBtns.forEach(b => b.addEventListener("click", () => switchMode(b.dataset.mode)));
-
-      // ---------------- MODE 1: CINEMA 60 FPS ----------------
-      const REELS = [
-        {
-          id: "xai",
-          src: "figures/robot_xai_neural_brain.mp4",
-          badge: "robot_xai_neural_brain.mp4 · 1920×1080 @ 60 FPS",
-          title: "1. Cerebro Neuronal XAI en Vivo",
-          meta: "1080p · 60 FPS · Autograd ∂ω/∂x",
-          desc: "Gazebo 3D + Radar Polar de Saliencia LiDAR + Test Causal en tiempo real en Chicane Extrema.",
-          talk: "Aquí revelamos qué observa realmente la red 1D-CNN: mientras navega por una chicane de 52.7 m en Gazebo 3D, el radar polar calcula en vivo ∂ω/∂x y expone que el 85.4% de su decisión depende del giro previo (Causal Confusion)."
-        },
-        {
-          id: "extreme",
-          src: "figures/robot_extreme_gauntlet.mp4",
-          badge: "robot_extreme_gauntlet.mp4 · 1920×1080 @ 60 FPS",
-          title: "2. Chicane Logística Extrema",
-          meta: "1080p · 60 FPS · 52.75 m · 1,800°",
-          desc: "Cámara doble Gazebo 3D (Chase + Isométrica) sincronizada con mapa LiDAR y curvas cinemáticas.",
-          talk: "Recorrido extremo de 188 s comprimido a 60 FPS Full HD: Nav2 ejecuta Hybrid A* + DWA superando 40 obstáculos con una holgura física mínima de 0.295 m sin colisiones."
-        },
-        {
-          id: "multi",
-          src: "figures/robot_multi_scenarios_parallel.mp4",
-          badge: "robot_multi_scenarios_parallel.mp4 · 1920×1080 @ 60 FPS",
-          title: "3. Escuadrón 4-Mundos en Paralelo",
-          meta: "1080p · 60 FPS · Chicane / Espiral / U-Traps / OOD",
-          desc: "Comparativa simultánea de topologías ortogonales, concéntricas, bahías sin salida y arrecifes orgánicos.",
-          talk: "Para evaluar generalización real diseñamos 4 topologías de igual dificultad estructural pero física distinta, incluyendo un escenario Out-Of-Distribution (Arrecife de Asteroides) completamente inédito durante el entrenamiento."
-        },
-        {
-          id: "warehouse",
-          src: "figures/robot_navigation_warehouse.mp4",
-          badge: "robot_navigation_warehouse.mp4 · 1600×800 @ 60 FPS",
-          title: "4. Entorno Almacén Baseline (Nav2)",
-          meta: "1600×800 · 60 FPS · 18.0 s",
-          desc: "Línea base clásica con TurtleBot4 y mapeado LiDAR 2D para generar los 8,258 frames expertos.",
-          talk: "Este almacén base permitió recolectar los 8,258 frames de demostración experta a 10 Hz con Nav2, sirviendo de dataset maestro para entrenar y comparar MLP frente a 1D-CNN."
-        }
-      ];
-
-      const videoEl = document.getElementById("cinema-video");
-      const reelListEl = document.getElementById("reel-list");
-      const playBtn = document.getElementById("vid-play-btn");
-      const timeLbl = document.getElementById("vid-time-lbl");
-
-      function selectReel(reelId) {
-        const r = REELS.find(x => x.id === reelId) || REELS[0];
-        document.querySelectorAll(".reel-card").forEach(c => c.classList.toggle("active", c.dataset.id === r.id));
-        const curRate = videoEl.playbackRate || 1;
-        videoEl.src = r.src;
-        videoEl.playbackRate = curRate;
-        videoEl.play().catch(() => {});
-        document.getElementById("cinema-overlay-label").textContent = r.badge;
-        document.getElementById("cinema-talking-point").textContent = r.talk;
-      }
-
-      REELS.forEach((r, idx) => {
-        const btn = document.createElement("button");
-        btn.className = "reel-card" + (idx === 0 ? " active" : "");
-        btn.dataset.id = r.id;
-        btn.innerHTML = `
-          <div class="reel-title"><span>${r.title}</span></div>
-          <div class="reel-meta">${r.meta}</div>
-          <div class="reel-desc">${r.desc}</div>
-        `;
-        btn.addEventListener("click", () => selectReel(r.id));
-        reelListEl.appendChild(btn);
-      });
-      document.getElementById("cinema-talking-point").textContent = REELS[0].talk;
-
-      playBtn.addEventListener("click", () => {
-        if (videoEl.paused) { videoEl.play(); } else { videoEl.pause(); }
-      });
-      videoEl.addEventListener("play", () => { playBtn.innerHTML = 'Pausar <span class="kbd-hint">Space</span>'; });
-      videoEl.addEventListener("pause", () => { playBtn.innerHTML = 'Reanudar <span class="kbd-hint">Space</span>'; });
-      videoEl.addEventListener("timeupdate", () => {
-        const cur = (videoEl.currentTime || 0).toFixed(1).padStart(4, "0");
-        const dur = (videoEl.duration || 0).toFixed(1).padStart(4, "0");
-        timeLbl.textContent = `${cur}s / ${dur}s`;
-      });
-
-      document.querySelectorAll(".vid-speed").forEach(btn => {
-        btn.addEventListener("click", () => {
-          const sp = parseFloat(btn.dataset.speed);
-          videoEl.playbackRate = sp;
-          document.querySelectorAll(".vid-speed").forEach(b => b.classList.toggle("active", b === btn));
+      function pauseAllVideosExcept(keepEl) {
+        document.querySelectorAll("video").forEach(v => {
+          if (v !== keepEl && !v.paused) v.pause();
         });
-      });
+      }
 
-      document.getElementById("vid-fs-btn").addEventListener("click", () => {
-        if (videoEl.requestFullscreen) videoEl.requestFullscreen();
-      });
+      function goSlide(idx) {
+        curSlide = Math.max(0, Math.min(slides.length - 1, idx));
+        slides.forEach((s, i) => s.classList.toggle("active", i === curSlide));
+        pills.forEach((p, i) => p.classList.toggle("active", i === curSlide));
+        document.getElementById("slide-counter").textContent = `0${curSlide + 1} / 0${slides.length}`;
+        document.getElementById("btn-prev").disabled = curSlide === 0;
+        document.getElementById("btn-next").textContent = curSlide === slides.length - 1 ? "Volver al inicio ↺" : "Siguiente →";
 
-      // ---------------- MODE 2: LIVE 4-WORLD XAI INSPECTOR ----------------
-      let curWorldIdx = 0;
-      let curFrameIdx = 0;
-      let camMode = "chase";
-      let showRays = true, showPath = true, showTrail = true;
-      let xaiTimer = null;
-
-      // Pre-decode obstacle canvases per world for ultra-fast 60fps Canvas drawing
-      const worldObsCache = WORLDS.map(w => {
-        const [h, wCols] = w.map_shape;
-        const off = document.createElement("canvas");
-        off.width = wCols;
-        off.height = h;
-        const octx = off.getContext("2d");
-        octx.fillStyle = "#334155";
-        // map_runs: [ry, xs, xe] where ry=0 is y=-7.0m (bottom of world), so canvas row = h - 1 - ry
-        for (const [ry, xs, xe] of w.map_runs) {
-          octx.fillRect(xs, h - 1 - ry, xe - xs + 1, 1);
+        if (curSlide !== 3 && s4Playing) setS4Play(false);
+        if (curSlide === 2) {
+          pauseAllVideosExcept(document.getElementById("s3-video"));
+        } else if (curSlide === 3) {
+          pauseAllVideosExcept(null);
+          requestAnimationFrame(() => renderS4Frame());
+        } else if (curSlide === 4 && s5MediaMode === "video") {
+          pauseAllVideosExcept(document.getElementById("s5-video"));
+        } else {
+          pauseAllVideosExcept(null);
         }
-        return off;
+      }
+
+      pills.forEach(p => p.addEventListener("click", () => goSlide(parseInt(p.dataset.slide, 10))));
+      document.getElementById("btn-prev").addEventListener("click", () => goSlide(curSlide - 1));
+      document.getElementById("btn-next").addEventListener("click", () => {
+        if (curSlide === slides.length - 1) goSlide(0);
+        else goSlide(curSlide + 1);
       });
 
-      const LIDAR_ANGLES = Array.from({ length: 36 }, (_, b) => -Math.PI / 2 + (b + 0.5) * (2 * Math.PI / 36));
-      const worldBarEl = document.getElementById("world-bar");
-      const sliderEl = document.getElementById("xai-slider");
-      const mapCanvas = document.getElementById("map-canvas");
-      const radarCanvas = document.getElementById("radar-canvas");
-      const gzImg = document.getElementById("gz-img");
+      // ---------------- SLIDE 3: 60 FPS REELS ----------------
+      const REEL_SPECS = {
+        multi: {
+          src: "figures/robot_multi_scenarios_parallel.mp4#t=1.0",
+          poster: "figures/robot_multi_scenarios_parallel.png",
+          badge: "1920×1080 @ 60 FPS · 25.5 s",
+          title: "Escuadrón 4-Mundos en Paralelo",
+          desc: "Cuatro escenarios complejos distintos ejecutados simultáneamente: cada mapa exige maniobras diferentes y evita el sobreajuste topológico.",
+          points: [
+            ["1. Chicane Logística", "52.75 m · 40 obstáculos · Pasillos con tabiques alternos."],
+            ["2. Laberinto Espiral", "84.98 m · 39 obstáculos · Giros continuos de 1,845° al núcleo."],
+            ["3. Trampas en U", "32.74 m · 40 obstáculos · Escape autónomo desde bolsillo ciego."],
+            ["4. Arrecife Asteroides (OOD)", "35.44 m · 48 obstáculos · Geometría inédita fuera de distribución."]
+          ]
+        },
+        extreme: {
+          src: "figures/robot_extreme_gauntlet.mp4#t=1.0",
+          poster: "figures/robot_extreme_gauntlet_timelapse.png",
+          badge: "1920×1080 @ 60 FPS · 25.5 s",
+          title: "Chicane Logística Extrema",
+          desc: "Vista sincronizada 2D + Gazebo 3D (Chase & Isométrica) sobre un corredor denso con margen mínimo de 0.295 m.",
+          points: [
+            ["Planificación Global A*", "Traza ruta segura entre 4 tabiques y 36 obstáculos."],
+            ["Control Local DWA", "Ajusta velocidad lineal v(t) al estrecharse el pasillo."],
+            ["Cero Colisiones", "Certifica estabilidad cinemática durante 188 s continuos."]
+          ]
+        },
+        warehouse: {
+          src: "figures/robot_navigation_warehouse.mp4#t=1.0",
+          poster: "figures/robot_execution_timelapse.png",
+          badge: "1600×800 @ 60 FPS · 18.0 s",
+          title: "Entorno Baseline (Almacén)",
+          desc: "Escenario original de la asignatura donde Nav2 generó los 8,258 frames de demostración experta a 10 Hz.",
+          points: [
+            ["Dataset Maestro", "50 episodios filtrados con éxito estricto del 100%."],
+            ["Velocidad Experta", "Media de 0.173 m/s con deceleración suave en meta."]
+          ]
+        }
+      };
 
+      const s3Vid = document.getElementById("s3-video");
+      function selectS3Reel(key) {
+        const sp = REEL_SPECS[key];
+        document.querySelectorAll("#reel-tabs .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.reel === key));
+        s3Vid.poster = sp.poster;
+        s3Vid.src = sp.src;
+        document.getElementById("s3-badge").textContent = sp.badge;
+        document.getElementById("s3-title").textContent = sp.title;
+        document.getElementById("s3-desc").textContent = sp.desc;
+        document.getElementById("s3-points").innerHTML = sp.points.map(p => `<li><strong>${p[0]}</strong>${p[1]}</li>`).join("");
+      }
+      document.querySelectorAll("#reel-tabs .seg-btn").forEach(b => b.addEventListener("click", () => {
+        selectS3Reel(b.dataset.reel);
+        s3Vid.play().catch(() => {});
+      }));
+      selectS3Reel("multi");
+
+      // ---------------- SLIDE 4: CALM 2D + 3D EXPLORER ----------------
+      let s4World = 0, s4Frame = 0, s4Cam = "chase", s4ShowXai = false, s4Timer = null;
+      const obsCache = WORLDS.map(w => {
+        const [h, cols] = w.map_shape;
+        const c = document.createElement("canvas");
+        c.width = cols; c.height = h;
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = "#2b374b";
+        for (const [ry, xs, xe] of w.map_runs) ctx.fillRect(xs, h - 1 - ry, xe - xs + 1, 1);
+        return c;
+      });
+      const LIDAR_ANG = Array.from({ length: 36 }, (_, b) => -Math.PI / 2 + (b + 0.5) * (2 * Math.PI / 36));
+
+      const s4WorldsEl = document.getElementById("s4-worlds");
       WORLDS.forEach((w, idx) => {
         const btn = document.createElement("button");
-        btn.className = "world-tab" + (idx === 0 ? " active" : "");
-        btn.style.setProperty("--world-color", w.color);
-        btn.innerHTML = `
-          <div style="min-width:0;">
-            <div class="world-name">${w.title}</div>
-            <div class="world-sub">${w.subtitle}</div>
-          </div>
-          <div class="world-stat">
-            <div>${w.meta.path_length_m.toFixed(1)} m</div>
-            <div>${w.meta.num_obstacles} obst.</div>
-          </div>
-        `;
+        btn.className = "seg-btn" + (idx === 0 ? " active" : "");
+        btn.textContent = w.title.replace(/^\d+\.\s*/, "");
         btn.addEventListener("click", () => {
-          curWorldIdx = idx;
-          curFrameIdx = 0;
-          sliderEl.max = w.frames.length - 1;
-          sliderEl.value = 0;
-          document.querySelectorAll(".world-tab").forEach((t, i) => t.classList.toggle("active", i === idx));
-          renderXaiFrame();
+          s4World = idx; s4Frame = 0;
+          document.querySelectorAll("#s4-worlds .seg-btn").forEach((b, i) => b.classList.toggle("active", i === idx));
+          document.getElementById("s4-slider").max = w.frames.length - 1;
+          renderS4Frame();
         });
-        worldBarEl.appendChild(btn);
+        s4WorldsEl.appendChild(btn);
       });
 
-      function saliencyColor(s, alpha = 0.85) {
-        // 0.0 -> cool dim cyan rgba(34,211,238,0.28), 0.5 -> amber, 1.0 -> bright rose #fb7185
+      function salColor(s) {
         const t = Math.max(0, Math.min(1, s));
-        let r, g, b;
-        if (t < 0.5) {
-          const u = t * 2;
-          r = Math.round(34 + u * (245 - 34));
-          g = Math.round(211 + u * (158 - 211));
-          b = Math.round(238 + u * (11 - 238));
-        } else {
-          const u = (t - 0.5) * 2;
-          r = Math.round(245 + u * (251 - 245));
-          g = Math.round(158 + u * (113 - 158));
-          b = Math.round(11 + u * (133 - 11));
-        }
-        return `rgba(${r},${g},${b},${alpha})`;
+        if (t < 0.5) return `rgba(56,189,248,${0.32 + 0.4 * t})`;
+        const u = (t - 0.5) * 2;
+        const r = Math.round(56 + u * (251 - 56));
+        const g = Math.round(189 + u * (113 - 189));
+        const b = Math.round(248 + u * (133 - 248));
+        return `rgba(${r},${g},${b},${0.6 + 0.35 * u})`;
       }
 
-      function renderMapCanvas(w, f, wIdx) {
-        const dpr = window.devicePixelRatio || 1;
-        const rect = mapCanvas.getBoundingClientRect();
-        if (rect.width < 10 || rect.height < 10) return;
-        const cw = Math.round(rect.width * dpr);
-        const ch = Math.round(rect.height * dpr);
-        if (mapCanvas.width !== cw || mapCanvas.height !== ch) {
-          mapCanvas.width = cw;
-          mapCanvas.height = ch;
-        }
-        const ctx = mapCanvas.getContext("2d");
-        ctx.save();
-        ctx.scale(dpr, dpr);
-        const W = rect.width;
-        const H = rect.height;
+      function renderS4Frame() {
+        const w = WORLDS[s4World];
+        const f = w.frames[s4Frame];
+        const canvas = document.getElementById("s4-canvas");
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width > 10 && rect.height > 10) {
+          const dpr = window.devicePixelRatio || 1;
+          canvas.width = Math.round(rect.width * dpr);
+          canvas.height = Math.round(rect.height * dpr);
+          const ctx = canvas.getContext("2d");
+          ctx.scale(dpr, dpr);
+          const W = rect.width, H = rect.height;
+          ctx.fillStyle = "#05080f";
+          ctx.fillRect(0, 0, W, H);
 
-        ctx.fillStyle = "#060910";
-        ctx.fillRect(0, 0, W, H);
+          const scale = Math.min((W - 24) / 18.4, (H - 24) / 14.4);
+          const ox = (W - 18.4 * scale) / 2, oy = (H - 14.4 * scale) / 2;
+          const wx = x => ox + (x + 9.2) * scale;
+          const wy = y => oy + (7.2 - y) * scale;
 
-        // World bounds: X in [-9.2, 9.2] (18.4 m), Y in [-7.2, 7.2] (14.4 m)
-        const scale = Math.min((W - 24) / 18.4, (H - 24) / 14.4);
-        const ox = (W - 18.4 * scale) / 2;
-        const oy = (H - 14.4 * scale) / 2;
-        const wx = x => ox + (x + 9.2) * scale;
-        const wy = y => oy + (7.2 - y) * scale;
+          // Obstacles
+          const oi = obsCache[s4World];
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(oi, wx(-9.0), wy(-7.0 + oi.height * 0.09), oi.width * 0.09 * scale, oi.height * 0.09 * scale);
 
-        // Grid 2m
-        ctx.strokeStyle = "rgba(148,163,184,0.08)";
-        ctx.lineWidth = 1;
-        for (let gx = -8; gx <= 8; gx += 2) {
-          ctx.beginPath(); ctx.moveTo(wx(gx), wy(7.0)); ctx.lineTo(wx(gx), wy(-7.0)); ctx.stroke();
-        }
-        for (let gy = -6; gy <= 6; gy += 2) {
-          ctx.beginPath(); ctx.moveTo(wx(-9.0), wy(gy)); ctx.lineTo(wx(9.0), wy(gy)); ctx.stroke();
-        }
-
-        // Obstacles from PGM RLE offscreen cache covering X in [-9, 9], Y in [-7, -7 + 156*0.09]
-        const obsImg = worldObsCache[wIdx];
-        const mapW = obsImg.width * 0.09 * scale;
-        const mapH = obsImg.height * 0.09 * scale;
-        const topWorldY = -7.0 + obsImg.height * 0.09;
-        ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(obsImg, wx(-9.0), wy(topWorldY), mapW, mapH);
-
-        // Global A* path
-        if (showPath && w.global_path && w.global_path.length > 1) {
-          ctx.save();
-          ctx.setLineDash([5, 4]);
-          ctx.strokeStyle = "rgba(148,163,184,0.42)";
-          ctx.lineWidth = 1.6;
-          ctx.beginPath();
-          w.global_path.forEach((p, idx) => idx === 0 ? ctx.moveTo(wx(p[0]), wy(p[1])) : ctx.lineTo(wx(p[0]), wy(p[1])));
-          ctx.stroke();
-          ctx.restore();
-        }
-
-        // Full trail
-        if (showTrail && w.full_trail && w.full_trail.length > 1) {
-          ctx.strokeStyle = "rgba(34, 211, 238, 0.25)";
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          w.full_trail.forEach((p, idx) => idx === 0 ? ctx.moveTo(wx(p[0]), wy(p[1])) : ctx.lineTo(wx(p[0]), wy(p[1])));
-          ctx.stroke();
-        }
-
-        // Executed trail up to current keyframe f
-        ctx.strokeStyle = w.color;
-        ctx.lineWidth = 2.6;
-        ctx.beginPath();
-        for (let k = 0; k <= curFrameIdx; k++) {
-          const fk = w.frames[k];
-          if (k === 0) ctx.moveTo(wx(fk.x), wy(fk.y));
-          else ctx.lineTo(wx(fk.x), wy(fk.y));
-        }
-        ctx.stroke();
-
-        // Goal target
-        const gx = wx(w.goal[0]), gy = wy(w.goal[1]);
-        ctx.strokeStyle = "#10b981";
-        ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(gx, gy, 0.35 * scale, 0, Math.PI * 2); ctx.stroke();
-        ctx.fillStyle = "rgba(16,185,129,0.22)";
-        ctx.fill();
-
-        // 36 LiDAR Rays colored by PyTorch saliency sal_w
-        if (showRays) {
-          for (let b = 0; b < 36; b++) {
-            const dist = Math.min(3.5, f.lidar[b]);
-            const sal = f.sal_w[b];
-            const ang = f.th + LIDAR_ANGLES[b];
-            const rx = f.x + dist * Math.cos(ang);
-            const ry = f.y + dist * Math.sin(ang);
-            ctx.strokeStyle = saliencyColor(sal, 0.22 + 0.72 * sal);
-            ctx.lineWidth = 1.0 + 2.2 * sal;
+          // Planned path (whisper thin)
+          if (w.global_path && w.global_path.length > 1) {
+            ctx.save();
+            ctx.setLineDash([4, 4]);
+            ctx.strokeStyle = "rgba(148,163,184,0.30)";
+            ctx.lineWidth = 1.4;
             ctx.beginPath();
-            ctx.moveTo(wx(f.x), wy(f.y));
-            ctx.lineTo(wx(rx), wy(ry));
+            w.global_path.forEach((p, i) => i === 0 ? ctx.moveTo(wx(p[0]), wy(p[1])) : ctx.lineTo(wx(p[0]), wy(p[1])));
             ctx.stroke();
-
-            if (dist < 3.45) {
-              ctx.fillStyle = saliencyColor(sal, 0.95);
-              ctx.beginPath();
-              ctx.arc(wx(rx), wy(ry), 1.8 + 2.2 * sal, 0, Math.PI * 2);
-              ctx.fill();
-            }
+            ctx.restore();
           }
-        }
 
-        // Robot TurtleBot4 circular footprint (r = 0.175m)
-        const rPx = Math.max(6, 0.175 * scale);
-        ctx.fillStyle = "#f1f5f9";
-        ctx.strokeStyle = "#060910";
-        ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(wx(f.x), wy(f.y), rPx, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        // Heading vector
-        ctx.strokeStyle = w.color;
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.moveTo(wx(f.x), wy(f.y));
-        ctx.lineTo(wx(f.x + 0.36 * Math.cos(f.th)), wy(f.y + 0.36 * Math.sin(f.th)));
-        ctx.stroke();
-
-        // Legend bar top-left
-        ctx.fillStyle = "rgba(11,17,28,0.85)";
-        ctx.fillRect(10, 10, 215, 24);
-        ctx.strokeStyle = "rgba(148,163,184,0.22)";
-        ctx.strokeRect(10, 10, 215, 24);
-        ctx.font = "600 10.5px JetBrains Mono, monospace";
-        ctx.fillStyle = "#94a3b8";
-        ctx.fillText("∂ω/∂LiDAR:", 16, 26);
-        ctx.fillStyle = "#22d3ee"; ctx.fillText("Baja", 96, 26);
-        ctx.fillStyle = "#f59e0b"; ctx.fillText("Media", 132, 26);
-        ctx.fillStyle = "#fb7185"; ctx.fillText("Crítica", 174, 26);
-
-        ctx.restore();
-      }
-
-      function renderRadarCanvas(f) {
-        const dpr = window.devicePixelRatio || 1;
-        const rect = radarCanvas.getBoundingClientRect();
-        if (rect.width < 10 || rect.height < 10) return;
-        const cw = Math.round(rect.width * dpr);
-        const ch = Math.round(rect.height * dpr);
-        if (radarCanvas.width !== cw || radarCanvas.height !== ch) {
-          radarCanvas.width = cw;
-          radarCanvas.height = ch;
-        }
-        const ctx = radarCanvas.getContext("2d");
-        ctx.save();
-        ctx.scale(dpr, dpr);
-        const W = rect.width;
-        const H = rect.height;
-        const cx = W / 2, cy = H / 2;
-        const maxR = Math.min(W, H) * 0.42;
-
-        ctx.clearRect(0, 0, W, H);
-
-        // Rings
-        ctx.strokeStyle = "rgba(148,163,184,0.16)";
-        ctx.lineWidth = 1;
-        [0.33, 0.66, 1.0].forEach(r => {
-          ctx.beginPath(); ctx.arc(cx, cy, maxR * r, 0, Math.PI * 2); ctx.stroke();
-        });
-
-        // Robot-up convention: angle 0 in robot frame points UP (-PI/2 on screen)
-        for (let b = 0; b < 36; b++) {
-          const sal = f.sal_w[b];
-          const a = -Math.PI / 2 - LIDAR_ANGLES[b];
-          const rLen = maxR * (0.18 + 0.82 * sal);
-          ctx.strokeStyle = saliencyColor(sal, 0.45 + 0.55 * sal);
-          ctx.lineWidth = 2.6;
+          // Executed trail
+          ctx.strokeStyle = "#38bdf8";
+          ctx.lineWidth = 2.5;
           ctx.beginPath();
-          ctx.moveTo(cx, cy);
-          ctx.lineTo(cx + rLen * Math.cos(a), cy + rLen * Math.sin(a));
+          for (let k = 0; k <= s4Frame; k++) {
+            const fk = w.frames[k];
+            if (k === 0) ctx.moveTo(wx(fk.x), wy(fk.y));
+            else ctx.lineTo(wx(fk.x), wy(fk.y));
+          }
+          ctx.stroke();
+
+          // Goal circle
+          ctx.strokeStyle = "#34d399";
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(wx(w.goal[0]), wy(w.goal[1]), 0.34 * scale, 0, Math.PI * 2); ctx.stroke();
+
+          // Calm LiDAR fan (soft cyan by default; highlights saliency when toggled)
+          for (let b = 0; b < 36; b++) {
+            const d = Math.min(3.5, f.lidar[b]);
+            const ang = f.th + LIDAR_ANG[b];
+            const rx = f.x + d * Math.cos(ang), ry = f.y + d * Math.sin(ang);
+            if (s4ShowXai) {
+              const s = f.sal_w[b];
+              ctx.strokeStyle = salColor(s);
+              ctx.lineWidth = 1.0 + 2.2 * s;
+            } else {
+              ctx.strokeStyle = "rgba(56, 189, 248, 0.22)";
+              ctx.lineWidth = 1;
+            }
+            ctx.beginPath(); ctx.moveTo(wx(f.x), wy(f.y)); ctx.lineTo(wx(rx), wy(ry)); ctx.stroke();
+          }
+
+          // Robot
+          ctx.fillStyle = "#f1f5f9";
+          ctx.beginPath(); ctx.arc(wx(f.x), wy(f.y), Math.max(6, 0.175 * scale), 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = "#38bdf8";
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(wx(f.x), wy(f.y));
+          ctx.lineTo(wx(f.x + 0.35 * Math.cos(f.th)), wy(f.y + 0.35 * Math.sin(f.th)));
           ctx.stroke();
         }
 
-        // Nose marker at top
-        ctx.fillStyle = "#22d3ee";
-        ctx.beginPath();
-        ctx.moveTo(cx, cy - maxR - 6);
-        ctx.lineTo(cx - 4, cy - maxR + 2);
-        ctx.lineTo(cx + 4, cy - maxR + 2);
-        ctx.closePath();
-        ctx.fill();
+        document.getElementById("s4-img").src = s4Cam === "chase" ? f.chase : f.iso;
+        document.getElementById("s4-caption").textContent = `t = ${f.t.toFixed(1)} s · Holgura = ${f.clr.toFixed(2)} m · ${f.dist.toFixed(1)} m recorridos`;
+        document.getElementById("s4-time").textContent = `${f.t.toFixed(1)} / ${w.meta.duration_s.toFixed(1)} s`;
+        document.getElementById("s4-slider").value = s4Frame;
 
-        ctx.fillStyle = "#94a3b8";
-        ctx.font = "600 9.5px JetBrains Mono, monospace";
-        ctx.textAlign = "center";
-        ctx.fillText("FRONT", cx, cy - maxR - 8);
-        ctx.restore();
+        document.getElementById("s4-attr-l").textContent = `LiDAR ${f.attr[0].toFixed(1)}%`;
+        document.getElementById("s4-attr-g").textContent = `Meta ${f.attr[1].toFixed(1)}%`;
+        document.getElementById("s4-attr-p").textContent = `Inercia prev_v/w ${f.attr[2].toFixed(1)}%`;
       }
 
-      function renderXaiFrame() {
-        const w = WORLDS[curWorldIdx];
-        const f = w.frames[curFrameIdx];
-
-        renderMapCanvas(w, f, curWorldIdx);
-        renderRadarCanvas(f);
-
-        gzImg.src = camMode === "chase" ? f.chase : f.iso;
-        document.getElementById("gz-hud").textContent =
-          `Keyframe ${String(curFrameIdx).padStart(2, "0")}/${w.frames.length - 1} · t = ${f.t.toFixed(1)} s · dist = ${f.dist.toFixed(1)} m · x=${f.x.toFixed(2)}, y=${f.y.toFixed(2)}`;
-
-        const [al, ag, ap] = f.attr;
-        document.getElementById("attr-lidar").textContent = `${al.toFixed(1)}%`;
-        document.getElementById("attr-goal").textContent = `${ag.toFixed(1)}%`;
-        document.getElementById("attr-prev").textContent = `${ap.toFixed(1)}%`;
-        document.getElementById("bar-lidar").style.width = `${al}%`;
-        document.getElementById("bar-goal").style.width = `${ag}%`;
-        document.getElementById("bar-prev").style.width = `${ap}%`;
-
-        document.getElementById("val-v-nav").textContent = `${f.v.toFixed(3)} m/s`;
-        document.getElementById("val-v-cnn").textContent = `${f.v_cnn.toFixed(3)} m/s`;
-        document.getElementById("val-w-nav").textContent = `${f.w >= 0 ? "+" : ""}${f.w.toFixed(3)}`;
-        document.getElementById("val-w-cnn").textContent = `${f.w_cnn >= 0 ? "+" : ""}${f.w_cnn.toFixed(3)}`;
-
-        const clrEl = document.getElementById("xai-clr-pill");
-        clrEl.textContent = `Holgura LiDAR: ${f.clr.toFixed(2)} m`;
-        clrEl.style.color = f.clr < 0.38 ? "var(--rose)" : f.clr < 0.55 ? "var(--amber)" : "var(--emerald)";
-
-        document.getElementById("xai-time-lbl").textContent = `${f.t.toFixed(1)} / ${w.meta.duration_s.toFixed(1)} s`;
-        sliderEl.value = curFrameIdx;
-      }
-
-      sliderEl.addEventListener("input", () => {
-        curFrameIdx = parseInt(sliderEl.value, 10);
-        renderXaiFrame();
+      document.getElementById("s4-slider").addEventListener("input", e => {
+        s4Frame = parseInt(e.target.value, 10);
+        renderS4Frame();
       });
-
-      document.getElementById("xai-prev-btn").addEventListener("click", () => {
-        curFrameIdx = (curFrameIdx - 1 + WORLDS[curWorldIdx].frames.length) % WORLDS[curWorldIdx].frames.length;
-        renderXaiFrame();
-      });
-      document.getElementById("xai-next-btn").addEventListener("click", () => {
-        curFrameIdx = (curFrameIdx + 1) % WORLDS[curWorldIdx].frames.length;
-        renderXaiFrame();
-      });
-
-      function setXaiPlay(state) {
-        xaiPlaying = state;
-        const btn = document.getElementById("xai-play-btn");
-        btn.textContent = xaiPlaying ? "⏸ Pausar" : "▶ Reproducir";
-        btn.classList.toggle("active", xaiPlaying);
-        if (xaiTimer) { clearInterval(xaiTimer); xaiTimer = null; }
-        if (xaiPlaying) {
-          xaiTimer = setInterval(() => {
-            curFrameIdx = (curFrameIdx + 1) % WORLDS[curWorldIdx].frames.length;
-            renderXaiFrame();
-          }, 165);
+      function setS4Play(on) {
+        s4Playing = on;
+        const btn = document.getElementById("s4-play");
+        btn.textContent = on ? "⏸ Pausar" : "▶ Reproducir";
+        if (s4Timer) { clearInterval(s4Timer); s4Timer = null; }
+        if (on) {
+          s4Timer = setInterval(() => {
+            s4Frame = (s4Frame + 1) % WORLDS[s4World].frames.length;
+            renderS4Frame();
+          }, 180);
         }
       }
-      document.getElementById("xai-play-btn").addEventListener("click", () => setXaiPlay(!xaiPlaying));
-
-      document.getElementById("cam-chase").addEventListener("click", () => {
-        camMode = "chase";
-        document.getElementById("cam-chase").classList.add("active");
-        document.getElementById("cam-iso").classList.remove("active");
-        renderXaiFrame();
+      document.getElementById("s4-play").addEventListener("click", () => setS4Play(!s4Playing));
+      document.getElementById("s4-chase").addEventListener("click", () => {
+        s4Cam = "chase";
+        document.getElementById("s4-chase").classList.add("active");
+        document.getElementById("s4-iso").classList.remove("active");
+        renderS4Frame();
       });
-      document.getElementById("cam-iso").addEventListener("click", () => {
-        camMode = "iso";
-        document.getElementById("cam-iso").classList.add("active");
-        document.getElementById("cam-chase").classList.remove("active");
-        renderXaiFrame();
+      document.getElementById("s4-iso").addEventListener("click", () => {
+        s4Cam = "iso";
+        document.getElementById("s4-iso").classList.add("active");
+        document.getElementById("s4-chase").classList.remove("active");
+        renderS4Frame();
       });
-
-      document.getElementById("tog-rays").addEventListener("click", e => { showRays = !showRays; e.target.classList.toggle("active", showRays); renderXaiFrame(); });
-      document.getElementById("tog-path").addEventListener("click", e => { showPath = !showPath; e.target.classList.toggle("active", showPath); renderXaiFrame(); });
-      document.getElementById("tog-trail").addEventListener("click", e => { showTrail = !showTrail; e.target.classList.toggle("active", showTrail); renderXaiFrame(); });
-
-      // Smart Key Moment Chips
-      document.getElementById("jump-start").addEventListener("click", () => { curFrameIdx = 0; renderXaiFrame(); });
-      document.getElementById("jump-goal").addEventListener("click", () => { curFrameIdx = WORLDS[curWorldIdx].frames.length - 1; renderXaiFrame(); });
-      document.getElementById("jump-tight").addEventListener("click", () => {
-        const fs = WORLDS[curWorldIdx].frames;
-        let best = 0;
-        fs.forEach((f, i) => { if (f.clr < fs[best].clr) best = i; });
-        curFrameIdx = best;
-        renderXaiFrame();
+      document.getElementById("s4-toggle-xai").addEventListener("click", e => {
+        s4ShowXai = !s4ShowXai;
+        e.target.classList.toggle("active", s4ShowXai);
+        document.getElementById("s4-xai-bar").classList.toggle("visible", s4ShowXai);
+        renderS4Frame();
       });
-      document.getElementById("jump-turn").addEventListener("click", () => {
-        const fs = WORLDS[curWorldIdx].frames;
-        let best = 0;
-        fs.forEach((f, i) => { if (Math.abs(f.w) > Math.abs(fs[best].w)) best = i; });
-        curFrameIdx = best;
-        renderXaiFrame();
-      });
+      window.addEventListener("resize", () => { if (curSlide === 3) renderS4Frame(); });
 
-      window.addEventListener("resize", () => { if (activeMode === "xai") renderXaiFrame(); });
-
-      // ---------------- MODE 3: FORENSICS & FIGURES ----------------
-      const probeSpecs = {
-        cnn_id: {
-          attr: SUMMARY.cnn.id_grad_w_attr,
-          hz: `${Math.round(SUMMARY.cnn.latency.hz).toLocaleString("en-US")} Hz`,
-          lat: `${SUMMARY.cnn.latency.mean_ms.toFixed(3)} ms · p95 ${SUMMARY.cnn.latency.p95_ms.toFixed(2)} ms`,
-          cf: SUMMARY.cnn.counterfactual,
-        },
-        mlp_id: {
-          attr: SUMMARY.mlp.id_grad_w_attr,
-          hz: `${Math.round(SUMMARY.mlp.latency.hz).toLocaleString("en-US")} Hz`,
-          lat: `${SUMMARY.mlp.latency.mean_ms.toFixed(3)} ms · p95 ${SUMMARY.mlp.latency.p95_ms.toFixed(2)} ms`,
-          cf: SUMMARY.mlp.counterfactual,
-        },
-        cnn_ood: {
-          attr: SUMMARY.cnn.ood_grad_w_attr,
-          hz: `${Math.round(SUMMARY.cnn.latency.hz).toLocaleString("en-US")} Hz`,
-          lat: `${SUMMARY.cnn.latency.mean_ms.toFixed(3)} ms · Chicane OOD (${SUMMARY.dataset_ood_samples} samples)`,
-          cf: SUMMARY.cnn.counterfactual,
-        }
+      // ---------------- SLIDE 5: XAI FINDING ----------------
+      let s5MediaMode = "video";
+      const probes = {
+        cnn_id: { attr: SUMMARY.cnn.id_grad_w_attr, cf: SUMMARY.cnn.counterfactual },
+        mlp_id: { attr: SUMMARY.mlp.id_grad_w_attr, cf: SUMMARY.mlp.counterfactual },
+        cnn_ood: { attr: SUMMARY.cnn.ood_grad_w_attr, cf: SUMMARY.cnn.counterfactual },
       };
-
-      function renderProbe(key) {
-        const p = probeSpecs[key];
-        document.getElementById("stat-prev").textContent = `${p.attr.prev_total_pct.toFixed(1)}%`;
-        document.getElementById("stat-lidar").textContent = `${p.attr.lidar_pct.toFixed(1)}%`;
-        document.getElementById("stat-hz").textContent = p.hz;
-        document.getElementById("stat-lat").textContent = p.lat;
-
-        const rows = [
-          { lbl: "prev_w (velocidad angular t-1)", val: p.attr.prev_w_pct, col: "var(--rose)" },
-          { lbl: "36 Rayos LiDAR 360° (percepción espacial)", val: p.attr.lidar_pct, col: "var(--cyan)" },
-          { lbl: "prev_v (velocidad lineal t-1)", val: p.attr.prev_v_pct, col: "#f97316" },
-          { lbl: "Goal Vector (distancia + ángulo a meta)", val: p.attr.goal_pct, col: "var(--amber)" }
-        ];
-        document.getElementById("probe-bars").innerHTML = rows.map(r => `
-          <div class="probe-bar">
-            <div class="probe-bar-head"><span>${r.lbl}</span><b class="tabular">${r.val.toFixed(2)}%</b></div>
-            <div class="probe-track"><div class="probe-fill" style="width:${Math.max(2, r.val)}%;background:${r.col};"></div></div>
-          </div>
-        `).join("");
-
-        const cf = p.cf;
-        const maxDw = Math.max(0.85, cf.dw_on_prev_w_flip_rad_s);
-        document.getElementById("cf-ratio-badge").textContent = `${cf.causal_dominance_ratio.toFixed(1)}× Dominancia Inercial`;
-        document.getElementById("cf-flip-pct").textContent = `${cf.sign_flip_rate_pct.toFixed(1)}%`;
-        document.getElementById("cf-bars").innerHTML = `
-          <div class="probe-bar">
-            <div class="probe-bar-head">
-              <span>Perturbación A: Invertir inercia prev_w → -prev_w</span>
-              <b class="tabular" style="color:var(--rose);">|Δω| = ${cf.dw_on_prev_w_flip_rad_s.toFixed(3)} rad/s</b>
-            </div>
-            <div class="probe-track"><div class="probe-fill" style="width:${(cf.dw_on_prev_w_flip_rad_s / maxDw) * 100}%;background:var(--rose);"></div></div>
-          </div>
-          <div class="probe-bar">
-            <div class="probe-bar-head">
-              <span>Perturbación B: Bloquear frente con obstáculo a 0.28 m</span>
-              <b class="tabular" style="color:var(--cyan);">|Δω| = ${cf.dw_on_front_obstacle_rad_s.toFixed(3)} rad/s</b>
-            </div>
-            <div class="probe-track"><div class="probe-fill" style="width:${Math.max(2, (cf.dw_on_front_obstacle_rad_s / maxDw) * 100)}%;background:var(--cyan);"></div></div>
-          </div>
-        `;
+      function selectS5Probe(key) {
+        const p = probes[key];
+        document.querySelectorAll(".s5-probe").forEach(b => b.classList.toggle("active", b.dataset.probe === key));
+        document.getElementById("s5-prev-pct").textContent = `${p.attr.prev_total_pct.toFixed(1)}%`;
+        document.getElementById("s5-lidar-pct").textContent = `${p.attr.lidar_pct.toFixed(1)}%`;
+        const dwFlip = p.cf.dw_on_prev_w_flip_rad_s;
+        const dwObs = p.cf.dw_on_front_obstacle_rad_s;
+        const maxDw = Math.max(0.85, dwFlip);
+        document.getElementById("s5-cf-flip").textContent = `${dwFlip.toFixed(3)} rad/s`;
+        document.getElementById("s5-cf-obs").textContent = `${dwObs.toFixed(3)} rad/s`;
+        document.getElementById("s5-bar-flip").style.width = `${(dwFlip / maxDw) * 100}%`;
+        document.getElementById("s5-bar-obs").style.width = `${Math.max(2, (dwObs / maxDw) * 100)}%`;
+        document.getElementById("s5-ratio").textContent = `${p.cf.causal_dominance_ratio.toFixed(1)}×`;
       }
+      document.querySelectorAll(".s5-probe").forEach(b => b.addEventListener("click", () => selectS5Probe(b.dataset.probe)));
+      selectS5Probe("cnn_id");
 
-      document.querySelectorAll(".probe-sel").forEach(btn => {
-        btn.addEventListener("click", () => {
-          document.querySelectorAll(".probe-sel").forEach(b => b.classList.toggle("active", b === btn));
-          renderProbe(btn.dataset.probe);
+      document.querySelectorAll(".s5-media-tab").forEach(b => {
+        b.addEventListener("click", () => {
+          s5MediaMode = b.dataset.media;
+          document.querySelectorAll(".s5-media-tab").forEach(t => t.classList.toggle("active", t === b));
+          const vid = document.getElementById("s5-video");
+          const img = document.getElementById("s5-fig");
+          if (s5MediaMode === "video") {
+            img.style.display = "none"; vid.style.display = "block";
+            vid.play().catch(() => {});
+          } else {
+            vid.pause(); vid.style.display = "none"; img.style.display = "block";
+          }
         });
       });
-      renderProbe("cnn_id");
 
-      const FIGURES = [
-        { src: "figures/fig6_xai_causal_confusion.png", title: "Fig 6 · Radiografía XAI & Causal Confusion", cap: "Atribución exacta ∂ω/∂x (10.2% LiDAR vs 88.7% prev_v/w) y prueba contrafactual 172.3×." },
-        { src: "figures/robot_extreme_gauntlet_timelapse.png", title: "Timelapse Chicane Extrema (52.75 m)", cap: "Secuencia completa sobre mapa de costes con perfil espacial de velocidad v y giro ω." },
-        { src: "figures/robot_multi_scenarios_parallel.png", title: "Panel 4 Topologías Complejas", cap: "Comparativa espacial simultánea: Chicane, Espiral, Trampas en U y Bosque Denso OOD." },
-        { src: "figures/fig3_benchmark_comparison.png", title: "Fig 3 · Benchmark Nav2 vs Políticas", cap: "Comparativa de latencia (35.9 ms vs 0.20 ms), MAE de velocidad y seguridad en bucle cerrado." },
-        { src: "figures/fig2_training_convergence.png", title: "Fig 2 · Convergencia de Entrenamiento", cap: "Curvas MSE Train/Val para MLP (0.00660) y 1D-CNN (0.00599) sobre 100 épocas." },
-        { src: "figures/fig4_trajectories_reconstruction.png", title: "Fig 4 · Reconstrucción Trayectorias", cap: "Predicción open-loop vs trayectorias Nav2 sobre 40 características normalizadas." },
-        { src: "figures/fig1_dataset_analysis.png", title: "Fig 1 · Anatomía Dataset Experto", cap: "Distribución cinemática y espectral de los 8,258 frames recolectados con Nav2." }
+      // ---------------- SLIDE 6: QUANTITATIVE FIGURES ----------------
+      const FIGS = [
+        {
+          id: "bench", tab: "Benchmark Nav2 vs CNN", src: "figures/fig3_benchmark_comparison.png",
+          eyebrow: "Validación Experimental", title: "Velocidad 183× y Eficiencia Geométrica",
+          desc: "La política neuronal iguala la eficiencia geométrica de ruta reduciendo la latencia en CPU de 35.90 ms a sub-milisegundo.",
+          bullets: [["Eficiencia de Ruta", "0.87 en imitación frente a 0.81 del experto."], ["Latencia en CPU", "Reducción superior al 94% del coste por ciclo."]]
+        },
+        {
+          id: "conv", tab: "Entrenamiento MSE", src: "figures/fig2_training_convergence.png",
+          eyebrow: "Optimización PyTorch", title: "Convergencia 1D-CNN vs MLP",
+          desc: "Pérdida multitarea ponderada en favor del giro angular ω logrando error residual mínimo.",
+          bullets: [["MAE Velocidad Lineal", "3.1 cm/s en conjunto de validación."], ["MAE Giro Angular", "0.002 rad/s en 1D-CNN frente a 0.012 rad/s en MLP."]]
+        },
+        {
+          id: "traj", tab: "Trayectorias & Holgura", src: "figures/fig4_trajectories_reconstruction.png",
+          eyebrow: "Cinemática Cerrada", title: "Perfil Dinámico y Margen de Seguridad",
+          desc: "Las trayectorias reconstruidas mantienen distancia mínima a obstáculos siempre por encima del umbral crítico de 0.22 m.",
+          bullets: [["Aceleración Progresiva", "Frenada suave al aproximarse a cada meta."], ["Margen Seguro", "Envolvente holgada en corredores estrechos."]]
+        },
+        {
+          id: "data", tab: "Dataset Experto", src: "figures/fig1_dataset_analysis.png",
+          eyebrow: "Datos Maestros", title: "Anatomía de los 8,258 Frames Nav2",
+          desc: "Distribuciones espectrales de LiDAR 360°, metas relativas y duración de los 50 episodios sin atascos.",
+          bullets: [["Cobertura Angular", "Muestreo balanceado en pasillos y giros."], ["Filtrado Estricto", "100% de episodios válidos libres de colisión."]]
+        }
       ];
 
-      const galleryEl = document.getElementById("gallery-grid");
+      const s6Tabs = document.getElementById("s6-tabs");
+      let curFig = FIGS[0];
+      function selectS6(f) {
+        curFig = f;
+        document.querySelectorAll("#s6-tabs .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.fid === f.id));
+        document.getElementById("s6-img").src = f.src;
+        document.getElementById("s6-eyebrow").textContent = f.eyebrow;
+        document.getElementById("s6-title").textContent = f.title;
+        document.getElementById("s6-desc").textContent = f.desc;
+        document.getElementById("s6-bullets").innerHTML = f.bullets.map(b => `<li><strong>${b[0]}</strong>${b[1]}</li>`).join("");
+      }
+      FIGS.forEach((f, i) => {
+        const b = document.createElement("button");
+        b.className = "seg-btn" + (i === 0 ? " active" : "");
+        b.dataset.fid = f.id;
+        b.textContent = f.tab;
+        b.addEventListener("click", () => selectS6(f));
+        s6Tabs.appendChild(b);
+      });
+      selectS6(FIGS[0]);
+
+      // ---------------- SLIDE 7: RESOURCE VAULT & LIGHTBOX ----------------
       const lb = document.getElementById("lightbox");
-      FIGURES.forEach(fg => {
-        const card = document.createElement("div");
-        card.className = "fig-card";
-        card.innerHTML = `
-          <img src="${fg.src}" alt="${fg.title}" loading="lazy" />
-          <div class="fig-card-body">
-            <div class="fig-card-title">${fg.title}</div>
-            <div class="fig-card-cap">${fg.cap}</div>
-          </div>
-        `;
-        card.addEventListener("click", () => {
-          document.getElementById("lb-img").src = fg.src;
-          document.getElementById("lb-title").textContent = fg.title;
-          document.getElementById("lb-cap").textContent = fg.cap;
-          lb.classList.add("open");
+      const lbMedia = document.getElementById("lb-media");
+      function openLightbox(type, src, title) {
+        pauseAllVideosExcept(null);
+        document.getElementById("lb-title").textContent = title;
+        lbMedia.innerHTML = type === "video"
+          ? `<video controls autoplay loop playsinline src="${src}"></video>`
+          : `<img src="${src}" alt="${title}" />`;
+        lb.classList.add("open");
+      }
+      function closeLightbox() {
+        lb.classList.remove("open");
+        lbMedia.innerHTML = "";
+      }
+      document.getElementById("lb-close").addEventListener("click", closeLightbox);
+      document.getElementById("s6-img").addEventListener("click", () => openLightbox("img", curFig.src, curFig.title));
+      document.getElementById("s6-zoom-btn").addEventListener("click", () => openLightbox("img", curFig.src, curFig.title));
+      document.querySelectorAll("img[data-zoom-title]").forEach(im => {
+        im.addEventListener("click", () => openLightbox("img", im.getAttribute("src"), im.dataset.zoomTitle));
+      });
+
+      const VAULT = [
+        ["video", "figures/robot_xai_neural_brain.mp4", "Vídeo · Cerebro XAI en Vivo (60 FPS)"],
+        ["video", "figures/robot_extreme_gauntlet.mp4", "Vídeo · Chicane Extrema (60 FPS)"],
+        ["video", "figures/robot_multi_scenarios_parallel.mp4", "Vídeo · 4 Mundos en Paralelo (60 FPS)"],
+        ["video", "figures/robot_navigation_warehouse.mp4", "Vídeo · Almacén Baseline (60 FPS)"],
+        ["img", "figures/fig6_xai_causal_confusion.png", "Fig. 6 · Radiografía Causal Confusion"],
+        ["img", "figures/robot_extreme_gauntlet_timelapse.png", "Lámina · Timelapse Chicane Extrema"],
+        ["img", "figures/robot_multi_scenarios_parallel.png", "Lámina · Panel 4 Mundos"],
+        ["img", "figures/robot_execution_timelapse.png", "Lámina · Filmstrip Almacén Ep. 11"],
+        ["img", "figures/fig3_benchmark_comparison.png", "Fig. 3 · Benchmark Nav2 vs CNN"],
+        ["img", "figures/fig2_training_convergence.png", "Fig. 2 · Convergencia PyTorch"],
+        ["img", "figures/fig4_trajectories_reconstruction.png", "Fig. 4 · Trayectorias & Seguridad"],
+        ["img", "figures/fig1_dataset_analysis.png", "Fig. 1 · Dataset Experto"],
+        ["arch", "architecture_showcase.html", "Diagrama Interactivo Archify ↗"]
+      ];
+      const vaultEl = document.getElementById("s7-vault");
+      VAULT.forEach(([t, src, label]) => {
+        const b = document.createElement("button");
+        b.className = "btn";
+        b.textContent = label;
+        b.addEventListener("click", () => {
+          if (t === "arch") window.open(src, "_blank");
+          else openLightbox(t, src, label);
         });
-        galleryEl.appendChild(card);
+        vaultEl.appendChild(b);
       });
-      document.getElementById("lb-close").addEventListener("click", () => lb.classList.remove("open"));
 
-      // Global Keyboard Shortcuts
+      // Global Keynote Keyboard Navigation
       window.addEventListener("keydown", e => {
-        if (e.target.tagName === "INPUT" && e.target.type !== "range") return;
-        if (e.key === "Escape") { lb.classList.remove("open"); return; }
-        if (e.key === "1") switchMode("cinema");
-        else if (e.key === "2") switchMode("xai");
-        else if (e.key === "3") switchMode("forensics");
-        else if (e.key === "4") switchMode("arch");
-        else if (e.key === " ") {
-          e.preventDefault();
-          if (activeMode === "cinema") {
-            if (videoEl.paused) videoEl.play(); else videoEl.pause();
-          } else if (activeMode === "xai") {
-            setXaiPlay(!xaiPlaying);
-          }
-        } else if (e.key === "ArrowRight" && activeMode === "xai") {
-          curFrameIdx = (curFrameIdx + 1) % WORLDS[curWorldIdx].frames.length;
-          renderXaiFrame();
-        } else if (e.key === "ArrowLeft" && activeMode === "xai") {
-          curFrameIdx = (curFrameIdx - 1 + WORLDS[curWorldIdx].frames.length) % WORLDS[curWorldIdx].frames.length;
-          renderXaiFrame();
-        }
+        if (e.key === "Escape") { closeLightbox(); return; }
+        if (lb.classList.contains("open")) return;
+        if (e.key === "ArrowRight") goSlide(curSlide + 1);
+        else if (e.key === "ArrowLeft") goSlide(curSlide - 1);
+        else if (e.key >= "1" && e.key <= "7") goSlide(parseInt(e.key, 10) - 1);
+        else if (e.key === " " && curSlide === 3) { e.preventDefault(); setS4Play(!s4Playing); }
       });
-
-      // Expose test hook & pre-render XAI once quietly
-      window.__studioReady = true;
     })();
   </script>
 </body>
@@ -1582,15 +1226,10 @@ def main() -> None:
     if not STUDIO_JSON.exists():
         raise FileNotFoundError(f"Falta {STUDIO_JSON}. Ejecuta primero evaluate_xai_causality.py.")
 
-    raw_json = STUDIO_JSON.read_text(encoding="utf-8").strip()
-    # Validate JSON structure cleanly and prevent </script> injection inside HTML
-    parsed = json.loads(raw_json)
+    parsed = json.loads(STUDIO_JSON.read_text(encoding="utf-8"))
     safe_json = json.dumps(parsed, separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/")
-
-    html_out = HTML_TEMPLATE.replace("__STUDIO_DATA_JSON__", safe_json)
-    OUT_HTML.write_text(html_out, encoding="utf-8")
-    size_kb = OUT_HTML.stat().st_size / 1024.0
-    print(f"OK {OUT_HTML} generado ({size_kb:.1f} KB, 4 modos interactivos, zero CORS offline-ready)")
+    OUT_HTML.write_text(HTML_TEMPLATE.replace("__STUDIO_DATA_JSON__", safe_json), encoding="utf-8")
+    print(f"OK {OUT_HTML} reconstruido ({OUT_HTML.stat().st_size / 1024:.1f} KB · flujo lineal 7 diapositivas)")
 
 
 if __name__ == "__main__":

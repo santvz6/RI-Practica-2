@@ -62,12 +62,15 @@ Conjunto de figuras de alta resolución (300 DPI) generadas para la memoria téc
 
 ## 🧠 Recursos SOTA de Explicabilidad (XAI), Estudio Interactivo & Defensa Oral
 
-### 10. [Estudio Interactivo de Presentación (Cinema 60 FPS + XAI 4-Mundos + Forensics)](presentation_studio.html)
-- Aplicación web local autocontenida (**zero CORS**, apertura directa offline con doble clic o navegador en `docs/presentation_studio.html`) con navegación por teclado (`1–4`, `←/→`, `Espacio`, `Esc`) y 4 modos en tiempo real:
-  1. **Cinema 60 FPS:** Teatro multimedia con los 4 vídeos MP4 H.264 (`0.5×–2.0×`, pantalla completa) y guion oral sincronizado.
-  2. **Live 4-World XAI Inspector:** Reproductor interactivo de los **4 escenarios complejos** (`90` keyframes Gazebo Harmonic sincronizados en `Chase Cam` / `Isométrica 3D`, rayos LiDAR 360° coloreados en tiempo real por saliencia PyTorch $|\partial \omega / \partial \text{LiDAR}|$, radar polar de atención y comparador instantáneo Nav2 vs Policy1DCNN).
-  3. **Forensics & Figures Lab:** Selector interactivo de sondas XAI (`CNN 1D ID`, `MLP 3-Layer`, `CNN 1D OOD`) y galería con zoom Lightbox para todas las figuras a 300 DPI.
-  4. **Interactive Architecture Showcase:** Diagrama interactivo embebido ([`architecture_showcase.html`](architecture_showcase.html)) generado y validado con **Archify (`9/9` checks)** con modo claro/oscuro, pan/zoom y vistas guiadas.
+### 10. [Presentación Oral Guiada en 7 Diapositivas](presentation_studio.html)
+- Aplicación web local autocontenida (**zero CORS**, apertura directa offline con doble clic o navegador en `docs/presentation_studio.html`) estructurada en **7 diapositivas serenas** (`←/→` o teclas `1–7`, un foco principal por pantalla sin saturación de estímulos):
+  1. **Reto & Métricas Clave:** Síntesis ejecutiva (`4` mundos con `0` colisiones, `183×` aceleración CNN vs Nav2, `172.3×` hallazgo causal).
+  2. **Arquitectura Interactiva:** Diagrama embebido [`architecture_showcase.html`](architecture_showcase.html) generado y validado con **Archify (`9/9` checks)** con modo claro/oscuro, pan/zoom y vistas guiadas.
+  3. **Mundos & Vídeos 60 FPS:** Selector limpio por escenario (`4 Mundos en Paralelo`, `Chicane Extrema`, `Almacén Baseline`) sin distracciones.
+  4. **Simulador 2D + Gazebo 3D:** Explorador paso a paso de los 4 escenarios (`90` keyframes `Chase`/`Isométrica`), con capa opcional bajo demanda de saliencia PyTorch $|\partial \omega / \partial x|$.
+  5. **Hallazgo XAI Causal Confusion:** Selector limpio de modelo (`1D-CNN ID`, `MLP`, `1D-CNN OOD`), prueba contrafactual directa y alternancia entre vídeo 60 FPS y lámina Fig. 6.
+  6. **Resultados Cuantitativos (300 DPI):** Visor editorial limpio de `fig1`–`fig4` con ampliación por clic.
+  7. **Conclusiones & Bóveda de Recursos:** Cierre ejecutivo y acceso en 1 clic por modal Lightbox a los `4` vídeos 60 FPS, todas las láminas y el diagrama Archify.
 
 ### 11. [Radiografía XAI & Diagnóstico Causal Confusion](figures/fig6_xai_causal_confusion.png) + [Vídeo Neuronal 60 FPS](figures/robot_xai_neural_brain.mp4)
 - **Auditoría empírica PyTorch Autograd Exacta** (`scripts/evaluate_xai_causality.py`, `8,258` muestras ID + `1,880` OOD):
