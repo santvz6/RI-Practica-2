@@ -50,13 +50,13 @@ Conjunto de figuras de alta resolución (300 DPI) generadas para la memoria téc
   3. **Almacén Trampas en U (`warehouse_u_traps_world.sdf`):** `40` obstáculos interiores (escape desde bolsillo ciego en U + bahías con pallets) — **`32.74 m`** en `110.4 s`, `1058°` giro, error final `0.215 m`, min LiDAR `0.33 m` (margen `+0.180 m`).
   4. **Arrecife Asteroides OOD (`asteroid_slalom_world.sdf`):** `48` obstáculos interiores (`3` arrecifes diagonales sin muros largos + slalom orgánico en S) — **`35.44 m`** en `116.1 s`, `985°` giro, error final `0.210 m`, min LiDAR `0.46 m` (margen `+0.287 m`).
 
-### 8. [Showcase Híbrido (Interfaz Táctica 2D + Simulador Real Gazebo Harmonic 3D)](figures/robot_extreme_gauntlet_timelapse.png)
+### 8. [Showcase Híbrido Full HD 60 FPS (Interfaz Táctica 2D + Gazebo Harmonic 3D)](figures/robot_extreme_gauntlet_timelapse.png)
 - Lámina híbrida (`300 DPI`) en [`robot_extreme_gauntlet_timelapse.png`](figures/robot_extreme_gauntlet_timelapse.png) combinando mapa táctico global `18×14 m`, cámara isométrica 3D de Gazebo Harmonic (`Ogre2` con modelo oficial Clearpath TurtleBot 4), `5` zooms locales ±2.85 m con raycasting LiDAR 360° y sus `5` capturas reales de cámara en 3ª persona (`chase_cam`) en los mismos hitos.
-- Vídeo HD híbrido ([`robot_extreme_gauntlet.mp4`](figures/robot_extreme_gauntlet.mp4) / [`robot_extreme_gauntlet.gif`](figures/robot_extreme_gauntlet.gif)) con 4 vistas sincronizadas (`Mapa Global 2D` + `Gazebo Isométrica 3D` + `Gazebo Chase-Cam 3ª Persona` + `Zoom Local 2D`) y barra HUD de telemetría en tiempo real.
+- Vídeo de presentación **Full HD `1920×1080 @ 60 FPS` (`25.5 s`, `1,530` frames)** ([`robot_extreme_gauntlet.mp4`](figures/robot_extreme_gauntlet.mp4) | preview [`robot_extreme_gauntlet.gif`](figures/robot_extreme_gauntlet.gif)) con 4 vistas sincronizadas (`Mapa Global 2D + Guía A*`, `Gazebo Isométrica 3D`, `Gazebo Chase-Cam 3ª Persona`, `Zoom Local 2D + Anillos SafetyMonitor + Predicción DWA`), **osciloscopio en vivo $v(t)$ vs Clearance LiDAR** y celebraciones de meta.
 
-### 9. [Animaciones Paralelas Sincronizadas (GIF y MP4)](figures/robot_multi_scenarios_parallel.mp4)
-- Reproducción en paralelo **2×4 sincronizada** (fila superior: interfaz táctica 2D con LiDAR 360°; fila inferior: simulador real Gazebo Harmonic 3D en 3ª persona sobre los 4 mundos complejos): [`robot_multi_scenarios_parallel.mp4`](figures/robot_multi_scenarios_parallel.mp4) / [`robot_multi_scenarios_parallel.gif`](figures/robot_multi_scenarios_parallel.gif).
-- Secuencia individual histórica en almacén (**Episodio 11**): [`robot_navigation_warehouse.mp4`](figures/robot_navigation_warehouse.mp4) / [`robot_navigation_warehouse.gif`](figures/robot_navigation_warehouse.gif).
+### 9. [Animaciones Paralelas Full HD 60 FPS (GIF y MP4)](figures/robot_multi_scenarios_parallel.mp4)
+- Reproducción paralela **Full HD `1920×1080 @ 60 FPS` (`25.5 s`, `1,530` frames)** en cuadrícula **3×4 sincronizada** (fila superior: interfaz táctica 2D con estela neón y LiDAR 360°; fila intermedia: simulador real Gazebo Harmonic 3D en 3ª persona sobre los 4 mundos complejos; fila inferior: barras dinámicas de progreso individual y resumen acumulado `205.9 m | 5689° | 0 colisiones`): [`robot_multi_scenarios_parallel.mp4`](figures/robot_multi_scenarios_parallel.mp4) | preview [`robot_multi_scenarios_parallel.gif`](figures/robot_multi_scenarios_parallel.gif).
+- Secuencia individual en almacén (**Episodio 11**, `1600×800 @ 60 FPS`, `18.0 s`, `1,080` frames con osciloscopio en vivo y arco DWA): [`robot_navigation_warehouse.mp4`](figures/robot_navigation_warehouse.mp4) | preview [`robot_navigation_warehouse.gif`](figures/robot_navigation_warehouse.gif).
 
 ---
 
@@ -67,10 +67,10 @@ Para regenerar los 4 mundos complejos (`SDF`, `PGM/YAML` y trayectorias `.npz`):
 python3 src/benchmark/multi_complex_worlds.py
 ```
 
-Para capturar los pares de vistas reales 3D en Gazebo Harmonic (`Ogre2 EGL` headless dentro del contenedor Docker):
+Para capturar los pares de vistas reales 3D en Gazebo Harmonic (`Ogre2 EGL` headless dentro del contenedor Docker; añadir `--num-frames 1380 --out-dir /dev/shm/gz_frames_60fps --ext jpg --parallel` para generar caché HD de 60 FPS):
 ```bash
 docker exec robotica_inteligente_grado env -u DISPLAY bash -c \
-  "source /opt/ros/jazzy/setup.bash && python3 /home/developer/p2/scripts/render_gazebo_views.py"
+  "source /opt/ros/jazzy/setup.bash && python3 /home/developer/p2/scripts/render_gazebo_views.py --num-frames 1380 --out-dir /dev/shm/gz_frames_60fps --ext jpg --parallel"
 ```
 
 Para regenerar las evidencias empíricas híbridas (2D + Gazebo 3D, MP4, GIF y Timelapse):

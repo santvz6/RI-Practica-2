@@ -8,19 +8,22 @@ Generador de evidencias empíricas y visuales dinámicas del robot TurtleBot 4:
   3) Comparativa multi-escenario en paralelo (Fácil -> Intermedio -> Difícil -> Extremo).
 """
 
+import gc
 import json
 import math
+import multiprocessing as mp
+import os
 import shutil
 import subprocess
 import sys
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
-import imageio.v2 as imageio
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.patches as patches
+from matplotlib.collections import LineCollection
 import numpy as np
 from PIL import Image
 from scipy.ndimage import distance_transform_edt
@@ -34,6 +37,7 @@ OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 DATASET_PATH = WORKSPACE_DIR / "data" / "demonstrations" / "expert_nav2_20261125_150339.npz"
 MAP_PGM_PATH = WORKSPACE_DIR / "data" / "maps" / "warehouse.pgm"
 GAZEBO_FRAMES_DIR = WORKSPACE_DIR / "data" / "gazebo_frames"
+GAZEBO_HD_CACHE_DIR = Path("/dev/shm/gz_frames_60fps")
 
 EXTREME_NPZ_PATH = WORKSPACE_DIR / "data" / "demonstrations" / "extreme_gauntlet_nav2.npz"
 EXTREME_PGM_PATH = WORKSPACE_DIR / "data" / "maps" / "extreme_gauntlet.pgm"
@@ -300,9 +304,11 @@ def draw_map_scene(
     ax, map_arr, obs_rgb, extent, xlim, ylim, traj_x, traj_y, step_idx,
     cur_x, cur_y, cur_theta, cur_lidar, start_x, start_y,
     goal_x=None, goal_y=None, show_future=False, traj_color="#00e5ff",
-    robot_radius=0.17, lidar_dot_size=10
+    robot_radius=0.17, lidar_dot_size=10, global_path: Optional[np.ndarray] = None,
+    glow_trail: bool = True, show_safety_rings: bool = False,
+    motion_vw: Optional[Tuple[float, float]] = None, pulse_goal: float = 0.0,
 ):
-    """Renderiza escena de navegación 2D con mapa, obstáculos, trayectoria, LiDAR y robot."""
+    """Renderiza escena 2D vectorizada con mapa, obstáculos, trayectoria neón, LiDAR y robot."""
     ax.set_facecolor("#0d1117")
     ax.imshow(map_arr, cmap="gray", extent=extent, origin="lower", alpha=0.30, vmin=0, vmax=255, zorder=1)
     ax.imshow(obs_rgb, extent=extent, origin="lower", zorder=2)
@@ -311,177 +317,317 @@ def draw_map_scene(
     ax.set_ylim(ylim)
     ax.set_aspect("equal", adjustable="box")
 
+    if global_path is not None and len(global_path) > 1:
+        ax.plot(global_path[:, 0], global_path[:, 1], color="#6c757d", linewidth=1.1, alpha=0.32, linestyle=":", zorder=2)
+
     if show_future and step_idx < len(traj_x) - 1:
-        ax.plot(traj_x[step_idx:], traj_y[step_idx:], color=traj_color, linewidth=1.5, alpha=0.40, linestyle="--", zorder=3)
+        ax.plot(traj_x[step_idx:], traj_y[step_idx:], color=traj_color, linewidth=1.4, alpha=0.35, linestyle="--", zorder=3)
 
     if step_idx > 0:
-        ax.plot(traj_x[:step_idx + 1], traj_y[:step_idx + 1], color=traj_color, linewidth=2.3, alpha=0.95, zorder=4)
+        px, py = traj_x[:step_idx + 1], traj_y[:step_idx + 1]
+        if glow_trail:
+            ax.plot(px, py, color=traj_color, linewidth=5.2, alpha=0.18, solid_capstyle="round", zorder=3)
+        ax.plot(px, py, color=traj_color, linewidth=2.2, alpha=0.96, solid_capstyle="round", zorder=4)
 
     ax.scatter([start_x], [start_y], color="#00b4d8", s=55, marker="o", edgecolors="white", linewidths=1.2, zorder=5)
 
     if goal_x is not None and goal_y is not None:
+        if pulse_goal > 0.0:
+            ring_r = 0.42 + 0.55 * (pulse_goal % 1.0)
+            ring_a = max(0.0, 0.85 * (1.0 - (pulse_goal % 1.0)))
+            ax.add_patch(patches.Circle((goal_x, goal_y), ring_r, facecolor="none", edgecolor="#2ecc71", linewidth=2.4, alpha=ring_a, zorder=5))
         ax.add_patch(patches.Circle((goal_x, goal_y), 0.38, facecolor="none", edgecolor="#2ecc71", linewidth=2.0, linestyle="--", zorder=5))
         ax.add_patch(patches.Circle((goal_x, goal_y), 0.15, facecolor="#2ecc71", edgecolor="white", linewidth=1.5, zorder=6))
         ax.text(goal_x, goal_y + 0.48, "META", ha="center", va="bottom", color="#2ecc71", fontweight="bold", fontsize=8.5, zorder=7)
     else:
         ax.scatter([traj_x[-1]], [traj_y[-1]], color="#2ecc71", s=110, marker="*", edgecolors="white", linewidths=0.9, zorder=6)
 
-    for b_ang, b_dist in zip(LIDAR_ANGLES, cur_lidar):
-        ray_ang = cur_theta + b_ang
-        rx, ry = cur_x + b_dist * math.cos(ray_ang), cur_y + b_dist * math.sin(ray_ang)
-        r_color = "#e63946" if b_dist < 0.60 else ("#ffb703" if b_dist < 2.20 else "#2a9d8f")
-        r_alpha = 0.72 if b_dist < 3.35 else 0.18
-        r_lw = 1.15 if b_dist < 3.35 else 0.60
-        ax.plot([cur_x, rx], [cur_y, ry], color=r_color, alpha=r_alpha, linewidth=r_lw, zorder=3)
-        if b_dist < 3.35:
-            ax.scatter(rx, ry, color=r_color, s=lidar_dot_size, alpha=0.90, zorder=4)
+    # Vectorizado 10x más rápido con LineCollection + único scatter para 36 haces LiDAR
+    ray_angs = cur_theta + LIDAR_ANGLES
+    rx = cur_x + cur_lidar * np.cos(ray_angs)
+    ry = cur_y + cur_lidar * np.sin(ray_angs)
+    segs = np.empty((len(cur_lidar), 2, 2), dtype=np.float64)
+    segs[:, 0, 0] = cur_x
+    segs[:, 0, 1] = cur_y
+    segs[:, 1, 0] = rx
+    segs[:, 1, 1] = ry
+
+    rgba_cols = np.empty((len(cur_lidar), 4), dtype=np.float64)
+    lws = np.where(cur_lidar < 3.35, 1.15, 0.55)
+    for k, dist in enumerate(cur_lidar):
+        if dist < 0.60:
+            rgba_cols[k] = (0.902, 0.224, 0.275, 0.78 if dist < 3.35 else 0.20)
+        elif dist < 2.20:
+            rgba_cols[k] = (1.000, 0.718, 0.012, 0.72 if dist < 3.35 else 0.20)
+        else:
+            rgba_cols[k] = (0.165, 0.616, 0.561, 0.65 if dist < 3.35 else 0.18)
+    ax.add_collection(LineCollection(segs, colors=rgba_cols, linewidths=lws, zorder=3))
+
+    hit_mask = cur_lidar < 3.35
+    if np.any(hit_mask):
+        hit_rgb = rgba_cols[hit_mask, :3]
+        ax.scatter(rx[hit_mask], ry[hit_mask], c=hit_rgb, s=lidar_dot_size, alpha=0.92, zorder=4)
+
+    if show_safety_rings:
+        ax.add_patch(patches.Circle((cur_x, cur_y), 0.22, facecolor="none", edgecolor="#ff4d6d", linewidth=1.2, linestyle="--", alpha=0.85, zorder=5))
+        ax.add_patch(patches.Circle((cur_x, cur_y), 0.40, facecolor="none", edgecolor="#ffb703", linewidth=1.1, linestyle=":", alpha=0.78, zorder=5))
+
+    if motion_vw is not None:
+        v_cur, w_cur = motion_vw
+        if abs(v_cur) > 0.01:
+            ax_t, ay_t, ath_t = cur_x, cur_y, cur_theta
+            arc_x, arc_y = [ax_t], [ay_t]
+            dt_arc = 0.09
+            for _ in range(14):
+                ax_t += v_cur * math.cos(ath_t) * dt_arc
+                ay_t += v_cur * math.sin(ath_t) * dt_arc
+                ath_t += w_cur * dt_arc
+                arc_x.append(ax_t)
+                arc_y.append(ay_t)
+            ax.plot(arc_x, arc_y, color="#ffd32a", linewidth=2.2, alpha=0.85, linestyle="-", zorder=6)
 
     draw_turtlebot4(ax, cur_x, cur_y, cur_theta, body_radius=robot_radius)
 
 
-def compile_frames_to_media(frame_files: List[Path], temp_frames_dir: Path, gif_out: Path, mp4_out: Path, fixed_size: Tuple[int, int], fps: int = 10):
-    """Compila una secuencia de fotogramas PNG en GIF animado y vídeo MP4 H.264."""
-    print(f"--> Compilando {len(frame_files)} frames en GIF animado: {gif_out.name}...")
-    frames_img = []
-    for f in frame_files:
-        with Image.open(f) as im:
-            if im.size != fixed_size:
-                im = im.resize(fixed_size, Image.Resampling.LANCZOS)
-            frames_img.append(np.array(im.convert("RGB")))
+def compile_frames_to_media(
+    frame_files: List[Path], temp_frames_dir: Path, gif_out: Path, mp4_out: Path,
+    fixed_size: Tuple[int, int], fps: int = 60, frame_pattern: str = "frame_%05d.png",
+    gif_fps: int = 16, gif_max_width: int = 960,
+):
+    """Compila fotogramas PNG en MP4 Full HD H.264 60 FPS (+faststart) y GIF streaming sin consumo RAM."""
+    if not shutil.which("ffmpeg"):
+        raise RuntimeError("ffmpeg no encontrado en el sistema.")
 
-    imageio.mimsave(gif_out, frames_img, fps=fps, loop=0)
-    print(f"    Guardado GIF: {gif_out} ({gif_out.stat().st_size / (1024*1024):.2f} MB)")
+    print(f"--> Compilando vídeo MP4 H.264 ({fixed_size[0]}x{fixed_size[1]} @ {fps} FPS): {mp4_out.name}...", flush=True)
+    cmd_mp4 = [
+        "ffmpeg", "-y",
+        "-framerate", str(fps),
+        "-i", str(temp_frames_dir / frame_pattern),
+        "-vf", f"scale={fixed_size[0]}:{fixed_size[1]}:flags=lanczos",
+        "-c:v", "libx264",
+        "-preset", "medium",
+        "-profile:v", "high",
+        "-level:v", "4.2",
+        "-crf", "16",
+        "-pix_fmt", "yuv420p",
+        "-r", str(fps),
+        "-movflags", "+faststart",
+        str(mp4_out),
+    ]
+    res_mp4 = subprocess.run(cmd_mp4, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if res_mp4.returncode != 0:
+        raise RuntimeError(f"ffmpeg falló compilando {mp4_out}")
+    print(f"    Guardado MP4 ({fps} FPS): {mp4_out} ({mp4_out.stat().st_size / (1024*1024):.2f} MB)", flush=True)
 
-    if shutil.which("ffmpeg"):
-        print(f"--> Compilando vídeo MP4 en alta definición: {mp4_out.name}...")
-        cmd = [
-            "ffmpeg", "-y",
-            "-framerate", str(fps),
-            "-i", str(temp_frames_dir / "frame_%04d.png"),
-            "-c:v", "libx264",
-            "-profile:v", "high",
-            "-crf", "18",
-            "-pix_fmt", "yuv420p",
-            str(mp4_out),
-        ]
-        res_cmd = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        if res_cmd.returncode == 0:
-            print(f"    Guardado MP4: {mp4_out} ({mp4_out.stat().st_size / (1024*1024):.2f} MB)")
+    scale = min(1.0, gif_max_width / max(1, fixed_size[0]))
+    gif_w = int(round(fixed_size[0] * scale / 2.0)) * 2
+    print(f"--> Compilando GIF preview streaming ({gif_fps} FPS, ancho {gif_w}px): {gif_out.name}...", flush=True)
+    cmd_gif = [
+        "ffmpeg", "-y",
+        "-framerate", str(fps),
+        "-i", str(temp_frames_dir / frame_pattern),
+        "-vf", (
+            f"fps={gif_fps},scale={gif_w}:-1:flags=lanczos,"
+            f"split[s0][s1];[s0]palettegen=max_colors=128:stats_mode=diff[p];"
+            f"[s1][p]paletteuse=dither=bayer:bayer_scale=3"
+        ),
+        str(gif_out),
+    ]
+    res_gif = subprocess.run(cmd_gif, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if res_gif.returncode != 0:
+        raise RuntimeError(f"ffmpeg falló compilando {gif_out}")
+    print(f"    Guardado GIF: {gif_out} ({gif_out.stat().st_size / (1024*1024):.2f} MB)", flush=True)
+
+
+def _resample_signals(
+    tx: np.ndarray, ty: np.ndarray, tth: np.ndarray,
+    acts: np.ndarray, lidar_all: np.ndarray, n_motion: int
+) -> Dict[str, np.ndarray]:
+    """Interpola trayectorias, acciones, LiDAR y distancia acumulada a malla densa 60 FPS sin saltos."""
+    n_p = len(tx)
+    n_a = len(acts)
+    t_p = np.linspace(0.0, 1.0, n_p)
+    t_a = np.linspace(0.0, 1.0, n_a)
+    t_out = np.linspace(0.0, 1.0, n_motion)
+
+    tx_d = np.interp(t_out, t_p, tx)
+    ty_d = np.interp(t_out, t_p, ty)
+    tth_d = np.interp(t_out, t_p, np.unwrap(tth))
+    v_d = np.interp(t_out, t_a, acts[:, 0])
+    w_d = np.interp(t_out, t_a, acts[:, 1])
+    lid_d = np.column_stack([np.interp(t_out, t_a, lidar_all[:, b]) for b in range(lidar_all.shape[1])])
+    cum_orig = np.concatenate([[0.0], np.cumsum(np.hypot(np.diff(tx), np.diff(ty)))])
+    cum_d = np.interp(t_out, t_p, cum_orig)
+    t_sec = t_out * (n_a * 0.1)
+    return {
+        "tx": tx_d, "ty": ty_d, "tth": tth_d,
+        "v": v_d, "w": w_d, "lidar": lid_d,
+        "min_clr": np.min(lid_d, axis=1), "cum_dist": cum_d,
+        "t_sec": t_sec,
+    }
+
+
+def _render_frames_parallel(worker_fn, init_fn, init_args: Tuple, n_frames: int, tmp_dir: Path):
+    """Renderiza fotogramas en paralelo con límite estricto de workers y reciclaje para 0 OOM."""
+    shutil.rmtree(tmp_dir, ignore_errors=True)
+    tmp_dir.mkdir(parents=True, exist_ok=True)
+    n_workers = max(1, min(5, os.cpu_count() or 4))
+    ctx = mp.get_context("fork")
+    tasks = [(i, str(tmp_dir / f"frame_{i:05d}.png")) for i in range(n_frames)]
+    with ctx.Pool(processes=n_workers, initializer=init_fn, initargs=init_args, maxtasksperchild=45) as pool:
+        pool.map(worker_fn, tasks, chunksize=10)
+    return [tmp_dir / f"frame_{i:05d}.png" for i in range(n_frames)]
+
+
+_W11_STATE: Dict = {}
+
+
+def _init_w11_worker(state: Dict):
+    global _W11_STATE
+    _W11_STATE = state
+
+
+def _render_w11_frame(args: Tuple[int, str]):
+    f_i, out_path = args
+    st = _W11_STATE
+    n_intro, n_motion = st["n_intro"], st["n_motion"]
+    if f_i < n_intro:
+        m_i, finished, pulse = 0, False, 0.0
+    elif f_i < n_intro + n_motion:
+        m_i, finished, pulse = f_i - n_intro, False, 0.0
+    else:
+        m_i, finished = n_motion - 1, True
+        pulse = (f_i - (n_intro + n_motion)) / 40.0 + 0.01
+
+    sig = st["sig"]
+    cur_x, cur_y, cur_theta = float(sig["tx"][m_i]), float(sig["ty"][m_i]), float(sig["tth"][m_i])
+    cur_v = 0.0 if finished else float(sig["v"][m_i])
+    cur_w = 0.0 if finished else float(sig["w"][m_i])
+    cur_lidar = sig["lidar"][m_i]
+    min_clear = float(sig["min_clr"][m_i])
+    cur_dist_goal = math.hypot(st["goal_x"] - cur_x, st["goal_y"] - cur_y)
+    cur_t = float(sig["t_sec"][m_i])
+
+    fig = plt.figure(figsize=(16, 8.0), dpi=100, facecolor="#0d1117")
+    gs = fig.add_gridspec(2, 2, width_ratios=[1.52, 1.0], height_ratios=[1.35, 0.72],
+                          left=0.05, right=0.97, top=0.91, bottom=0.07, wspace=0.14, hspace=0.22)
+
+    ax_arena = fig.add_subplot(gs[:, 0])
+    draw_map_scene(
+        ax_arena, st["map_arr"], st["obs_rgb"], st["extent"], WAREHOUSE_XLIM, WAREHOUSE_YLIM,
+        sig["tx"], sig["ty"], m_i, cur_x, cur_y, cur_theta, cur_lidar,
+        sig["tx"][0], sig["ty"][0], goal_x=st["goal_x"], goal_y=st["goal_y"],
+        show_safety_rings=True, motion_vw=(cur_v, cur_w) if not finished else None,
+        pulse_goal=pulse,
+    )
+    ax_arena.set_title(
+        f"Evasión Estantería Almacén (Episodio {st['target_ep']}) — t = {cur_t:.1f} / {st['duration']:.1f} s",
+        fontweight="bold", color="white", fontsize=11.5
+    )
+    ax_arena.set_xlabel("Coordenada X (m)", color="#ced4da")
+    ax_arena.set_ylabel("Coordenada Y (m)", color="#ced4da")
+    ax_arena.tick_params(colors="#8b949e")
+    ax_arena.grid(True, linestyle=":", alpha=0.28, color="#6c757d")
+
+    ax_tel = fig.add_subplot(gs[0, 1])
+    ax_tel.set_facecolor("#161b22")
+    ax_tel.set_xlim(0, 1)
+    ax_tel.set_ylim(0, 1)
+    ax_tel.set_xticks([])
+    ax_tel.set_yticks([])
+    for sp in ax_tel.spines.values():
+        sp.set_edgecolor("#30363d")
+        sp.set_linewidth(1.5)
+
+    ax_tel.text(0.5, 0.93, "TELEMETRÍA EN TIEMPO REAL (60 FPS)", ha="center", va="top", color="#00e5ff", fontweight="bold", fontsize=11.5)
+    ax_tel.axhline(0.84, color="#30363d", linewidth=1.4)
+
+    ax_tel.text(0.05, 0.76, "Vel. Lineal $v$:", color="#ced4da", fontsize=9.8, fontweight="bold")
+    ax_tel.text(0.95, 0.76, f"{cur_v:.3f} m/s", color="#00e5ff", fontsize=10.5, fontweight="bold", ha="right")
+    ax_tel.add_patch(patches.Rectangle((0.05, 0.67), 0.90, 0.055, facecolor="#21262d", edgecolor="#30363d"))
+    ax_tel.add_patch(patches.Rectangle((0.05, 0.67), 0.90 * max(0.0, min(1.0, cur_v / 0.26)), 0.055, facecolor="#00e5ff"))
+
+    ax_tel.text(0.05, 0.56, "Vel. Angular $\\omega$:", color="#ced4da", fontsize=9.8, fontweight="bold")
+    ax_tel.text(0.95, 0.56, f"{cur_w:+.3f} rad/s", color="#ffb703", fontsize=9.8, fontweight="bold", ha="right")
+    ax_tel.add_patch(patches.Rectangle((0.05, 0.47), 0.90, 0.055, facecolor="#21262d", edgecolor="#30363d"))
+    ax_tel.add_patch(patches.Rectangle((0.50, 0.47), 0.45 * max(-1.0, min(1.0, cur_w / 0.80)), 0.055, facecolor="#ffb703"))
+    ax_tel.axvline(0.50, ymin=0.47, ymax=0.525, color="white", linewidth=1.3)
+
+    ax_tel.text(0.05, 0.34, f"Meta: {cur_dist_goal:.2f} m", color="#2ecc71" if cur_dist_goal < 1.05 else "#ced4da", fontsize=10.5, fontweight="bold")
+    clr_col = "#e63946" if min_clear < 0.65 else ("#ffb703" if min_clear < 1.20 else "#2ecc71")
+    ax_tel.text(0.95, 0.34, f"Clearance: {min_clear:.2f} m", color=clr_col, fontsize=10.5, fontweight="bold", ha="right")
+
+    if finished:
+        mode_text, mode_bg, mode_fg = "EVASIÓN COMPLETADA · 6.71 m ✓", "#1b4332", "#2ecc71"
+    elif min_clear < 0.70:
+        mode_text, mode_bg, mode_fg = "EVASIÓN ACTIVA DE ESTANTERÍA", "#5c1d24", "#ff4d6d"
+    elif cur_dist_goal < 2.00:
+        mode_text, mode_bg, mode_fg = "APROXIMACIÓN PASILLO NORTE", "#1a365d", "#00e5ff"
+    else:
+        mode_text, mode_bg, mode_fg = "GIRO Y SALIDA PASILLO SUR", "#1a365d", "#ffb703"
+    ax_tel.add_patch(patches.FancyBboxPatch((0.05, 0.10), 0.90, 0.14, boxstyle="round,pad=0.02", facecolor=mode_bg, edgecolor=mode_fg, lw=1.6))
+    ax_tel.text(0.5, 0.17, mode_text, ha="center", va="center", color=mode_fg, fontweight="bold", fontsize=9.8)
+
+    ax_cur = fig.add_subplot(gs[1, 1])
+    ax_cur.set_facecolor("#161b22")
+    ax_cur.axhspan(0.0, 0.60, color="#e63946", alpha=0.14)
+    ax_cur.plot(sig["t_sec"][:m_i + 1], sig["min_clr"][:m_i + 1], color="#ff7b54", linewidth=2.0, label="Clearance (m)")
+    ax_cur.plot(sig["t_sec"][:m_i + 1], sig["v"][:m_i + 1] * 4.0, color="#00e5ff", linewidth=1.6, alpha=0.9, label="$v \\times 4$ (m/s)")
+    ax_cur.axvline(cur_t, color="white", linewidth=1.1, linestyle=":", alpha=0.75)
+    ax_cur.set_xlim(0.0, st["duration"])
+    ax_cur.set_ylim(0.0, 2.8)
+    ax_cur.set_title("Dinámica Instantánea en Vivo", color="#ced4da", fontsize=9.8, fontweight="bold")
+    ax_cur.set_xlabel("Tiempo (s)", color="#8b949e", fontsize=8.5)
+    ax_cur.legend(loc="upper right", fontsize=8.0, facecolor="#0d1117", edgecolor="#30363d", labelcolor="white")
+    ax_cur.tick_params(colors="#8b949e", labelsize=8)
+    ax_cur.grid(True, linestyle=":", alpha=0.25, color="#6c757d")
+
+    if f_i < n_intro:
+        alpha_fade = 0.88 * ((1.0 - f_i / max(1, n_intro)) ** 1.4)
+        fig.patches.append(patches.Rectangle((0, 0), 1, 1, transform=fig.transFigure, facecolor="#0d1117", alpha=alpha_fade, zorder=100))
+
+    plt.savefig(out_path, facecolor="#0d1117")
+    plt.close(fig)
 
 
 def generate_animated_mission_gif(target_ep=11):
-    """Genera GIF animado y MP4 de la navegación en tiempo real (Episodio 11 en Warehouse)."""
-    print(f"--> Generando navegación animada (GIF/MP4) para Episodio {target_ep}...")
+    """Genera vídeo Full HD 60 FPS (18 s) + GIF preview para Episodio 11 en Warehouse."""
+    print(f"--> Generando vídeo 60 FPS + GIF para Episodio {target_ep}...")
     obs, acts, ep_ids, map_arr, ox, oy, res = load_dataset_and_map()
     dt = 0.1
     ep_obs, ep_acts, traj_x, traj_y, traj_theta, goal_x, goal_y = reconstruct_episode_in_map(
         obs, acts, ep_ids, target_ep, map_arr, ox, oy, res, dt=dt, hint=(-1.52, -3.21, 20.0)
     )
-    n_steps = len(ep_acts)
+    lidar_all = denormalize_lidar(ep_obs[:, :36])
+    n_intro, n_motion, n_outro = 30, 930, 120  # 1080 frames @ 60 FPS = 18.0 s
+    sig = _resample_signals(traj_x, traj_y, traj_theta, ep_acts, lidar_all, n_motion)
 
-    temp_frames_dir = WORKSPACE_DIR / "data" / "temp_frames"
-    shutil.rmtree(temp_frames_dir, ignore_errors=True)
-    temp_frames_dir.mkdir(parents=True, exist_ok=True)
-
-    frame_files = []
-    step_skip = 3
     map_h, map_w = map_arr.shape
-    extent = [ox, ox + map_w * res, oy, oy + map_h * res]
-    obs_rgb = build_obstacle_rgba(map_arr)
-
-    indices = list(range(0, n_steps, step_skip))
-    if indices[-1] != n_steps - 1:
-        indices.append(n_steps - 1)
-
-    for seq_idx, step_idx in enumerate(indices):
-        cur_x, cur_y, cur_theta = traj_x[step_idx], traj_y[step_idx], traj_theta[step_idx]
-        cur_v, cur_w = ep_acts[step_idx, 0], ep_acts[step_idx, 1]
-        cur_lidar = denormalize_lidar(ep_obs[step_idx, :36])
-        min_clear = float(np.min(cur_lidar))
-        cur_dist_goal = math.hypot(goal_x - cur_x, goal_y - cur_y)
-
-        fig = plt.figure(figsize=(14, 7), dpi=100, facecolor="#0d1117")
-        gs = fig.add_gridspec(1, 2, width_ratios=[1.5, 1], wspace=0.14)
-
-        ax_arena = fig.add_subplot(gs[0, 0])
-        draw_map_scene(
-            ax_arena, map_arr, obs_rgb, extent, WAREHOUSE_XLIM, WAREHOUSE_YLIM,
-            traj_x, traj_y, step_idx, cur_x, cur_y, cur_theta, cur_lidar,
-            traj_x[0], traj_y[0], goal_x=goal_x, goal_y=goal_y
+    state = {
+        "target_ep": target_ep,
+        "map_arr": map_arr,
+        "obs_rgb": build_obstacle_rgba(map_arr),
+        "extent": [ox, ox + map_w * res, oy, oy + map_h * res],
+        "goal_x": goal_x,
+        "goal_y": goal_y,
+        "duration": len(ep_acts) * dt,
+        "sig": sig,
+        "n_intro": n_intro,
+        "n_motion": n_motion,
+    }
+    tmp_dir = WORKSPACE_DIR / "data" / ".tmp_mp4_w11"
+    try:
+        frame_files = _render_frames_parallel(_render_w11_frame, _init_w11_worker, (state,), n_intro + n_motion + n_outro, tmp_dir)
+        compile_frames_to_media(
+            frame_files, tmp_dir,
+            OUTPUT_DIR / "robot_navigation_warehouse.gif",
+            OUTPUT_DIR / "robot_navigation_warehouse.mp4",
+            fixed_size=(1600, 800),
+            fps=60,
         )
-        ax_arena.set_title(f"Evasión en Pasillo Estrecho (Warehouse): Ep. {target_ep} [Paso {step_idx}/{n_steps}]", fontweight="bold", color="white", fontsize=10.5)
-        ax_arena.set_xlabel("Coordenada X (m)", color="#ced4da")
-        ax_arena.set_ylabel("Coordenada Y (m)", color="#ced4da")
-        ax_arena.tick_params(colors="#ced4da")
-        ax_arena.grid(True, linestyle=":", alpha=0.3, color="#6c757d")
-
-        ax_telemetry = fig.add_subplot(gs[0, 1])
-        ax_telemetry.set_facecolor("#0d1117")
-        ax_telemetry.set_xlim(0, 1)
-        ax_telemetry.set_ylim(0, 1)
-        ax_telemetry.axis("off")
-
-        ax_telemetry.text(0.5, 0.94, "TELEMETRÍA EN TIEMPO REAL", ha="center", va="top", color="#00e5ff", fontweight="bold", fontsize=12)
-        ax_telemetry.axhline(0.89, color="#30363d", linewidth=1.5)
-
-        ax_telemetry.text(0.06, 0.84, "Vel. Lineal $v$:", color="#ced4da", fontsize=9.5, fontweight="bold")
-        ax_telemetry.text(0.94, 0.84, f"{cur_v:.3f} m/s", color="#00e5ff", fontsize=10.5, fontweight="bold", ha="right")
-        v_ratio = max(0.0, min(1.0, cur_v / 0.26))
-        ax_telemetry.add_patch(patches.Rectangle((0.06, 0.77), 0.88, 0.045, facecolor="#21262d", edgecolor="#30363d", zorder=2))
-        ax_telemetry.add_patch(patches.Rectangle((0.06, 0.77), 0.88 * v_ratio, 0.045, facecolor="#00e5ff", zorder=3))
-
-        ax_telemetry.text(0.06, 0.69, "Vel. Angular $\\omega$:", color="#ced4da", fontsize=9.5, fontweight="bold")
-        turn_str = "RECTO" if abs(cur_w) < 0.05 else ("IZQ" if cur_w > 0 else "DER")
-        ax_telemetry.text(0.94, 0.69, f"{cur_w:+.3f} rad/s ({turn_str})", color="#ffb703", fontsize=9.5, fontweight="bold", ha="right")
-        ax_telemetry.add_patch(patches.Rectangle((0.06, 0.62), 0.88, 0.045, facecolor="#21262d", edgecolor="#30363d", zorder=2))
-        w_center = 0.06 + 0.44
-        w_norm = max(-1.0, min(1.0, cur_w / 0.80))
-        ax_telemetry.add_patch(patches.Rectangle((w_center, 0.62), 0.44 * w_norm, 0.045, facecolor="#ffb703", zorder=3))
-        ax_telemetry.axvline(w_center, ymin=0.62, ymax=0.665, color="white", linewidth=1.5, zorder=4)
-
-        ax_telemetry.text(0.06, 0.52, "Distancia a Meta:", color="#ced4da", fontsize=10, fontweight="bold")
-        goal_dist_color = "#2ecc71" if cur_dist_goal < 1.05 else ("#00e5ff" if cur_dist_goal < 3.0 else "#ced4da")
-        ax_telemetry.text(0.94, 0.52, f"{cur_dist_goal:.2f} m", color=goal_dist_color, fontsize=12, fontweight="bold", ha="right")
-
-        clear_color = "#e63946" if min_clear < 0.65 else ("#ffb703" if min_clear < 1.20 else "#2ecc71")
-        clear_status = "CRÍTICO" if min_clear < 0.65 else ("PRECAUCIÓN" if min_clear < 1.20 else "SEGURO")
-        ax_telemetry.text(0.06, 0.42, "Clearance Mínimo:", color="#ced4da", fontsize=10, fontweight="bold")
-        ax_telemetry.text(0.94, 0.42, f"{min_clear:.2f} m [{clear_status}]", color=clear_color, fontsize=10.5, fontweight="bold", ha="right")
-
-        ax_telemetry.axhline(0.35, color="#30363d", linewidth=1.5)
-        ax_telemetry.text(0.06, 0.30, "Controlador Activo:", color="#ced4da", fontsize=9.5)
-        ax_telemetry.text(0.94, 0.30, "Experto Nav2 (DWB/MPPI)", color="#c77dff", fontweight="bold", fontsize=10, ha="right")
-
-        if step_idx >= n_steps - 2:
-            mode_text, mode_bg, mode_fg = "EVASIÓN COMPLETADA (NAV2 OK)", "#1b4332", "#2ecc71"
-        elif min_clear < 0.70:
-            mode_text, mode_bg, mode_fg = "EVASIÓN ACTIVA DE ESTANTERÍA", "#5c1d24", "#ff4d6d"
-        elif cur_dist_goal < 2.00:
-            mode_text, mode_bg, mode_fg = "APROXIMACIÓN EN PASILLO NORTE", "#1a365d", "#00e5ff"
-        else:
-            mode_text, mode_bg, mode_fg = "GIRO Y SALIDA DE CORREDOR SUR", "#1a365d", "#ffb703"
-
-        ax_telemetry.add_patch(patches.FancyBboxPatch(
-            (0.06, 0.17), 0.88, 0.085, boxstyle="round,pad=0.02",
-            facecolor=mode_bg, edgecolor=mode_fg, linewidth=1.5, zorder=3
-        ))
-        ax_telemetry.text(0.5, 0.21, mode_text, ha="center", va="center", color=mode_fg, fontweight="bold", fontsize=9.5, zorder=4)
-
-        ax_telemetry.text(0.06, 0.08, f"Tiempo: {step_idx * dt:.1f} s", color="#8b949e", fontsize=9.5)
-        ax_telemetry.text(0.94, 0.08, "Recorrido: 6.71 m", color="#8b949e", fontsize=9.5, ha="right")
-
-        frame_path = temp_frames_dir / f"frame_{seq_idx:04d}.png"
-        plt.savefig(frame_path, facecolor=fig.get_facecolor())
-        plt.close()
-        frame_files.append(frame_path)
-
-    compile_frames_to_media(
-        frame_files, temp_frames_dir,
-        OUTPUT_DIR / "robot_navigation_warehouse.gif",
-        OUTPUT_DIR / "robot_navigation_warehouse.mp4",
-        fixed_size=(1400, 700),
-    )
-    shutil.rmtree(temp_frames_dir, ignore_errors=True)
+    finally:
+        shutil.rmtree(tmp_dir, ignore_errors=True)
+        gc.collect()
 
 
 def generate_execution_timelapse_figure(target_ep=11):
@@ -545,9 +691,12 @@ def _nearest_gz_frame_idx(pose_indices: List[int], step_idx: int) -> int:
     return int(np.argmin(np.abs(arr - int(step_idx))))
 
 
-def _load_gz_frame(gz_dir: Path, kind: str, frame_idx: int) -> Optional[np.ndarray]:
-    """Carga un frame PNG real capturado de Gazebo Harmonic (iso o chase)."""
-    img_path = gz_dir / f"{kind}_{frame_idx:03d}.png"
+def _load_gz_frame(gz_dir: Path, kind: str, frame_idx: int, ext: str = "png", pad: int = 3) -> Optional[np.ndarray]:
+    """Carga un frame real capturado de Gazebo Harmonic (iso o chase, png o jpg)."""
+    img_path = gz_dir / f"{kind}_{frame_idx:0{pad}d}.{ext}"
+    if not img_path.exists():
+        fallback = gz_dir / f"{kind}_{frame_idx:03d}.png"
+        img_path = fallback if fallback.exists() else img_path
     if not img_path.exists():
         return None
     with Image.open(img_path) as im:
@@ -567,20 +716,21 @@ def _draw_gazebo_viewport(ax, img_arr: Optional[np.ndarray], border_color: str, 
         sp.set_edgecolor(border_color)
         sp.set_linewidth(1.8)
     ax.text(
-        0.03, 0.94, badge_text, transform=ax.transAxes,
-        fontsize=7.8, fontweight="bold", color="#e6edf3", va="top",
+        0.025, 0.945, badge_text, transform=ax.transAxes,
+        fontsize=8.2, fontweight="bold", color="#e6edf3", va="top",
         bbox=dict(boxstyle="round,pad=0.22", fc="#0d1117", ec=border_color, alpha=0.88, lw=1.1),
         zorder=15,
     )
 
 
-def load_complex_world_scenario(profile: Dict) -> Dict:
-    """Carga un escenario complejo 18x14 m (.npz + .pgm + frames reales Gazebo 3D)."""
+def load_complex_world_scenario(profile: Dict, prefer_hd: bool = True) -> Dict:
+    """Carga un escenario complejo 18x14 m (.npz + .pgm + frames reales Gazebo 3D, HD si existen)."""
     key = profile["key"]
     npz_path = WORKSPACE_DIR / "data" / "demonstrations" / f"{key}_nav2.npz"
     pgm_path = WORKSPACE_DIR / "data" / "maps" / f"{key}.pgm"
-    gz_dir = GAZEBO_FRAMES_DIR / key
-    print(f"--> Cargando escenario complejo [{profile['title']}]: {npz_path.name}...")
+    hd_dir = GAZEBO_HD_CACHE_DIR / key
+    gz_dir = hd_dir if (prefer_hd and (hd_dir / "manifest.json").exists()) else (GAZEBO_FRAMES_DIR / key)
+    print(f"--> Cargando escenario complejo [{profile['title']}]: {npz_path.name} (Gazebo: {gz_dir.parent.name})...")
 
     d = np.load(npz_path, allow_pickle=True)
     meta = json.loads(str(d["metadata"].item())) if "metadata" in d else {}
@@ -594,6 +744,7 @@ def load_complex_world_scenario(profile: Dict) -> Dict:
     obs = d["observations"]
     acts = d["actions"]
     goal = d["goal"]
+    global_path = d["global_path"] if "global_path" in d else None
 
     dt = 0.1
     lidar_all = denormalize_lidar(obs[:, :36])
@@ -602,7 +753,10 @@ def load_complex_world_scenario(profile: Dict) -> Dict:
     turn_deg = float(np.degrees(np.sum(np.abs(acts[:, 1])) * dt))
 
     manifest_path = gz_dir / "manifest.json"
-    gz_pose_indices = json.loads(manifest_path.read_text(encoding="utf-8"))["pose_indices"] if manifest_path.exists() else []
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else {}
+    gz_pose_indices = manifest.get("pose_indices", [])
+    gz_ext = manifest.get("ext", "png")
+    gz_pad = int(manifest.get("pad", 5 if len(gz_pose_indices) >= 1000 else 3))
 
     return {
         "key": key,
@@ -617,6 +771,7 @@ def load_complex_world_scenario(profile: Dict) -> Dict:
         "tth": poses[:, 2],
         "gx": float(goal[0]),
         "gy": float(goal[1]),
+        "global_path": global_path,
         "lidar_all": lidar_all,
         "min_lid_curve": min_lid_curve,
         "crit_step": int(np.argmin(min_lid_curve)),
@@ -632,6 +787,8 @@ def load_complex_world_scenario(profile: Dict) -> Dict:
         "ylim": EXTREME_YLIM,
         "gz_dir": gz_dir,
         "gz_pose_indices": gz_pose_indices,
+        "gz_ext": gz_ext,
+        "gz_pad": gz_pad,
     }
 
 
@@ -681,7 +838,7 @@ def generate_extreme_gauntlet_timelapse(ex: Dict):
     # Fila 0 derecha (2 cols): Vista Real del Simulador Gazebo Harmonic 3D (Isométrica)
     ax_iso = fig.add_subplot(gs[0, 3:])
     last_gz_idx = max(0, len(ex["gz_pose_indices"]) - 1)
-    iso_img = _load_gz_frame(ex["gz_dir"], "iso", last_gz_idx)
+    iso_img = _load_gz_frame(ex["gz_dir"], "iso", last_gz_idx, ext=ex["gz_ext"], pad=ex["gz_pad"])
     _draw_gazebo_viewport(ax_iso, iso_img, "#2ecc71", "GAZEBO HARMONIC (Ogre2 3D Arena)")
     ax_iso.set_title(
         f"Simulador Real Gazebo 3D — TurtleBot 4 + {ex['num_obstacles']} Obstáculos + Baliza Meta",
@@ -720,7 +877,7 @@ def generate_extreme_gauntlet_timelapse(ex: Dict):
 
         ax_gz = fig.add_subplot(gs[2, col])
         gz_idx = _nearest_gz_frame_idx(ex["gz_pose_indices"], s_idx) if ex["gz_pose_indices"] else 0
-        ch_img = _load_gz_frame(ex["gz_dir"], "chase", gz_idx)
+        ch_img = _load_gz_frame(ex["gz_dir"], "chase", gz_idx, ext=ex["gz_ext"], pad=ex["gz_pad"])
         _draw_gazebo_viewport(ax_gz, ch_img, b_col, f"Gazebo 3D Chase — t={s_idx*dt:.1f}s")
 
     fig.suptitle(
@@ -734,130 +891,204 @@ def generate_extreme_gauntlet_timelapse(ex: Dict):
     print(f"    Guardado Extreme Híbrido: {out_file} ({out_file.stat().st_size / 1024:.1f} KB)")
 
 
-def generate_extreme_gauntlet_video(ex: Dict):
-    """Genera vídeo HD MP4 y GIF híbrido 2D + Gazebo Harmonic 3D (iso + chase + tracker + telemetría)."""
-    print("--> Generando vídeo HD MP4 y GIF híbrido 2D + Gazebo 3D del Escenario Extremo...")
-    dt = 0.1
-    pose_indices = ex["gz_pose_indices"] or np.linspace(0, len(ex["acts"]) - 1, 90, dtype=int).tolist()
+_HERO_STATE: Dict = {}
 
-    temp_dir = WORKSPACE_DIR / "data" / "temp_frames_extreme"
-    shutil.rmtree(temp_dir, ignore_errors=True)
-    temp_dir.mkdir(parents=True, exist_ok=True)
 
-    frame_files = []
+def _init_hero_worker(state: Dict):
+    global _HERO_STATE
+    _HERO_STATE = state
+
+
+def _render_hero_frame(args: Tuple[int, str]):
+    f_i, out_path = args
+    st = _HERO_STATE
+    ex = st["ex"]
+    sig = st["sig"]
+    n_intro, n_motion = st["n_intro"], st["n_motion"]
+
+    if f_i < n_intro:
+        m_i, finished, pulse = 0, False, 0.0
+    elif f_i < n_intro + n_motion:
+        m_i, finished, pulse = f_i - n_intro, False, 0.0
+    else:
+        m_i, finished = n_motion - 1, True
+        pulse = (f_i - (n_intro + n_motion)) / 40.0 + 0.01
+
+    cx, cy, cth = float(sig["tx"][m_i]), float(sig["ty"][m_i]), float(sig["tth"][m_i])
+    cur_v = 0.0 if finished else float(sig["v"][m_i])
+    cur_w = 0.0 if finished else float(sig["w"][m_i])
+    cur_lid = sig["lidar"][m_i]
+    min_clr = float(sig["min_clr"][m_i])
+    d_goal = math.hypot(ex["gx"] - cx, ex["gy"] - cy)
+    d_trav = float(sig["cum_dist"][m_i])
+    cur_t = float(sig["t_sec"][m_i])
+    prog = m_i / max(1, n_motion - 1)
     zoom_r = 2.7
-    n_frames = len(pose_indices)
-    for f_i, s_idx in enumerate(pose_indices):
-        act_idx = min(s_idx, len(ex["acts"]) - 1)
-        cx, cy, cth = ex["tx"][s_idx], ex["ty"][s_idx], ex["tth"][s_idx]
-        cur_v, cur_w = (0.0, 0.0) if f_i == n_frames - 1 else (float(ex["acts"][act_idx, 0]), float(ex["acts"][act_idx, 1]))
-        cur_lid = ex["lidar_all"][act_idx]
-        min_clr = float(np.min(cur_lid))
-        d_goal = math.hypot(ex["gx"] - cx, ex["gy"] - cy)
-        d_trav = float(ex["cum_dist"][s_idx])
 
-        fig = plt.figure(figsize=(16, 9.6), dpi=100, facecolor="#0d1117")
-        gs = fig.add_gridspec(
-            3, 2,
-            height_ratios=[1.20, 1.05, 0.34],
-            width_ratios=[1.30, 1.0],
-            left=0.05, right=0.97, top=0.92, bottom=0.04,
-            wspace=0.14, hspace=0.22
-        )
-
-        # Arriba izquierda: Interfaz 2D Global 18x14m
-        ax_glob = fig.add_subplot(gs[0, 0])
-        draw_map_scene(
-            ax_glob, ex["map_arr"], ex["obs_rgb"], ex["extent"], EXTREME_XLIM, EXTREME_YLIM,
-            ex["tx"], ex["ty"], s_idx, cx, cy, cth, cur_lid, ex["tx"][0], ex["ty"][0],
-            goal_x=ex["gx"], goal_y=ex["gy"], traj_color="#00e5ff", robot_radius=0.22, lidar_dot_size=7
-        )
-        ax_glob.add_patch(patches.Rectangle(
-            (cx - zoom_r, cy - zoom_r), 2 * zoom_r, 2 * zoom_r,
-            facecolor="none", edgecolor="#ffd32a", linewidth=1.3, linestyle=":", zorder=14
-        ))
-        ax_glob.set_title("Interfaz Táctica 2D — Mapa Costmap + LiDAR 360° + Tracker", fontweight="bold", fontsize=10.5, color="#00e5ff")
-        ax_glob.tick_params(colors="#8b949e", labelsize=7.5)
-        ax_glob.grid(True, linestyle=":", alpha=0.25, color="#6c757d")
-
-        # Abajo izquierda: Simulador Gazebo 3D Vista Isométrica Global
-        ax_iso = fig.add_subplot(gs[1, 0])
-        iso_img = _load_gz_frame(ex["gz_dir"], "iso", f_i)
-        _draw_gazebo_viewport(ax_iso, iso_img, "#2ecc71", f"SIMULADOR GAZEBO 3D — Vista Isométrica Arena ({ex['num_obstacles']} Obst.)")
-
-        # Arriba derecha: Simulador Gazebo 3D Chase-Cam (3ª persona detrás del TurtleBot 4)
-        ax_chase = fig.add_subplot(gs[0, 1])
-        ch_img = _load_gz_frame(ex["gz_dir"], "chase", f_i)
-        _draw_gazebo_viewport(ax_chase, ch_img, "#ffb703", "SIMULADOR GAZEBO 3D — Cámara 3ª Persona TurtleBot 4")
-
-        # Abajo derecha: Tracker Local 2D (+-2.7 m)
-        ax_loc = fig.add_subplot(gs[1, 1])
-        draw_map_scene(
-            ax_loc, ex["map_arr"], ex["obs_rgb"], ex["extent"],
-            [cx - zoom_r, cx + zoom_r], [cy - zoom_r, cy + zoom_r],
-            ex["tx"], ex["ty"], s_idx, cx, cy, cth, cur_lid, ex["tx"][0], ex["ty"][0],
-            goal_x=ex["gx"] if d_goal < 4.5 else None,
-            goal_y=ex["gy"] if d_goal < 4.5 else None,
-            traj_color="#ff4d6d", robot_radius=0.17, lidar_dot_size=10
-        )
-        ax_loc.set_title("Zoom Táctico Local (±2.7 m) — Evasión en Tiempo Real", fontweight="bold", fontsize=10.2, color="#ffd32a")
-        ax_loc.tick_params(colors="#8b949e", labelsize=7.5)
-        ax_loc.grid(True, linestyle=":", alpha=0.25, color="#6c757d")
-
-        # Fila inferior completa: Panel HUD de Telemetría
-        ax_tel = fig.add_subplot(gs[2, :])
-        ax_tel.set_facecolor("#161b22")
-        ax_tel.set_xlim(0, 1)
-        ax_tel.set_ylim(0, 1)
-        ax_tel.set_xticks([])
-        ax_tel.set_yticks([])
-        for sp in ax_tel.spines.values():
-            sp.set_edgecolor("#30363d")
-            sp.set_linewidth(1.5)
-
-        ax_tel.text(0.018, 0.72, f"Vel. Lineal v: {cur_v:.3f} m/s", color="#00e5ff", fontsize=10.2, fontweight="bold")
-        ax_tel.add_patch(patches.Rectangle((0.018, 0.28), 0.155, 0.24, facecolor="#21262d", edgecolor="#30363d"))
-        ax_tel.add_patch(patches.Rectangle((0.018, 0.28), 0.155 * max(0.0, min(1.0, cur_v / 0.31)), 0.24, facecolor="#00e5ff"))
-
-        ax_tel.text(0.198, 0.72, f"Vel. Angular ω: {cur_w:+.3f} rad/s", color="#ffb703", fontsize=10.2, fontweight="bold")
-        ax_tel.add_patch(patches.Rectangle((0.198, 0.28), 0.155, 0.24, facecolor="#21262d", edgecolor="#30363d"))
-        ax_tel.add_patch(patches.Rectangle((0.2755, 0.28), 0.0775 * max(-1.0, min(1.0, cur_w / 1.0)), 0.24, facecolor="#ffb703"))
-        ax_tel.axvline(0.2755, ymin=0.28, ymax=0.52, color="white", linewidth=1.2)
-
-        ax_tel.text(0.382, 0.72, f"Ruta: {d_trav:.1f} / {ex['path_len']:.1f} m", color="#e6edf3", fontsize=10.2, fontweight="bold")
-        ax_tel.text(0.382, 0.30, f"Dist. Meta: {d_goal:.2f} m", color="#2ecc71" if d_goal < 0.35 else "#90cdf4", fontsize=10.2, fontweight="bold")
-
-        clr_col = "#e63946" if min_clr < 0.45 else ("#ffb703" if min_clr < 0.90 else "#2ecc71")
-        ax_tel.text(0.585, 0.72, f"Clearance Mín: {min_clr:.2f} m", color=clr_col, fontsize=10.2, fontweight="bold")
-        ax_tel.text(0.585, 0.30, f"Tiempo: {s_idx*dt:.1f} / {ex['duration']:.1f} s", color="#8b949e", fontsize=10.0, fontweight="bold")
-
-        if f_i >= n_frames - 1:
-            m_txt, m_bg, m_fg = "META ALCANZADA ✓", "#1b4332", "#2ecc71"
-        elif min_clr < 0.48:
-            m_txt, m_bg, m_fg = "EVASIÓN CRÍTICA", "#5c1d24", "#ff4d6d"
-        else:
-            m_txt, m_bg, m_fg = "A* + DWA ACTIVO", "#1a365d", "#00e5ff"
-        ax_tel.add_patch(patches.FancyBboxPatch((0.835, 0.20), 0.145, 0.60, boxstyle="round,pad=0.015", facecolor=m_bg, edgecolor=m_fg, lw=1.6))
-        ax_tel.text(0.9075, 0.50, m_txt, ha="center", va="center", color=m_fg, fontweight="bold", fontsize=9.2)
-
-        fig.suptitle(
-            f"Simulación Híbrida Dual (Interfaz Táctica 2D + Gazebo Harmonic 3D): {ex['title']} [{f_i*100//max(1, n_frames-1)}%]",
-            fontsize=13.0, fontweight="bold", color="white", y=0.965
-        )
-
-        frame_path = temp_dir / f"frame_{f_i:04d}.png"
-        plt.savefig(frame_path, facecolor="#0d1117")
-        plt.close()
-        frame_files.append(frame_path)
-
-    compile_frames_to_media(
-        frame_files, temp_dir,
-        OUTPUT_DIR / "robot_extreme_gauntlet.gif",
-        OUTPUT_DIR / "robot_extreme_gauntlet.mp4",
-        fixed_size=(1600, 960),
-        fps=9,
+    fig = plt.figure(figsize=(19.2, 10.8), dpi=100, facecolor="#0d1117")
+    gs = fig.add_gridspec(
+        3, 2,
+        height_ratios=[1.15, 1.05, 0.42],
+        width_ratios=[1.25, 1.0],
+        left=0.04, right=0.975, top=0.90, bottom=0.045,
+        wspace=0.11, hspace=0.22
     )
-    shutil.rmtree(temp_dir, ignore_errors=True)
+
+    # Banner superior + barra de progreso global
+    fig.text(
+        0.04, 0.962,
+        f"TURTLEBOT 4 · NAVEGACIÓN AUTÓNOMA LiDAR 360° (A* + DWA) — {ex['title'].upper()} ({ex['num_obstacles']} OBSTÁCULOS)",
+        fontsize=14.5, fontweight="bold", color="white"
+    )
+    fig.text(
+        0.975, 0.962,
+        f"SIMULACIÓN DUAL 60 FPS  |  PROGRESO: {prog * 100:5.1f}%",
+        fontsize=11.5, fontweight="bold", color="#2ecc71" if finished else "#00e5ff", ha="right"
+    )
+    ax_pbar = fig.add_axes([0.04, 0.935, 0.935, 0.008])
+    ax_pbar.set_facecolor("#21262d")
+    ax_pbar.set_xlim(0, 1)
+    ax_pbar.set_ylim(0, 1)
+    ax_pbar.axis("off")
+    ax_pbar.add_patch(patches.Rectangle((0, 0), max(0.004, prog), 1, facecolor="#2ecc71" if finished else "#00e5ff"))
+
+    # Arriba izquierda: Interfaz Táctica 2D Global
+    ax_glob = fig.add_subplot(gs[0, 0])
+    draw_map_scene(
+        ax_glob, ex["map_arr"], ex["obs_rgb"], ex["extent"], EXTREME_XLIM, EXTREME_YLIM,
+        sig["tx"], sig["ty"], m_i, cx, cy, cth, cur_lid, sig["tx"][0], sig["ty"][0],
+        goal_x=ex["gx"], goal_y=ex["gy"], traj_color="#00e5ff", robot_radius=0.22,
+        lidar_dot_size=7, global_path=ex.get("global_path"), glow_trail=True, pulse_goal=pulse
+    )
+    ax_glob.add_patch(patches.Rectangle(
+        (cx - zoom_r, cy - zoom_r), 2 * zoom_r, 2 * zoom_r,
+        facecolor="none", edgecolor="#ffd32a", linewidth=1.4, linestyle=":", zorder=14
+    ))
+    ax_glob.set_title("Interfaz Táctica 2D — Costmap + Guía A* + LiDAR 360°", fontweight="bold", fontsize=11.2, color="#00e5ff")
+    ax_glob.tick_params(colors="#8b949e", labelsize=7.5)
+    ax_glob.grid(True, linestyle=":", alpha=0.25, color="#6c757d")
+
+    # Abajo izquierda: Simulador Real Gazebo Harmonic 3D (Vista Isométrica)
+    ax_iso = fig.add_subplot(gs[1, 0])
+    gz_f = min(st["n_gz"] - 1, int(round(prog * (st["n_gz"] - 1)))) if st["n_gz"] > 0 else 0
+    iso_img = _load_gz_frame(ex["gz_dir"], "iso", gz_f, ext=ex["gz_ext"], pad=ex["gz_pad"])
+    _draw_gazebo_viewport(ax_iso, iso_img, "#2ecc71", f"SIMULADOR GAZEBO HARMONIC 3D — Vista Isométrica ({ex['num_obstacles']} Obstáculos)")
+
+    # Arriba derecha: Simulador Real Gazebo Harmonic 3D (Chase-Cam 3ª Persona)
+    ax_chase = fig.add_subplot(gs[0, 1])
+    ch_img = _load_gz_frame(ex["gz_dir"], "chase", gz_f, ext=ex["gz_ext"], pad=ex["gz_pad"])
+    _draw_gazebo_viewport(ax_chase, ch_img, "#ffb703", f"GAZEBO 3D CHASE-CAM · OGRE2  |  v={cur_v:.2f} m/s")
+
+    # Abajo derecha: Zoom Táctico Local (+-2.7 m) con Anillos Seguridad + Arco DWA
+    ax_loc = fig.add_subplot(gs[1, 1])
+    draw_map_scene(
+        ax_loc, ex["map_arr"], ex["obs_rgb"], ex["extent"],
+        [cx - zoom_r, cx + zoom_r], [cy - zoom_r, cy + zoom_r],
+        sig["tx"], sig["ty"], m_i, cx, cy, cth, cur_lid, sig["tx"][0], sig["ty"][0],
+        goal_x=ex["gx"] if d_goal < 4.5 else None,
+        goal_y=ex["gy"] if d_goal < 4.5 else None,
+        traj_color="#ff4d6d", robot_radius=0.17, lidar_dot_size=11,
+        glow_trail=True, show_safety_rings=True,
+        motion_vw=(cur_v, cur_w) if not finished else None, pulse_goal=pulse,
+    )
+    ax_loc.set_title("Zoom Táctico Local (±2.7 m) · Anillos SafetyMonitor + Predicción DWA", fontweight="bold", fontsize=10.8, color="#ffd32a")
+    ax_loc.tick_params(colors="#8b949e", labelsize=7.5)
+    ax_loc.grid(True, linestyle=":", alpha=0.25, color="#6c757d")
+
+    # Fila inferior: HUD dividido limpiamente en Gráfica Osciloscopio en Vivo (izq) + Tarjeta Telemetría (der)
+    sub_gs = gs[2, :].subgridspec(1, 2, width_ratios=[0.42, 0.58], wspace=0.08)
+
+    ax_live = fig.add_subplot(sub_gs[0])
+    ax_live.set_facecolor("#161b22")
+    ax_live.axhspan(0.0, 0.40, color="#e63946", alpha=0.15)
+    ax_live.axhline(0.40, color="#e63946", linestyle="--", linewidth=0.9, alpha=0.7)
+    ax_live.plot(sig["t_sec"][:m_i + 1], sig["min_clr"][:m_i + 1], color="#ff7b54", linewidth=2.0, label="Clearance (m)")
+    ax_live.plot(sig["t_sec"][:m_i + 1], sig["v"][:m_i + 1] * 5.0, color="#00e5ff", linewidth=1.6, alpha=0.9, label="Vel. v×5")
+    ax_live.scatter([cur_t], [min_clr], color="#ff7b54", s=38, edgecolors="white", linewidths=1.0, zorder=8)
+    ax_live.axvline(cur_t, color="white", linewidth=1.0, linestyle=":", alpha=0.7)
+    ax_live.set_xlim(0.0, ex["duration"])
+    ax_live.set_ylim(0.0, 2.35)
+    ax_live.set_title("Osciloscopio en Vivo: Velocidad vs Clearance LiDAR", color="#e6edf3", fontsize=9.8, fontweight="bold", pad=5)
+    ax_live.legend(loc="upper right", fontsize=8.0, ncol=2, facecolor="#0d1117", edgecolor="#30363d", labelcolor="white")
+    ax_live.tick_params(colors="#8b949e", labelsize=7.5)
+    ax_live.grid(True, linestyle=":", alpha=0.22, color="#6c757d")
+
+    ax_tel = fig.add_subplot(sub_gs[1])
+    ax_tel.set_facecolor("#161b22")
+    ax_tel.set_xlim(0, 1)
+    ax_tel.set_ylim(0, 1)
+    ax_tel.set_xticks([])
+    ax_tel.set_yticks([])
+    for sp in ax_tel.spines.values():
+        sp.set_edgecolor("#2ecc71" if finished else "#30363d")
+        sp.set_linewidth(1.8 if finished else 1.4)
+
+    ax_tel.text(0.025, 0.74, f"Vel. Lineal: {cur_v:.3f} m/s", color="#00e5ff", fontsize=10.5, fontweight="bold")
+    ax_tel.add_patch(patches.Rectangle((0.025, 0.50), 0.25, 0.14, facecolor="#21262d", edgecolor="#30363d"))
+    ax_tel.add_patch(patches.Rectangle((0.025, 0.50), 0.25 * max(0.0, min(1.0, cur_v / 0.31)), 0.14, facecolor="#00e5ff"))
+
+    ax_tel.text(0.025, 0.32, f"Vel. Angular: {cur_w:+.3f} rad/s", color="#ffb703", fontsize=10.5, fontweight="bold")
+    ax_tel.add_patch(patches.Rectangle((0.025, 0.10), 0.25, 0.14, facecolor="#21262d", edgecolor="#30363d"))
+    ax_tel.add_patch(patches.Rectangle((0.15, 0.10), 0.125 * max(-1.0, min(1.0, cur_w / 1.0)), 0.14, facecolor="#ffb703"))
+    ax_tel.axvline(0.15, ymin=0.10, ymax=0.24, color="white", linewidth=1.2)
+
+    ax_tel.text(0.325, 0.74, f"Ruta: {d_trav:.2f} / {ex['path_len']:.2f} m", color="#e6edf3", fontsize=10.8, fontweight="bold")
+    ax_tel.text(0.325, 0.48, f"Dist. Meta: {d_goal:.2f} m", color="#2ecc71" if d_goal < 0.30 else "#90cdf4", fontsize=10.5, fontweight="bold")
+    clr_col = "#e63946" if min_clr < 0.45 else ("#ffb703" if min_clr < 0.90 else "#2ecc71")
+    ax_tel.text(0.325, 0.22, f"Clearance: {min_clr:.2f} m  |  t={cur_t:.1f}/{ex['duration']:.1f}s", color=clr_col, fontsize=10.2, fontweight="bold")
+
+    if finished:
+        m_txt, m_bg, m_fg = f"MISIÓN COMPLETADA ✓\n0 Colisiones · Giro {ex['turn_deg']:.0f}°", "#1b4332", "#2ecc71"
+    elif min_clr < 0.48:
+        m_txt, m_bg, m_fg = "EVASIÓN CRÍTICA\nSafetyMonitor Activo", "#5c1d24", "#ff4d6d"
+    else:
+        m_txt, m_bg, m_fg = "NAVEGACIÓN AUTÓNOMA\nA* + DWA En Línea", "#1a365d", "#00e5ff"
+    ax_tel.add_patch(patches.FancyBboxPatch((0.685, 0.14), 0.29, 0.72, boxstyle="round,pad=0.02", facecolor=m_bg, edgecolor=m_fg, lw=1.8))
+    ax_tel.text(0.83, 0.50, m_txt, ha="center", va="center", color=m_fg, fontweight="bold", fontsize=10.2)
+
+    if f_i < n_intro:
+        alpha_fade = 0.88 * ((1.0 - f_i / max(1, n_intro)) ** 1.4)
+        fig.patches.append(patches.Rectangle((0, 0), 1, 1, transform=fig.transFigure, facecolor="#0d1117", alpha=alpha_fade, zorder=100))
+
+    plt.savefig(out_path, facecolor="#0d1117", pil_kwargs={"compress_level": 1})
+    plt.close("all")
+
+
+def _slim_scenario_for_worker(sc: Dict) -> Dict:
+    """Extrae solo los metadatos y mapas visuales necesarios para workers sin arrays crudos redundantes."""
+    keys = (
+        "key", "title", "subtitle", "color", "num_obstacles",
+        "gx", "gy", "global_path", "path_len", "turn_deg", "duration", "min_lid",
+        "map_arr", "obs_rgb", "extent", "xlim", "ylim",
+        "gz_dir", "gz_ext", "gz_pad",
+    )
+    slim = {k: sc.get(k) for k in keys}
+    slim["n_gz"] = len(sc["gz_pose_indices"])
+    return slim
+
+
+def generate_extreme_gauntlet_video(ex: Dict):
+    """Genera vídeo Full HD 1920x1080 @ 60 FPS (25.5 s) híbrido 2D + Gazebo Harmonic 3D."""
+    print("--> Generando vídeo Full HD 60 FPS híbrido 2D + Gazebo 3D del Escenario Extremo...", flush=True)
+    n_gz = len(ex["gz_pose_indices"])
+    n_intro, n_motion, n_outro = 30, (n_gz if n_gz >= 600 else 1380), 120
+    sig = _resample_signals(ex["tx"], ex["ty"], ex["tth"], ex["acts"], ex["lidar_all"], n_motion)
+    ex_slim = _slim_scenario_for_worker(ex)
+    state = {"ex": ex_slim, "sig": sig, "n_intro": n_intro, "n_motion": n_motion, "n_gz": n_gz}
+
+    tmp_dir = WORKSPACE_DIR / "data" / ".tmp_mp4_extreme"
+    try:
+        frame_files = _render_frames_parallel(_render_hero_frame, _init_hero_worker, (state,), n_intro + n_motion + n_outro, tmp_dir)
+        compile_frames_to_media(
+            frame_files, tmp_dir,
+            OUTPUT_DIR / "robot_extreme_gauntlet.gif",
+            OUTPUT_DIR / "robot_extreme_gauntlet.mp4",
+            fixed_size=(1920, 1080),
+            fps=60,
+        )
+    finally:
+        shutil.rmtree(tmp_dir, ignore_errors=True)
+        gc.collect()
 
 
 def generate_multi_scenario_comparison_figure(scenarios: List[Dict]):
@@ -901,7 +1132,7 @@ def generate_multi_scenario_comparison_figure(scenarios: List[Dict]):
         # Fila 1: Simulador Real Gazebo Harmonic 3D (iso_cam en el instante crítico)
         ax_gz = fig.add_subplot(gs[1, col])
         gz_idx = _nearest_gz_frame_idx(sc["gz_pose_indices"], s_idx) if sc["gz_pose_indices"] else 0
-        iso_img = _load_gz_frame(sc["gz_dir"], "iso", gz_idx)
+        iso_img = _load_gz_frame(sc["gz_dir"], "iso", gz_idx, ext=sc["gz_ext"], pad=sc["gz_pad"])
         _draw_gazebo_viewport(ax_gz, iso_img, sc["color"], f"Gazebo 3D Arena — t={s_idx*dt:.1f}s")
         if col == 0:
             ax_gz.set_ylabel("Simulador Gazebo 3D", color="#ced4da", fontsize=10, fontweight="bold")
@@ -948,90 +1179,160 @@ def generate_multi_scenario_comparison_figure(scenarios: List[Dict]):
     print(f"    Guardado Multi-Escenario: {out_file} ({out_file.stat().st_size / 1024:.1f} KB)")
 
 
-def generate_multi_scenario_parallel_video(scenarios: List[Dict]):
-    """Genera vídeo MP4 y GIF en paralelo 2x4 (Arriba: 4 Mapas Tácticos 2D; Abajo: 4 Cámaras Gazebo 3D en vivo)."""
-    print("--> Generando animación paralela 2x4 (4 Mapas 2D + 4 Simuladores Gazebo 3D sincronizados)...")
-    dt = 0.1
-    n_frames = min(len(sc["gz_pose_indices"]) for sc in scenarios if sc["gz_pose_indices"]) if all(sc["gz_pose_indices"] for sc in scenarios) else 90
+_MULTI_STATE: Dict = {}
 
-    temp_dir = WORKSPACE_DIR / "data" / "temp_frames_multi"
-    shutil.rmtree(temp_dir, ignore_errors=True)
-    temp_dir.mkdir(parents=True, exist_ok=True)
 
-    frame_files = []
-    for f_i in range(n_frames):
-        prog = f_i / max(1, n_frames - 1)
-        fig = plt.figure(figsize=(20.0, 10.6), dpi=100, facecolor="#0d1117")
-        gs = fig.add_gridspec(
-            2, 4,
-            height_ratios=[1.12, 1.0],
-            left=0.04, right=0.98, top=0.90, bottom=0.04,
-            wspace=0.14, hspace=0.20
-        )
+def _init_multi_worker(state: Dict):
+    global _MULTI_STATE
+    _MULTI_STATE = state
 
-        for col, sc in enumerate(scenarios):
-            step_idx = sc["gz_pose_indices"][f_i] if sc["gz_pose_indices"] else min(int(round(prog * (len(sc["tx"]) - 1))), len(sc["tx"]) - 1)
-            act_idx = min(step_idx, len(sc["acts"]) - 1)
-            finished = (f_i == n_frames - 1)
 
-            cur_x, cur_y, cur_th = sc["tx"][step_idx], sc["ty"][step_idx], sc["tth"][step_idx]
-            cur_v = 0.0 if finished else float(sc["acts"][act_idx, 0])
-            cur_w = 0.0 if finished else float(sc["acts"][act_idx, 1])
-            cur_lidar = sc["lidar_all"][act_idx]
-            min_clear = float(np.min(cur_lidar))
+def _render_multi_frame(args: Tuple[int, str]):
+    f_i, out_path = args
+    st = _MULTI_STATE
+    scenarios = st["scenarios"]
+    sigs = st["sigs"]
+    n_intro, n_motion = st["n_intro"], st["n_motion"]
 
-            # Fila 0: Interfaz 2D Costmap + LiDAR
-            ax_2d = fig.add_subplot(gs[0, col])
-            draw_map_scene(
-                ax_2d, sc["map_arr"], sc["obs_rgb"], sc["extent"], sc["xlim"], sc["ylim"],
-                sc["tx"], sc["ty"], step_idx, cur_x, cur_y, cur_th, cur_lidar,
-                sc["tx"][0], sc["ty"][0],
-                goal_x=sc["gx"], goal_y=sc["gy"],
-                traj_color=sc["color"], robot_radius=0.24, lidar_dot_size=6
-            )
-            ax_2d.set_title(
-                f"{sc['title']} ({sc['path_len']:.1f}m | {sc['num_obstacles']} Obst.)\n"
-                f"$t={step_idx*dt:.1f}/{sc['duration']:.1f}$ s | $v={cur_v:.2f}$ m/s",
-                fontweight="bold", fontsize=9.8, color=sc["color"], pad=7
-            )
-            if finished:
-                st_txt, st_col = "META OK ✓", "#2ecc71"
-            elif min_clear < 0.45:
-                st_txt, st_col = "EVASIÓN CRÍTICA", "#ff4d6d"
-            else:
-                st_txt, st_col = "EN RUTA", sc["color"]
+    if f_i < n_intro:
+        m_i, finished, pulse = 0, False, 0.0
+    elif f_i < n_intro + n_motion:
+        m_i, finished, pulse = f_i - n_intro, False, 0.0
+    else:
+        m_i, finished = n_motion - 1, True
+        pulse = (f_i - (n_intro + n_motion)) / 40.0 + 0.01
 
-            ax_2d.text(
-                0.03, 0.035,
-                f"{st_txt} | Clr: {min_clear:.2f}m | $\\omega={cur_w:+.2f}$",
-                transform=ax_2d.transAxes, fontsize=7.6, fontweight="bold", color="white",
-                bbox=dict(boxstyle="round,pad=0.22", fc="#0d1117", ec=st_col, lw=1.3), zorder=15
-            )
-            ax_2d.tick_params(colors="#8b949e", labelsize=7.2)
-            ax_2d.grid(True, linestyle=":", alpha=0.26, color="#6c757d")
-
-            # Fila 1: Simulador Real Gazebo Harmonic 3D Chase-Cam en vivo
-            ax_3d = fig.add_subplot(gs[1, col])
-            ch_img = _load_gz_frame(sc["gz_dir"], "chase", f_i)
-            _draw_gazebo_viewport(ax_3d, ch_img, st_col, f"Gazebo 3D — {sc['subtitle']}")
-
-        fig.suptitle(
-            f"Comparativa Paralela Dual: Interfaz Táctica 2D + Simulador Gazebo Harmonic 3D en 4 Topologías Complejas [{prog*100:.0f}%]",
-            fontsize=13.5, fontweight="bold", color="white", y=0.96
-        )
-        frame_path = temp_dir / f"frame_{f_i:04d}.png"
-        plt.savefig(frame_path, facecolor="#0d1117")
-        plt.close()
-        frame_files.append(frame_path)
-
-    compile_frames_to_media(
-        frame_files, temp_dir,
-        OUTPUT_DIR / "robot_multi_scenarios_parallel.gif",
-        OUTPUT_DIR / "robot_multi_scenarios_parallel.mp4",
-        fixed_size=(2000, 1060),
-        fps=9,
+    prog = m_i / max(1, n_motion - 1)
+    fig = plt.figure(figsize=(19.2, 10.8), dpi=100, facecolor="#0d1117")
+    gs = fig.add_gridspec(
+        3, 4,
+        height_ratios=[1.12, 0.96, 0.25],
+        left=0.035, right=0.98, top=0.895, bottom=0.055,
+        wspace=0.11, hspace=0.18
     )
-    shutil.rmtree(temp_dir, ignore_errors=True)
+
+    fig.text(
+        0.035, 0.96,
+        "COMPARATIVA PARALELA DUAL: INTERFAZ 2D + SIMULADOR REAL GAZEBO HARMONIC 3D (4 TOPOLOGÍAS COMPLEJAS)",
+        fontsize=14.2, fontweight="bold", color="white"
+    )
+    fig.text(
+        0.98, 0.96,
+        f"FULL HD 60 FPS  |  {prog * 100:5.1f}%",
+        fontsize=11.5, fontweight="bold", color="#2ecc71" if finished else "#00e5ff", ha="right"
+    )
+    ax_pbar = fig.add_axes([0.035, 0.932, 0.945, 0.008])
+    ax_pbar.set_facecolor("#21262d")
+    ax_pbar.set_xlim(0, 1)
+    ax_pbar.set_ylim(0, 1)
+    ax_pbar.axis("off")
+    ax_pbar.add_patch(patches.Rectangle((0, 0), max(0.004, prog), 1, facecolor="#2ecc71" if finished else "#00e5ff"))
+
+    total_trav = 0.0
+    total_len = 0.0
+    total_turn = 0.0
+    for col, (sc, sig) in enumerate(zip(scenarios, sigs)):
+        cur_x, cur_y, cur_th = float(sig["tx"][m_i]), float(sig["ty"][m_i]), float(sig["tth"][m_i])
+        cur_v = 0.0 if finished else float(sig["v"][m_i])
+        cur_w = 0.0 if finished else float(sig["w"][m_i])
+        cur_lidar = sig["lidar"][m_i]
+        min_clear = float(sig["min_clr"][m_i])
+        d_trav = float(sig["cum_dist"][m_i])
+        cur_t = float(sig["t_sec"][m_i])
+        total_trav += d_trav
+        total_len += sc["path_len"]
+        total_turn += sc["turn_deg"]
+
+        ax_2d = fig.add_subplot(gs[0, col])
+        draw_map_scene(
+            ax_2d, sc["map_arr"], sc["obs_rgb"], sc["extent"], sc["xlim"], sc["ylim"],
+            sig["tx"], sig["ty"], m_i, cur_x, cur_y, cur_th, cur_lidar,
+            sig["tx"][0], sig["ty"][0],
+            goal_x=sc["gx"], goal_y=sc["gy"],
+            traj_color=sc["color"], robot_radius=0.24, lidar_dot_size=6,
+            global_path=sc.get("global_path"), glow_trail=True, pulse_goal=pulse
+        )
+        ax_2d.set_title(
+            f"{sc['title']} ({sc['num_obstacles']} Obst.)\n"
+            f"$t={cur_t:.1f}/{sc['duration']:.1f}$ s | $v={cur_v:.2f}$ m/s",
+            fontweight="bold", fontsize=10.2, color=sc["color"], pad=7
+        )
+        if finished:
+            st_txt, st_col = "META OK ✓", "#2ecc71"
+        elif min_clear < 0.45:
+            st_txt, st_col = "EVASIÓN CRÍTICA", "#ff4d6d"
+        else:
+            st_txt, st_col = "EN RUTA", sc["color"]
+
+        ax_2d.text(
+            0.03, 0.035,
+            f"{st_txt} | Clr: {min_clear:.2f}m | $\\omega={cur_w:+.2f}$",
+            transform=ax_2d.transAxes, fontsize=7.8, fontweight="bold", color="white",
+            bbox=dict(boxstyle="round,pad=0.22", fc="#0d1117", ec=st_col, lw=1.3), zorder=15
+        )
+        ax_2d.tick_params(colors="#8b949e", labelsize=7.2)
+        ax_2d.grid(True, linestyle=":", alpha=0.26, color="#6c757d")
+
+        ax_3d = fig.add_subplot(gs[1, col])
+        n_gz = sc["n_gz"]
+        gz_f = min(n_gz - 1, int(round(prog * (n_gz - 1)))) if n_gz > 0 else 0
+        ch_img = _load_gz_frame(sc["gz_dir"], "chase", gz_f, ext=sc["gz_ext"], pad=sc["gz_pad"])
+        _draw_gazebo_viewport(ax_3d, ch_img, "#2ecc71" if finished else sc["color"], f"Gazebo 3D — {sc['subtitle']}")
+
+        ax_bar = fig.add_subplot(gs[2, col])
+        ax_bar.set_facecolor("#161b22")
+        ax_bar.set_xlim(0, 1)
+        ax_bar.set_ylim(0, 1)
+        ax_bar.set_xticks([])
+        ax_bar.set_yticks([])
+        for sp in ax_bar.spines.values():
+            sp.set_edgecolor("#2ecc71" if finished else "#30363d")
+            sp.set_linewidth(1.6 if finished else 1.2)
+
+        ax_bar.text(0.04, 0.74, f"Ruta: {d_trav:.1f} / {sc['path_len']:.1f} m", color="#e6edf3", fontsize=9.2, fontweight="bold")
+        ax_bar.text(0.96, 0.74, f"{prog*100:.0f}%", color=st_col, fontsize=9.5, fontweight="bold", ha="right")
+        ax_bar.add_patch(patches.Rectangle((0.04, 0.42), 0.92, 0.18, facecolor="#21262d", edgecolor="#30363d"))
+        ax_bar.add_patch(patches.Rectangle((0.04, 0.42), 0.92 * min(1.0, d_trav / max(1e-6, sc["path_len"])), 0.18, facecolor="#2ecc71" if finished else sc["color"]))
+        ax_bar.text(0.04, 0.14, f"Giro: {sc['turn_deg']:.0f}° | Clr mín: {sc['min_lid']:.2f} m", color="#8b949e", fontsize=8.4, fontweight="bold")
+        ax_bar.text(0.96, 0.14, "0 COLISIONES", color="#2ecc71" if finished else "#8b949e", fontsize=8.2, fontweight="bold", ha="right")
+
+    fig.text(
+        0.5, 0.018,
+        f"Resumen Global en Paralelo:  Distancia Acumulada {total_trav:.1f} / {total_len:.1f} m   |   Giro Total Acumulado {total_turn:.0f}°   |   4/4 Topologías Completadas (0 Colisiones)",
+        ha="center", va="center", fontsize=10.8, fontweight="bold",
+        color="#2ecc71" if finished else "#ced4da"
+    )
+
+    if f_i < n_intro:
+        alpha_fade = 0.88 * ((1.0 - f_i / max(1, n_intro)) ** 1.4)
+        fig.patches.append(patches.Rectangle((0, 0), 1, 1, transform=fig.transFigure, facecolor="#0d1117", alpha=alpha_fade, zorder=100))
+
+    plt.savefig(out_path, facecolor="#0d1117", pil_kwargs={"compress_level": 1})
+    plt.close("all")
+
+
+def generate_multi_scenario_parallel_video(scenarios: List[Dict]):
+    """Genera vídeo Full HD 1920x1080 @ 60 FPS en paralelo 3x4 (2D + Gazebo 3D + Progreso)."""
+    print("--> Generando animación paralela Full HD 60 FPS (4 Mapas 2D + 4 Simuladores Gazebo 3D)...", flush=True)
+    n_gz_min = min(len(sc["gz_pose_indices"]) for sc in scenarios if sc["gz_pose_indices"]) if all(sc["gz_pose_indices"] for sc in scenarios) else 0
+    n_intro, n_motion, n_outro = 30, (n_gz_min if n_gz_min >= 600 else 1380), 120
+    sigs = [_resample_signals(sc["tx"], sc["ty"], sc["tth"], sc["acts"], sc["lidar_all"], n_motion) for sc in scenarios]
+    slims = [_slim_scenario_for_worker(sc) for sc in scenarios]
+    state = {"scenarios": slims, "sigs": sigs, "n_intro": n_intro, "n_motion": n_motion}
+
+    tmp_dir = WORKSPACE_DIR / "data" / ".tmp_mp4_multi"
+    try:
+        frame_files = _render_frames_parallel(_render_multi_frame, _init_multi_worker, (state,), n_intro + n_motion + n_outro, tmp_dir)
+        compile_frames_to_media(
+            frame_files, tmp_dir,
+            OUTPUT_DIR / "robot_multi_scenarios_parallel.gif",
+            OUTPUT_DIR / "robot_multi_scenarios_parallel.mp4",
+            fixed_size=(1920, 1080),
+            fps=60,
+        )
+    finally:
+        shutil.rmtree(tmp_dir, ignore_errors=True)
+        gc.collect()
 
 
 def main():
@@ -1039,20 +1340,31 @@ def main():
     print(" GENERADOR DE EVIDENCIAS EMPÍRICAS VISUALES DUALES (2D + GAZEBO 3D)")
     print("======================================================================\n")
 
-    if "--skip-baseline" not in sys.argv:
+    only_videos = "--only-videos" in sys.argv
+    which = None
+    for a in sys.argv:
+        if a.startswith("--which="):
+            which = a.split("=", 1)[1]
+
+    if ("--skip-baseline" not in sys.argv) and (which in (None, "w11")):
         generate_animated_mission_gif(target_ep=11)
-        generate_execution_timelapse_figure(target_ep=11)
+        if not only_videos:
+            generate_execution_timelapse_figure(target_ep=11)
 
-    scenarios = load_all_parallel_scenarios()
-    hero_sc = scenarios[0]  # 1. Chicane Logística (52.75 m, 40 obstáculos)
-    generate_extreme_gauntlet_timelapse(hero_sc)
-    generate_extreme_gauntlet_video(hero_sc)
+    if which in (None, "hero", "multi"):
+        scenarios = load_all_parallel_scenarios()
+        hero_sc = scenarios[0]  # 1. Chicane Logística (52.75 m, 40 obstáculos)
+        if not only_videos and which is None:
+            generate_extreme_gauntlet_timelapse(hero_sc)
+            generate_multi_scenario_comparison_figure(scenarios)
 
-    generate_multi_scenario_comparison_figure(scenarios)
-    generate_multi_scenario_parallel_video(scenarios)
+        if which in (None, "hero"):
+            generate_extreme_gauntlet_video(hero_sc)
+        if which in (None, "multi"):
+            generate_multi_scenario_parallel_video(scenarios)
 
     print("\n======================================================================")
-    print(" ¡Completado con éxito! Visualizaciones 2D + Gazebo 3D listas.")
+    print(" ¡Completado con éxito! Visualizaciones 2D + Gazebo 3D 60 FPS listas.")
     print("======================================================================\n")
 
 
