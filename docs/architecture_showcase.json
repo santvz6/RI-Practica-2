@@ -1,0 +1,249 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Arquitectura TurtleBot 4: Percepción LiDAR 360°, Control A*/DWA + Imitación PyTorch",
+    "output": "architecture_showcase.html",
+    "quality_profile": "showcase",
+    "animation": "trace",
+    "viewBox": [1280, 620],
+    "views": [
+      {
+        "id": "perception-pipeline",
+        "label": "Ingesta Sensorial LiDAR y Odometría",
+        "focus": ["gazebo", "lidar_proc", "odom_rel", "state_vec"],
+        "note": "Transforma 360+ haces RPLiDAR, pose odométrica y meta en un vector de estado de 40 dimensiones a 10-15 Hz."
+      },
+      {
+        "id": "neural-inference",
+        "label": "Inferencia Neuronal PyTorch + XAI",
+        "focus": ["state_vec", "policy_cnn", "policy_mlp", "xai_audit"],
+        "note": "Compara Policy1DCNN (0.20 ms) y PolicyMLP (0.09 ms) y diagnostica Causal Confusion (88.7% peso en prev_v/w)."
+      },
+      {
+        "id": "safe-actuation",
+        "label": "Guardrail SafetyMonitor y Actuación",
+        "focus": ["policy_cnn", "safety", "cmd_mux", "gazebo"],
+        "note": "Aplica frenado de emergencia (<0.22 m) y reducción preventiva (<0.40 m) antes de cerrar el lazo en Gazebo."
+      }
+    ]
+  },
+  "components": [
+    {
+      "id": "gazebo",
+      "type": "external",
+      "label": "Gazebo Harmonic + TB4",
+      "sublabel": "4 Mundos Complejos 18x14 m",
+      "tag": "Ogre2 3D · ODE",
+      "pos": [30, 222],
+      "size": [175, 70]
+    },
+    {
+      "id": "lidar_proc",
+      "type": "backend",
+      "label": "LidarProcessor",
+      "sublabel": "36 Sectores Angulares (3.5 m)",
+      "pos": [290, 96],
+      "size": [175, 62]
+    },
+    {
+      "id": "odom_rel",
+      "type": "backend",
+      "label": "Transforms & Meta",
+      "sublabel": "Distancia + Rumbo Relativo",
+      "pos": [290, 344],
+      "size": [175, 62]
+    },
+    {
+      "id": "planner_dwa",
+      "type": "cloud",
+      "label": "Oráculo A* + DWA",
+      "sublabel": "Referencia Global + Local",
+      "tag": "35.90 ms · 0 Colisiones",
+      "pos": [290, 464],
+      "size": [175, 64]
+    },
+    {
+      "id": "state_vec",
+      "type": "messagebus",
+      "label": "Vector Estado s_t",
+      "sublabel": "obs[0:40] Normalizado",
+      "pos": [550, 222],
+      "size": [165, 66]
+    },
+    {
+      "id": "dataset",
+      "type": "database",
+      "label": "Datasets .npz + Mapas",
+      "sublabel": "8,258 ID + 4 Mundos OOD",
+      "pos": [550, 464],
+      "size": [165, 64]
+    },
+    {
+      "id": "policy_cnn",
+      "type": "backend",
+      "label": "Policy1DCNN",
+      "sublabel": "Conv1D(16,32) + FusionNet",
+      "tag": "0.20 ms · 5099 Hz",
+      "pos": [800, 96],
+      "size": [175, 66]
+    },
+    {
+      "id": "policy_mlp",
+      "type": "backend",
+      "label": "PolicyMLP",
+      "sublabel": "128-128-64 + LayerNorm",
+      "tag": "0.09 ms · 11001 Hz",
+      "pos": [800, 344],
+      "size": [175, 66]
+    },
+    {
+      "id": "xai_audit",
+      "type": "backend",
+      "label": "Auditoría XAI Forense",
+      "sublabel": "Gradiente + Contrafactual",
+      "tag": "Ratio 172.3x prev_w",
+      "pos": [800, 464],
+      "size": [175, 64]
+    },
+    {
+      "id": "safety",
+      "type": "security",
+      "label": "SafetyMonitor",
+      "sublabel": "Stop <0.22 m · Slow <0.40 m",
+      "tag": "Guardrail Activo",
+      "pos": [1065, 96],
+      "size": [175, 66]
+    },
+    {
+      "id": "cmd_mux",
+      "type": "frontend",
+      "label": "Actuador /cmd_vel",
+      "sublabel": "Twist Acotado (v, w)",
+      "pos": [1065, 240],
+      "size": [175, 66]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Pipeline Percepción ROS 2 Jazzy",
+      "wraps": ["lidar_proc", "odom_rel", "state_vec"]
+    },
+    {
+      "kind": "security-group",
+      "label": "Núcleo Decisión, XAI y Seguridad",
+      "wraps": ["policy_cnn", "policy_mlp", "xai_audit", "safety"]
+    }
+  ],
+  "connections": [
+    {
+      "id": "scan-to-lidar",
+      "from": "gazebo",
+      "to": "lidar_proc",
+      "label": "/scan",
+      "variant": "emphasis"
+    },
+    {
+      "id": "odom-to-rel",
+      "from": "gazebo",
+      "to": "odom_rel",
+      "label": "/odom"
+    },
+    {
+      "id": "lidar-to-state",
+      "from": "lidar_proc",
+      "to": "state_vec",
+      "label": "obs[0:36]"
+    },
+    {
+      "id": "rel-to-state",
+      "from": "odom_rel",
+      "to": "state_vec",
+      "label": "obs[36:40]"
+    },
+    {
+      "id": "state-to-cnn",
+      "from": "state_vec",
+      "to": "policy_cnn",
+      "label": "40D",
+      "variant": "emphasis"
+    },
+    {
+      "id": "state-to-mlp",
+      "from": "state_vec",
+      "to": "policy_mlp",
+      "label": "40D"
+    },
+    {
+      "id": "planner-to-dataset",
+      "from": "planner_dwa",
+      "to": "dataset",
+      "label": ".npz",
+      "variant": "dashed"
+    },
+    {
+      "id": "cnn-to-safety",
+      "from": "policy_cnn",
+      "to": "safety",
+      "label": "(v, w)",
+      "variant": "emphasis"
+    },
+    {
+      "id": "mlp-to-xai",
+      "from": "policy_mlp",
+      "to": "xai_audit",
+      "label": "Grad",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelAt": [922, 437]
+    },
+    {
+      "id": "safety-to-cmd",
+      "from": "safety",
+      "to": "cmd_mux",
+      "label": "Twist",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelAt": [1188, 201],
+      "variant": "security"
+    },
+    {
+      "id": "cmd-to-gazebo",
+      "from": "cmd_mux",
+      "to": "gazebo",
+      "label": "Lazo Cerrado 15 Hz",
+      "fromSide": "bottom",
+      "toSide": "bottom",
+      "via": [[1152.5, 578], [117.5, 578]],
+      "labelAt": [635, 565],
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Aceleración Real PyTorch",
+      "items": [
+        "Policy1DCNN: 0.20 ms p50 (5,099 Hz, 180x vs Nav2)",
+        "PolicyMLP: 0.09 ms p50 (11,001 Hz)"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Auditoría XAI & Causal Confusion",
+      "items": [
+        "CNN atiende 88.7% a prev_v/w vs 10.2% LiDAR",
+        "Ratio contrafactual prev_w / Obstáculo: 172.3x"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Navegación Verificada 4 Mundos",
+      "items": [
+        "32.7 m - 85.0 m por mapa (39-48 obstáculos)",
+        "0 colisiones en 205.9 m acumulados"
+      ]
+    }
+  ]
+}

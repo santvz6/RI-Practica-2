@@ -601,11 +601,25 @@ for media_name in [
     "robot_extreme_gauntlet.mp4",
     "robot_multi_scenarios_parallel.gif",
     "robot_multi_scenarios_parallel.mp4",
+    "robot_xai_neural_brain.gif",
+    "robot_xai_neural_brain.mp4",
 ]:
     mp = FIGURES_DIR / media_name
     if mp.exists():
         print(f" ✓ {mp.name:<38} ({mp.stat().st_size / (1024*1024):.2f} MB)")
 print("="*75)
+
+# Mostrar Figura 6: Auditoría Empírica XAI y Causal Confusion
+fig6_path = FIGURES_DIR / "fig6_xai_causal_confusion.png"
+if fig6_path.exists():
+    from PIL import Image
+    im_fig6 = Image.open(fig6_path)
+    plt.figure(figsize=(16, 9), dpi=140)
+    plt.imshow(im_fig6)
+    plt.axis("off")
+    plt.title("Figura 6 · Radiografía XAI Autograd y Diagnóstico Causal Confusion (172.3×)",
+              fontweight="bold", fontsize=12, pad=10)
+    plt.show()
 """
     nb.cells.append(new_code_cell(c15))
 
@@ -630,6 +644,7 @@ artifacts_to_hash = [
     WORKSPACE_ROOT / "data" / "demonstrations" / "spiral_labyrinth_nav2.npz",
     WORKSPACE_ROOT / "data" / "demonstrations" / "warehouse_u_traps_nav2.npz",
     WORKSPACE_ROOT / "data" / "demonstrations" / "asteroid_slalom_nav2.npz",
+    WORKSPACE_ROOT / "data" / "analysis" / "xai_telemetry_summary.json",
     WORKSPACE_ROOT / "checkpoints" / "best_policy_cnn.pth",
     WORKSPACE_ROOT / "checkpoints" / "best_policy_mlp.pth",
     FIGURES_DIR / "fig1_dataset_analysis.png",
@@ -637,6 +652,7 @@ artifacts_to_hash = [
     FIGURES_DIR / "fig3_benchmark_comparison.png",
     FIGURES_DIR / "fig4_trajectories_reconstruction.png",
     FIGURES_DIR / "fig5_system_architecture.png",
+    FIGURES_DIR / "fig6_xai_causal_confusion.png",
     FIGURES_DIR / "robot_execution_timelapse.png",
     FIGURES_DIR / "robot_navigation_warehouse.gif",
     FIGURES_DIR / "robot_navigation_warehouse.mp4",
@@ -646,6 +662,10 @@ artifacts_to_hash = [
     FIGURES_DIR / "robot_multi_scenarios_parallel.png",
     FIGURES_DIR / "robot_multi_scenarios_parallel.gif",
     FIGURES_DIR / "robot_multi_scenarios_parallel.mp4",
+    FIGURES_DIR / "robot_xai_neural_brain.gif",
+    FIGURES_DIR / "robot_xai_neural_brain.mp4",
+    WORKSPACE_ROOT / "docs" / "architecture_showcase.html",
+    WORKSPACE_ROOT / "docs" / "presentation_studio.html",
 ]
 
 print("="*105)

@@ -60,6 +60,24 @@ Conjunto de figuras de alta resolución (300 DPI) generadas para la memoria téc
 
 ---
 
+## 🧠 Recursos SOTA de Explicabilidad (XAI), Estudio Interactivo & Defensa Oral
+
+### 10. [Estudio Interactivo de Presentación (Cinema 60 FPS + XAI 4-Mundos + Forensics)](presentation_studio.html)
+- Aplicación web local autocontenida (**zero CORS**, apertura directa offline con doble clic o navegador en `docs/presentation_studio.html`) con navegación por teclado (`1–4`, `←/→`, `Espacio`, `Esc`) y 4 modos en tiempo real:
+  1. **Cinema 60 FPS:** Teatro multimedia con los 4 vídeos MP4 H.264 (`0.5×–2.0×`, pantalla completa) y guion oral sincronizado.
+  2. **Live 4-World XAI Inspector:** Reproductor interactivo de los **4 escenarios complejos** (`90` keyframes Gazebo Harmonic sincronizados en `Chase Cam` / `Isométrica 3D`, rayos LiDAR 360° coloreados en tiempo real por saliencia PyTorch $|\partial \omega / \partial \text{LiDAR}|$, radar polar de atención y comparador instantáneo Nav2 vs Policy1DCNN).
+  3. **Forensics & Figures Lab:** Selector interactivo de sondas XAI (`CNN 1D ID`, `MLP 3-Layer`, `CNN 1D OOD`) y galería con zoom Lightbox para todas las figuras a 300 DPI.
+  4. **Interactive Architecture Showcase:** Diagrama interactivo embebido ([`architecture_showcase.html`](architecture_showcase.html)) generado y validado con **Archify (`9/9` checks)** con modo claro/oscuro, pan/zoom y vistas guiadas.
+
+### 11. [Radiografía XAI & Diagnóstico Causal Confusion](figures/fig6_xai_causal_confusion.png) + [Vídeo Neuronal 60 FPS](figures/robot_xai_neural_brain.mp4)
+- **Auditoría empírica PyTorch Autograd Exacta** (`scripts/evaluate_xai_causality.py`, `8,258` muestras ID + `1,880` OOD):
+  - **Aceleración Real CPU:** `Policy1DCNN` en **`0.196 ms`** (`5,099 Hz`, **`183×`** frente a `35.90 ms` de Nav2) y `PolicyMLP` en **`0.091 ms`** (`11,001 Hz`).
+  - **Atribución Exacta sobre $\omega$:** La red `1D-CNN` concentra el **`88.7%`** de su gradiente en la inercia previa (`prev_v`: `3.3%`, **`prev_w`: `85.4%`**) frente a solo **`10.2%`** en los 36 rayos LiDAR y **`1.0%`** en meta (vs `46.1%` LiDAR / `51.9%` inercia en `PolicyMLP`).
+  - **Prueba Contrafactual Directa (`172.3×` Causal Dominance Ratio):** Invertir `prev_w → -prev_w` altera el giro en $|\Delta\omega| = 0.814$ rad/s (**`100.0%`** inversión de signo), mientras bloquear el frente con un obstáculo a `0.28 m` produce solo $|\Delta\omega| = 0.005$ rad/s, demostrando científicamente por qué la supervisión de `SafetyMonitor` + respaldo híbrido A\*/DWA es obligatoria en bucle cerrado.
+- **Vídeo XAI `1920×1080 @ 60 FPS` (`17.5 s`, `1,050` frames):** [`robot_xai_neural_brain.mp4`](figures/robot_xai_neural_brain.mp4) | preview [`robot_xai_neural_brain.gif`](figures/robot_xai_neural_brain.gif) combinando Gazebo 3D Chase-Cam, zoom local LiDAR, radar polar de saliencia comparativo CNN vs MLP y barras causales en tiempo real.
+
+---
+
 ## 🛠️ Reproducibilidad
 
 Para regenerar los 4 mundos complejos (`SDF`, `PGM/YAML` y trayectorias `.npz`):
@@ -81,6 +99,13 @@ python3 scripts/generate_empirical_visualizations.py
 Para regenerar las figuras estadísticas:
 ```bash
 python3 scripts/generate_visual_assets.py
+```
+
+Para regenerar auditoría XAI (`fig6`), telemetría JSON, vídeo `robot_xai_neural_brain.mp4` y `docs/presentation_studio.html`:
+```bash
+python3 scripts/evaluate_xai_causality.py
+python3 scripts/generate_xai_brain_video.py
+python3 scripts/build_presentation_studio.py
 ```
 
 Para ejecutar el cuaderno interactivo de validación:
