@@ -28,12 +28,12 @@ import numpy as np
 from PIL import Image
 import torch
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
+PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from scripts.evaluate_xai_causality import compute_exact_saliency, load_policy, LIDAR_ANGLES
-from scripts.generate_empirical_visualizations import (
+from scripts.reporting.evaluate_xai_causality import compute_exact_saliency, load_policy, LIDAR_ANGLES
+from scripts.rendering.generate_empirical_visualizations import (
     EXTREME_XLIM,
     EXTREME_YLIM,
     build_obstacle_rgba,

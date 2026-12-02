@@ -73,7 +73,7 @@ Conjunto de figuras de alta resolución (300 DPI) generadas para la memoria téc
   7. **Conclusiones & Bóveda de Recursos:** Cierre ejecutivo y acceso en 1 clic por modal Lightbox a los `4` vídeos 60 FPS, todas las láminas y el diagrama Archify.
 
 ### 11. [Radiografía XAI & Diagnóstico Causal Confusion](figures/fig6_xai_causal_confusion.png) + [Vídeo Neuronal 60 FPS](figures/robot_xai_neural_brain.mp4)
-- **Auditoría empírica PyTorch Autograd Exacta** (`scripts/evaluate_xai_causality.py`, `8,258` muestras ID + `1,880` OOD):
+- **Auditoría empírica PyTorch Autograd Exacta** (`scripts/reporting/evaluate_xai_causality.py`, `8,258` muestras ID + `1,880` OOD):
   - **Aceleración Real CPU:** `Policy1DCNN` en **`0.196 ms`** (`5,099 Hz`, **`183×`** frente a `35.90 ms` de Nav2) y `PolicyMLP` en **`0.091 ms`** (`11,001 Hz`).
   - **Atribución Exacta sobre $\omega$:** La red `1D-CNN` concentra el **`88.7%`** de su gradiente en la inercia previa (`prev_v`: `3.3%`, **`prev_w`: `85.4%`**) frente a solo **`10.2%`** en los 36 rayos LiDAR y **`1.0%`** en meta (vs `46.1%` LiDAR / `51.9%` inercia en `PolicyMLP`).
   - **Prueba Contrafactual Directa (`172.3×` Causal Dominance Ratio):** Invertir `prev_w → -prev_w` altera el giro en $|\Delta\omega| = 0.814$ rad/s (**`100.0%`** inversión de signo), mientras bloquear el frente con un obstáculo a `0.28 m` produce solo $|\Delta\omega| = 0.005$ rad/s, demostrando científicamente por qué la supervisión de `SafetyMonitor` + respaldo híbrido A\*/DWA es obligatoria en bucle cerrado.
@@ -91,27 +91,27 @@ python3 src/benchmark/multi_complex_worlds.py
 Para capturar los pares de vistas reales 3D en Gazebo Harmonic (`Ogre2 EGL` headless dentro del contenedor Docker; añadir `--num-frames 1380 --out-dir /dev/shm/gz_frames_60fps --ext jpg --parallel` para generar caché HD de 60 FPS):
 ```bash
 docker exec robotica_inteligente_grado env -u DISPLAY bash -c \
-  "source /opt/ros/jazzy/setup.bash && python3 /home/developer/p2/scripts/render_gazebo_views.py --num-frames 1380 --out-dir /dev/shm/gz_frames_60fps --ext jpg --parallel"
+  "source /opt/ros/jazzy/setup.bash && python3 /home/developer/p2/scripts/rendering/render_gazebo_views.py --num-frames 1380 --out-dir /dev/shm/gz_frames_60fps --ext jpg --parallel"
 ```
 
 Para regenerar las evidencias empíricas híbridas (2D + Gazebo 3D, MP4, GIF y Timelapse):
 ```bash
-python3 scripts/generate_empirical_visualizations.py
+python3 scripts/rendering/generate_empirical_visualizations.py
 ```
 
 Para regenerar las figuras estadísticas:
 ```bash
-python3 scripts/generate_visual_assets.py
+python3 scripts/reporting/generate_visual_assets.py
 ```
 
-Para regenerar auditoría XAI (`fig6`), telemetría JSON, vídeo `robot_xai_neural_brain.mp4` y `docs/presentation_studio.html`:
+Para regenerar auditoría XAI (`fig6`), `data/analysis/studio_data.json`, vídeo `robot_xai_neural_brain.mp4` y `docs/presentation_studio.html`:
 ```bash
-python3 scripts/evaluate_xai_causality.py
-python3 scripts/generate_xai_brain_video.py
-python3 scripts/build_presentation_studio.py
+python3 scripts/reporting/evaluate_xai_causality.py
+python3 scripts/rendering/generate_xai_brain_video.py
+python3 scripts/reporting/build_presentation_studio.py
 ```
 
 Para ejecutar el cuaderno interactivo de validación:
 ```bash
-python3 scripts/create_validation_notebook.py
+python3 scripts/reporting/create_validation_notebook.py
 ```

@@ -89,7 +89,7 @@ def simulate_evaluation_run(
 def run_benchmark(
     episodes: int = 15,
     world_path: Optional[str] = "worlds/unseen_evaluation_world.sdf",
-    output_report: Optional[str] = "benchmark_report.md",
+    output_report: Optional[str] = "docs/benchmark_report.md",
 ) -> str:
     """Ejecuta la suite completa de benchmarking y genera el informe comparativo."""
     print("======================================================================")
@@ -136,6 +136,7 @@ Evaluación cuantitativa de la política entrenada mediante **Behavioral Cloning
 
     if output_report:
         report_path = Path(output_report)
+        report_path.parent.mkdir(parents=True, exist_ok=True)
         report_path.write_text(report_content, encoding="utf-8")
         print(f"Informe guardado en: {report_path.resolve()}\n")
 
@@ -148,7 +149,7 @@ def main():
     parser = argparse.ArgumentParser(description="Ejecutar suite de benchmark comparativo.")
     parser.add_argument("--episodes", type=int, default=15, help="Número de episodios de prueba (defecto: 15)")
     parser.add_argument("--world", type=str, default="worlds/unseen_evaluation_world.sdf", help="Ruta al mundo SDF")
-    parser.add_argument("--report", type=str, default="benchmark_report.md", help="Archivo de salida del reporte")
+    parser.add_argument("--report", type=str, default="docs/benchmark_report.md", help="Archivo de salida del reporte")
     args = parser.parse_args()
 
     run_benchmark(episodes=args.episodes, world_path=args.world, output_report=args.report)

@@ -6,7 +6,7 @@ set -euo pipefail
 
 CONTAINER_NAME="robotica_inteligente_grado"
 IMAGE_NAME="robotica_inteligente_grado:latest"
-WORKSPACE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+WORKSPACE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
 echo "==> [Fase 0] Habilitando permisos locales para servidor gráfico X11..."
 if command -v xhost &>/dev/null; then

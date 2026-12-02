@@ -3,7 +3,7 @@
 
 Ejecutar DENTRO del contenedor Docker (con ROS 2 Jazzy + gz-sim8 + gz.transport13):
   docker exec robotica_inteligente_grado env -u DISPLAY bash -c \
-    "source /opt/ros/jazzy/setup.bash && python3 /home/developer/p2/scripts/render_gazebo_views.py"
+    "source /opt/ros/jazzy/setup.bash && python3 /home/developer/p2/scripts/rendering/render_gazebo_views.py"
 
 Produce pares sincronizados de frames reales del simulador para cada escenario:
   data/gazebo_frames/{key}/iso_{i:03d}.png   (800x520 Vista Isométrica 3D del mapa completo)
@@ -35,7 +35,7 @@ import gz.msgs10.world_control_pb2 as world_control_pb2
 import gz.transport13 as gz_transport
 
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
+PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 WORLDS_DIR = PROJECT_ROOT / "worlds"
 DEMO_DIR = PROJECT_ROOT / "data" / "demonstrations"
 OUT_DIR = PROJECT_ROOT / "data" / "gazebo_frames"

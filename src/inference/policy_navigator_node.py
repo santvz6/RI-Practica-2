@@ -74,7 +74,7 @@ class PolicyNavigatorNode(Node):
 
     def __init__(
         self,
-        model_path: str = "checkpoints/best_policy.pth",
+        model_path: str = "checkpoints/best_policy_cnn.pth",
         rate_hz: float = 15.0,
         goal_tolerance: float = 0.25,
         enable_safety: bool = True,
@@ -292,7 +292,7 @@ class PolicyNavigatorNode(Node):
 
 def main():
     parser = argparse.ArgumentParser(description="Nodo de navegación por imitación en tiempo real.")
-    parser.add_argument("--model", type=str, default="checkpoints/best_policy.pth", help="Ruta al modelo .pth")
+    parser.add_argument("--model", type=str, default="checkpoints/best_policy_cnn.pth", help="Ruta al modelo .pth")
     parser.add_argument("--rate", type=float, default=15.0, help="Frecuencia de control en Hz (defecto: 15)")
     parser.add_argument("--tolerance", type=float, default=0.25, help="Tolerancia de llegada a meta (m)")
     parser.add_argument("--no-safety", action="store_true", help="Desactivar filtro de seguridad reflexivo")

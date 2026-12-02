@@ -123,7 +123,7 @@ def evaluate_checkpoint(
 
 def main():
     parser = argparse.ArgumentParser(description="Evaluar modelo entrenado.")
-    parser.add_argument("--model", type=str, default="checkpoints/best_policy.pth", help="Ruta al checkpoint")
+    parser.add_argument("--model", type=str, default="checkpoints/best_policy_cnn.pth", help="Ruta al checkpoint")
     parser.add_argument("--data", nargs="+", help="Datasets para test")
     args = parser.parse_args()
 

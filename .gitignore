@@ -38,3 +38,6 @@ Thumbs.db
 .vscode/
 *.swp
 *~
+.pytest_cache/
+.ipynb_checkpoints/
+data/.tmp_*/

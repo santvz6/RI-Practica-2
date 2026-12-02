@@ -10,7 +10,7 @@ import nbformat
 from nbformat.v4 import new_notebook, new_markdown_cell, new_code_cell
 from nbconvert.preprocessors import ExecutePreprocessor
 
-WORKSPACE_DIR = Path("/home/sant_vz6/orca/workspaces/UA-4/robotica-inteligente/1-cuatrimestre/robotica-inteligente/practicas/2")
+WORKSPACE_DIR = Path(__file__).resolve().parent.parent.parent
 NOTEBOOKS_DIR = WORKSPACE_DIR / "notebooks"
 NOTEBOOKS_DIR.mkdir(parents=True, exist_ok=True)
 NOTEBOOK_PATH = NOTEBOOKS_DIR / "visual_evidence_validation.ipynb"
@@ -305,17 +305,17 @@ Evaluación en el escenario con distribución estocástica de obstáculos (`worl
     nb.cells.append(new_markdown_cell(c8))
 
     # Celda 9: Seccion 4 Code
-    c9 = r"""fig = plt.figure(figsize=(16, 6))
-gs = fig.add_gridspec(1, 3, width_ratios=[1.25, 1, 1], wspace=0.36)
+    c9 = r"""fig = plt.figure(figsize=(17.5, 6.4))
+gs = fig.add_gridspec(1, 3, width_ratios=[1.32, 1.0, 0.95], wspace=0.54)
 
 # (a) Radar Chart
 ax_radar = fig.add_subplot(gs[0, 0], polar=True)
 categories = [
-    "Tasa de Éxito\\n(100%)",
-    "Eficiencia de Ruta\\n(Dir. / Real)",
-    "Rapidez Temporal\\n(1 / Tiempo)",
-    "Seguridad Clearance\\n(m)",
-    "Frecuencia Control\\n(1 / Latencia)",
+    "Tasa de Éxito\n(100%)",
+    "Eficiencia de Ruta\n(Dir. / Real)",
+    "Rapidez Temporal\n(1 / Tiempo)",
+    "Seguridad Clearance\n(m)",
+    "Frecuencia Control\n(1 / Latencia)",
 ]
 num_vars = len(categories)
 angles = np.linspace(0, 2 * np.pi, num_vars, endpoint=False).tolist()
@@ -326,31 +326,35 @@ nav2_scores += nav2_scores[:1]
 il_scores = [90.0, 87.0, 82.0, 78.0, 98.0]
 il_scores += il_scores[:1]
 
+ax_radar.set_theta_zero_location("N")
+ax_radar.set_theta_direction(-1)
 ax_radar.plot(angles, nav2_scores, color="#1f77b4", linewidth=2, label="Nav2 (Experto Clásico)")
 ax_radar.fill(angles, nav2_scores, color="#1f77b4", alpha=0.15)
 ax_radar.plot(angles, il_scores, color="#2ca02c", linewidth=2.5, label="Política Imitación (Propuesta)")
 ax_radar.fill(angles, il_scores, color="#2ca02c", alpha=0.25)
 ax_radar.set_xticks(angles[:-1])
-ax_radar.set_xticklabels(categories, fontsize=9.5)
+ax_radar.set_xticklabels(categories, fontsize=9.0)
+ax_radar.tick_params(axis="x", pad=12)
 ax_radar.set_ylim(0, 105)
-ax_radar.set_title("(a) Diagrama Radar Multidimensional", fontweight="bold", pad=22)
-ax_radar.legend(loc="lower center", bbox_to_anchor=(0.5, -0.25), ncol=1, frameon=True, framealpha=0.95, fontsize=9.0)
+ax_radar.set_title("(a) Diagrama Radar Multidimensional", fontweight="bold", pad=30)
+ax_radar.legend(loc="lower center", bbox_to_anchor=(0.5, -0.26), ncol=1, frameon=True, framealpha=0.95, fontsize=9.0)
 
 # (b) Latencia Computacional (18x)
 ax_lat = fig.add_subplot(gs[0, 1])
-models = ["Nav2\\n(Costmaps + DWB)", "Imitation Policy\\n(CNN 1D en CPU)"]
+models = ["Nav2\n(Costmaps + DWB)", "Imitación\n(CNN 1D CPU)"]
 latencies = [35.90, 1.91]
 colors = ["#1f77b4", "#2ca02c"]
-bars = ax_lat.bar(models, latencies, color=colors, width=0.38, edgecolor="black")
+bars = ax_lat.bar(models, latencies, color=colors, width=0.40, edgecolor="black")
 ax_lat.set_yscale("log")
-ax_lat.set_ylabel("Latencia de Control por Ciclo (ms, log)")
-ax_lat.set_title("(b) Latencia Computacional ($18\\times$ Aceleración)", fontweight="bold")
-ax_lat.set_ylim(0.5, 120)
+ax_lat.set_ylabel("Latencia por Ciclo (ms, log)")
+ax_lat.set_title("(b) Latencia Computacional (18× Aceleración)", fontweight="bold", pad=14)
+ax_lat.set_ylim(0.5, 140)
+ax_lat.tick_params(axis="x", labelsize=9.5)
 for bar in bars:
     h = bar.get_height()
     ax_lat.annotate(f"{h:.2f} ms", xy=(bar.get_x() + bar.get_width()/2, h), xytext=(0, 5),
                     textcoords="offset points", ha="center", va="bottom", fontweight="bold", fontsize=9.5)
-ax_lat.text(0.5, 55.0, "★ Reducción del 94.7%\\nde sobrecarga de CPU", ha="center", va="center", color="#2ca02c",
+ax_lat.text(0.5, 72.0, "★ Reducción del 94.7%\nde sobrecarga de CPU", ha="center", va="center", color="#2ca02c",
             fontweight="bold", fontsize=9.0,
             bbox=dict(boxstyle="round,pad=0.4", fc="#eafaf1", ec="#2ca02c", lw=1.2))
 
@@ -358,16 +362,17 @@ ax_lat.text(0.5, 55.0, "★ Reducción del 94.7%\\nde sobrecarga de CPU", ha="ce
 ax_eff = fig.add_subplot(gs[0, 2])
 methods = ["Nav2", "Imitación"]
 efficiencies = [0.81, 0.87]
-bar_eff = ax_eff.bar(methods, efficiencies, color=["#1f77b4", "#2ca02c"], width=0.38, edgecolor="black")
+bar_eff = ax_eff.bar(methods, efficiencies, color=["#1f77b4", "#2ca02c"], width=0.40, edgecolor="black")
 ax_eff.set_ylabel("Eficiencia de Trayectoria ($d_{óptima} / d_{real}$)")
-ax_eff.set_title("(c) Eficiencia Geométrica de Ruta", fontweight="bold")
+ax_eff.set_title("(c) Eficiencia Geométrica de Ruta", fontweight="bold", pad=14)
 ax_eff.set_ylim(0.5, 1.05)
+ax_eff.tick_params(axis="x", labelsize=9.5)
 for bar in bar_eff:
     h = bar.get_height()
     ax_eff.annotate(f"{h:.2f}", xy=(bar.get_x() + bar.get_width()/2, h), xytext=(0, 5),
                     textcoords="offset points", ha="center", va="bottom", fontweight="bold", fontsize=9.5)
 
-plt.tight_layout()
+fig.subplots_adjust(left=0.05, right=0.98, top=0.84, bottom=0.22, wspace=0.54)
 plt.savefig(FIGURES_DIR / "fig3_benchmark_comparison.png", dpi=300)
 plt.show()
 """
@@ -389,8 +394,8 @@ Demostramos:
     nb.cells.append(new_markdown_cell(c10))
 
     # Celda 11: Seccion 5 Code
-    c11 = r"""fig = plt.figure(figsize=(16, 6))
-gs = fig.add_gridspec(1, 3, width_ratios=[1.2, 1, 1], wspace=0.28)
+    c11 = r"""fig = plt.figure(figsize=(17.5, 6.0))
+gs = fig.add_gridspec(1, 3, width_ratios=[1.15, 1, 1], wspace=0.38)
 
 # (a) Odometría Integrada 2D
 ax_map = fig.add_subplot(gs[0, 0])
@@ -449,7 +454,7 @@ ax_vel.fill_between(p_centers,
                     np.array(v_mean_curve) + np.array(v_std_curve),
                     color="#1f77b4", alpha=0.25, label="Desviación $\\pm 1\\sigma$")
 ax_vel.axhline(0.26, color="black", linestyle=":", label="Límite cinemático $0.26$ m/s")
-ax_vel.set_title("(b) Perfil Dinámico de Aceleración/Frenada", fontweight="bold")
+ax_vel.set_title("(b) Perfil Dinámico de Velocidad $v(s)$", fontweight="bold", pad=12)
 ax_vel.set_xlabel("Progreso Normalizado de la Trayectoria ($0 \\to 1$)")
 ax_vel.set_ylabel("Velocidad Lineal $v$ (m/s)")
 ax_vel.set_ylim(-0.02, 0.32)
@@ -474,13 +479,13 @@ ax_clear.fill_between(p_centers,
                       np.array(clear_mean) + np.array(clear_std),
                       color="#2ca02c", alpha=0.25, label="Banda de variación")
 ax_clear.axhline(0.22, color="#d62728", linestyle="--", linewidth=1.8, label="Umbral crítico evasión ($0.22$ m)")
-ax_clear.set_title("(c) Envolvente de Seguridad y Clearance", fontweight="bold")
+ax_clear.set_title("(c) Envolvente de Seguridad (Clearance)", fontweight="bold", pad=12)
 ax_clear.set_xlabel("Progreso Normalizado ($0 \\to 1$)")
 ax_clear.set_ylabel("Distancia Mínima al Obstáculo (m)")
 ax_clear.set_ylim(0.0, 1.6)
 ax_clear.legend(loc="upper right", framealpha=0.95, fontsize=9.5)
 
-plt.tight_layout()
+fig.subplots_adjust(left=0.05, right=0.98, top=0.88, bottom=0.14, wspace=0.38)
 plt.savefig(FIGURES_DIR / "fig4_trajectories_reconstruction.png", dpi=300)
 plt.show()
 """
@@ -494,50 +499,50 @@ Ilustración esquemática del pipeline de inferencia implementado en ROS 2 Jazzy
     nb.cells.append(new_markdown_cell(c12))
 
     # Celda 13: Seccion 6 Code
-    c13 = r"""fig, ax = plt.subplots(figsize=(15, 5.2))
-ax.set_xlim(0, 1)
+    c13 = r"""fig, ax = plt.subplots(figsize=(18.0, 5.8))
+ax.set_xlim(-0.01, 1.02)
 ax.set_ylim(0, 1)
 ax.axis("off")
 
-box_blue = dict(boxstyle="round,pad=0.5", facecolor="#e8f0fe", edgecolor="#1a73e8", linewidth=1.8)
-box_yellow = dict(boxstyle="round,pad=0.5", facecolor="#fef7e0", edgecolor="#f9ab00", linewidth=1.8)
-box_kin = dict(boxstyle="round,pad=0.5", facecolor="#e6f4ea", edgecolor="#137333", linewidth=1.8)
-box_conv = dict(boxstyle="round,pad=0.5", facecolor="#fce8e6", edgecolor="#d93025", linewidth=1.8)
-box_concat = dict(boxstyle="round,pad=0.5", facecolor="#f3e8fd", edgecolor="#9334e6", linewidth=1.8)
-box_mlp = dict(boxstyle="round,pad=0.5", facecolor="#f3e8fd", edgecolor="#9334e6", linewidth=1.8)
-box_safety = dict(boxstyle="round,pad=0.5", facecolor="#e6f4ea", edgecolor="#137333", linewidth=1.8)
+box_blue = dict(boxstyle="round,pad=0.55", facecolor="#e8f0fe", edgecolor="#1a73e8", linewidth=1.8)
+box_yellow = dict(boxstyle="round,pad=0.55", facecolor="#fef7e0", edgecolor="#f9ab00", linewidth=1.8)
+box_kin = dict(boxstyle="round,pad=0.55", facecolor="#e6f4ea", edgecolor="#137333", linewidth=1.8)
+box_conv = dict(boxstyle="round,pad=0.55", facecolor="#fce8e6", edgecolor="#d93025", linewidth=1.8)
+box_concat = dict(boxstyle="round,pad=0.55", facecolor="#f3e8fd", edgecolor="#9334e6", linewidth=1.8)
+box_mlp = dict(boxstyle="round,pad=0.55", facecolor="#f3e8fd", edgecolor="#9334e6", linewidth=1.8)
+box_safety = dict(boxstyle="round,pad=0.55", facecolor="#e6f4ea", edgecolor="#137333", linewidth=1.8)
 
-ax.text(0.09, 0.80, "Sensor LiDAR 2D\\n360° (36 sectores)\\n$s_{lidar} \\in [0, 1]^{36}$",
-        ha="center", va="center", bbox=box_blue, fontsize=9.5, fontweight="bold")
-ax.text(0.09, 0.50, "Objetivo / Meta\\n$(d_{goal}, \\Delta\\theta_{goal})$\\n$s_{goal} \\in [-1, 1]^2$",
-        ha="center", va="center", bbox=box_yellow, fontsize=9.5, fontweight="bold")
-ax.text(0.09, 0.20, "Cinemática Previa\\n$(v_{t-1}, \\omega_{t-1})$\\n$s_{kin} \\in [-1, 1]^2$",
-        ha="center", va="center", bbox=box_kin, fontsize=9.5, fontweight="bold")
+ax.text(0.08, 0.80, "Sensor LiDAR 2D\n360° (36 sectores)\n$s_{lidar} \\in [0, 1]^{36}$",
+        ha="center", va="center", bbox=box_blue, fontsize=9.0, fontweight="bold", zorder=3)
+ax.text(0.08, 0.50, "Objetivo / Meta\n$(d_{goal}, \\Delta\\theta_{goal})$\n$s_{goal} \\in [-1, 1]^2$",
+        ha="center", va="center", bbox=box_yellow, fontsize=9.0, fontweight="bold", zorder=3)
+ax.text(0.08, 0.20, "Cinemática Previa\n$(v_{t-1}, \\omega_{t-1})$\n$s_{kin} \\in [-1, 1]^2$",
+        ha="center", va="center", bbox=box_kin, fontsize=9.0, fontweight="bold", zorder=3)
 
-ax.text(0.29, 0.80, "Bloque Convolucional 1D\\nConv1D(1$\\to$16, k=3, pad=1)\\nBatchNorm1D + ReLU\\nMaxPool1D(2) $\\to$ Flat(288)",
-        ha="center", va="center", bbox=box_conv, fontsize=9.5, fontweight="bold")
+ax.text(0.285, 0.80, "Bloque Convolucional 1D\nConv1D(1→16, k=3, pad=1)\nBatchNorm1D + ReLU\nMaxPool1D(2) → Flat(288)",
+        ha="center", va="center", bbox=box_conv, fontsize=9.0, fontweight="bold", zorder=3)
 
-ax.text(0.49, 0.50, "Fusión Multimodal\\nConcat(LiDAR_feat,\\nGoal_feat, Kin_feat)\\nDimensión = 292",
-        ha="center", va="center", bbox=box_concat, fontsize=9.5, fontweight="bold")
+ax.text(0.50, 0.50, "Fusión Multimodal\nConcat(LiDAR_feat,\nGoal_feat, Kin_feat)\nDimensión = 292",
+        ha="center", va="center", bbox=box_concat, fontsize=9.0, fontweight="bold", zorder=3)
 
-ax.text(0.68, 0.50, "Cabezal de Control\\nLinear(292 $\\to$ 128) + ReLU\\nDropout(0.2)\\nLinear(128 $\\to$ 64) $\\to$ 2",
-        ha="center", va="center", bbox=box_mlp, fontsize=9.5, fontweight="bold")
+ax.text(0.70, 0.50, "Cabezal de Control\nLinear(292 → 128) + ReLU\nDropout(0.2)\nLinear(128 → 64) → 2",
+        ha="center", va="center", bbox=box_mlp, fontsize=9.0, fontweight="bold", zorder=3)
 
-ax.text(0.88, 0.50, "Supervisor de Seguridad\\nCruising Prior (0.18 m/s)\\nEmergency Brake (<0.22m)\\nComando $(v_t, \\omega_t)$",
-        ha="center", va="center", bbox=box_safety, fontsize=9.5, fontweight="bold")
+ax.text(0.905, 0.50, "Supervisor de Seguridad\nCruising Prior (0.18 m/s)\nEmergency Brake (<0.22m)\nComando $(v_t, \\omega_t)$",
+        ha="center", va="center", bbox=box_safety, fontsize=9.0, fontweight="bold", zorder=3)
 
-arrow_args = dict(arrowstyle="->", lw=2, color="#2c3e50")
-ax.annotate("", xy=(0.20, 0.80), xytext=(0.17, 0.80), arrowprops=arrow_args)
-ax.annotate("", xy=(0.43, 0.58), xytext=(0.38, 0.74), arrowprops=arrow_args)
-ax.annotate("", xy=(0.43, 0.50), xytext=(0.16, 0.50), arrowprops=arrow_args)
-ax.annotate("", xy=(0.43, 0.42), xytext=(0.16, 0.22), arrowprops=arrow_args)
-ax.annotate("", xy=(0.60, 0.50), xytext=(0.56, 0.50), arrowprops=arrow_args)
-ax.annotate("", xy=(0.80, 0.50), xytext=(0.76, 0.50), arrowprops=arrow_args)
+arrow_args = dict(arrowstyle="-|>", lw=2.0, color="#334155", mutation_scale=14)
+ax.annotate("", xy=(0.195, 0.80), xytext=(0.155, 0.80), arrowprops=arrow_args, zorder=1)
+ax.annotate("", xy=(0.435, 0.56), xytext=(0.375, 0.74), arrowprops=arrow_args, zorder=1)
+ax.annotate("", xy=(0.425, 0.50), xytext=(0.155, 0.50), arrowprops=arrow_args, zorder=1)
+ax.annotate("", xy=(0.435, 0.44), xytext=(0.155, 0.22), arrowprops=arrow_args, zorder=1)
+ax.annotate("", xy=(0.615, 0.50), xytext=(0.575, 0.50), arrowprops=arrow_args, zorder=1)
+ax.annotate("", xy=(0.815, 0.50), xytext=(0.785, 0.50), arrowprops=arrow_args, zorder=1)
 
 ax.set_title("Arquitectura Neuronal End-to-End de Evasión Reactiva y Navegación Guiada (1D-CNN + Safety Guard)",
-             fontsize=13, fontweight="bold", pad=15)
+             fontsize=13, fontweight="bold", pad=16)
 
-plt.tight_layout()
+fig.subplots_adjust(left=0.02, right=0.98, top=0.88, bottom=0.05)
 plt.savefig(FIGURES_DIR / "fig5_system_architecture.png", dpi=300)
 plt.show()
 """

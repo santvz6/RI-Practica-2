@@ -29,44 +29,50 @@ Entrenamiento y evaluación de una política de control y navegación reactiva m
 
 ```text
 .
-├── Dockerfile                  # Entorno Ubuntu 24.04 + ROS 2 Jazzy + Gazebo Harmonic + Nav2
-├── README.md                   # Documentación general y guía de ejecución
-├── enunciado/                  # Guion oficial y diapositivas teóricas (Tema 5)
-├── launch/                     # Lanzadores ROS 2
-│   └── policy_navigation.launch.py # Lanzador de la política aprendida
-├── scripts/                    # Scripts de gestión y arranque del entorno
-│   ├── start_docker.sh         # Iniciar contenedor Docker con soporte GPU y X11
-│   └── enter_docker.sh         # Abrir terminal interactiva dentro del contenedor
+├── Dockerfile                          # Entorno Ubuntu 24.04 + ROS 2 Jazzy + Gazebo Harmonic + Nav2
+├── pytest.ini                          # Configuración raíz de tests (`pytest`)
+├── README.md                           # Documentación general y guía de ejecución
+├── checkpoints/                        # Modelos PyTorch entrenados
+│   ├── best_policy_cnn.pth             # Modelo principal ganador (1D-CNN)
+│   └── best_policy_mlp.pth             # Modelo baseline comparativo (MLP 3-Layer)
+├── data/
+│   ├── analysis/                       # Resúmenes XAI (`xai_telemetry_summary.json`, `studio_data.json`)
+│   ├── demonstrations/                 # Datasets .npz (Nav2 almacén + 4 escenarios complejos)
+│   ├── gazebo_frames/                  # 4 mundos × 90 pares 3D Gazebo Harmonic (chase + iso)
+│   └── maps/                           # Mapas PGM/YAML de ocupación 2D
+├── docs/
+│   ├── README.md                       # Catálogo de figuras, vídeos 60 FPS y XAI
+│   ├── benchmark_report.md             # Reporte comparativo Nav2 vs Política neuronal
+│   ├── presentation_studio.html        # Presentación oral interactiva en 7 diapositivas (offline)
+│   ├── architecture_showcase.html      # Diagrama interactivo de arquitectura (Archify)
+│   ├── architecture/                   # Fuente JSON del diagrama interactivo
+│   └── figures/                        # Figuras científicas (300 DPI), vídeos MP4 60 FPS y GIFs
+├── enunciado/                          # Guion oficial y diapositivas teóricas (Tema 5)
+├── launch/
+│   └── policy_navigation.launch.py     # Lanzador ROS 2 de la política aprendida
+├── notebooks/
+│   └── visual_evidence_validation.ipynb # Cuaderno Jupyter ejecutado con hashes SHA-256
+├── scripts/
+│   ├── docker/                         # Arranque Docker, terminal y bringup simulación ROS 2
+│   │   ├── start_docker.sh
+│   │   ├── enter_docker.sh
+│   │   └── bringup_sim.sh
+│   ├── rendering/                      # Captura Gazebo 3D y renderizadores MP4 60 FPS / GIF
+│   │   ├── render_gazebo_views.py
+│   │   ├── generate_empirical_visualizations.py
+│   │   └── generate_xai_brain_video.py
+│   └── reporting/                      # Auditoría XAI, figuras 300 DPI, estudio HTML y notebook
+│       ├── evaluate_xai_causality.py
+│       ├── generate_visual_assets.py
+│       ├── build_presentation_studio.py
+│       └── create_validation_notebook.py
 ├── src/
-│   ├── collector/              # FASE 1: Recolección y procesamiento de demostraciones
-│   │   ├── __init__.py
-│   │   ├── config.py           # Hiperparámetros de muestreo y normalización
-│   │   ├── lidar_processor.py  # Filtrado, submuestreo angular y detección de colisiones
-│   │   ├── transforms.py       # Transformaciones geométricas a marco base_link
-│   │   ├── dataset_writer.py   # Almacenamiento y serialización en archivos .npz
-│   │   ├── auto_recorder_node.py # Nodo ROS 2 de recolección automática con Nav2
-│   │   └── inspect_dataset.py  # CLI para análisis estadístico de trayectorias
-│   ├── training/               # FASE 2: Modelos neuronales y entrenamiento
-│   │   ├── __init__.py
-│   │   ├── config.py           # Hiperparámetros de entrenamiento (AdamW, LR, early stopping)
-│   │   ├── models.py           # Arquitecturas PolicyMLP y Policy1DCNN acotadas cinemáticamente
-│   │   ├── dataset.py          # Partición estratificada por episodios y data augmentation
-│   │   ├── train.py            # Motor de entrenamiento con validación y checkpoints
-│   │   └── evaluate.py         # Evaluación cuantitativa en test (MAE, RMSE, R², giros)
-│   ├── inference/              # FASE 3: Inferencia en tiempo real y seguridad
-│   │   ├── __init__.py
-│   │   ├── safety_monitor.py   # Capa de seguridad reflexiva (frenado y desaceleración)
-│   │   └── policy_navigator_node.py # Nodo ROS 2 de navegación por imitación
-│   └── benchmark/              # FASE 4: Benchmarking y generalización en entornos no vistos
-│       ├── __init__.py
-│       ├── world_generator.py  # Generador procedural de mundos SDF para Gazebo Harmonic
-│       ├── metrics.py          # Cálculo de métricas: tasa de éxito, colisiones, eficiencia
-│       └── evaluator.py        # Ejecutor de benchmarks comparativos Nav2 vs Política
-└── tests/
-    ├── test_collector.py       # Tests unitarios del pipeline de recolección
-    ├── test_training.py        # Tests unitarios de modelos y entrenamiento
-    ├── test_inference.py       # Tests unitarios de inferencia y seguridad reflexiva
-    └── test_benchmark.py       # Tests unitarios de mundos y métricas de benchmarking
+│   ├── collector/                      # FASE 1: Recolección LiDAR 360°, transformaciones y .npz
+│   ├── training/                       # FASE 2: Modelos PolicyMLP/Policy1DCNN, entrenamiento y test
+│   ├── inference/                      # FASE 3: SafetyMonitor y nodo ROS 2 en tiempo real
+│   └── benchmark/                      # FASE 4: Mundos complejos, métricas y evaluador OOD
+├── tests/                              # Suite de 17 tests unitarios (`pytest`)
+└── worlds/                             # Escenarios SDF para Gazebo Harmonic (Nav2 + 4 mundos)
 ```
 
 ---
@@ -77,31 +83,29 @@ Entrenamiento y evaluación de una política de control y navegación reactiva m
 
 1. **Iniciar el contenedor Docker (desde el host):**
    ```bash
-   ./scripts/start_docker.sh
+   ./scripts/docker/start_docker.sh
    ```
    *(Habilita permisos X11 para la GUI, GPU NVIDIA passthrough y monta este repositorio en `/home/developer/p2`).*
 
 2. **Abrir terminal dentro del contenedor:**
    ```bash
-   ./scripts/enter_docker.sh
+   ./scripts/docker/enter_docker.sh
    ```
 
 3. **Lanzar la simulación Gazebo Harmonic con Nav2 y RViz2:**
-   - **Opción Rápida (All-in-One):**
+   - **Opción Rápida (script todo-en-uno):**
      ```bash
-     ros2 launch turtlebot4_gz_bringup turtlebot4_gz.launch.py nav2:=true localization:=true rviz:=true
+     ./scripts/docker/bringup_sim.sh
      ```
-   - **Opción Modular (terminales separadas con `./scripts/enter_docker.sh`):**
-     - Terminal 1 (Gazebo): `ros2 launch turtlebot4_gz_bringup turtlebot4_gz.launch.py`
-     - Terminal 2 (Localización): `ros2 launch turtlebot4_navigation localization.launch.py map:=/opt/ros/jazzy/share/turtlebot4_navigation/maps/warehouse.yaml use_sim_time:=true`
-     - Terminal 3 (Nav2): `ros2 launch turtlebot4_navigation nav2.launch.py use_sim_time:=true`
-     - Terminal 4 (RViz2): `ros2 launch turtlebot4_viz view_navigation.launch.py use_sim_time:=true`
+   - **Opción Manual / Modular (terminales separadas con `./scripts/docker/enter_docker.sh`):**
+     - Todo junto: `ros2 launch turtlebot4_gz_bringup turtlebot4_gz.launch.py nav2:=true localization:=true rviz:=true`
+     - Modular: Gazebo (`turtlebot4_gz.launch.py`), Localización (`localization.launch.py`), Nav2 (`nav2.launch.py`), RViz2 (`view_navigation.launch.py`).
 
 ---
 
 ### Fase 1: Recolección Automática de Datos (Experto Nav2)
 
-Con la simulación y Nav2 activos, abre una nueva terminal con `./scripts/enter_docker.sh`:
+Con la simulación y Nav2 activos, abre una nueva terminal con `./scripts/docker/enter_docker.sh`:
 ```bash
 python3 src/collector/auto_recorder_node.py --episodes 50 --rate 10.0
 ```
@@ -117,11 +121,11 @@ python3 src/collector/auto_recorder_node.py --episodes 50 --rate 10.0
 ### Fase 2: Entrenar el Modelo Neuronal
 
 ```bash
-# Entrenar la red neuronal PolicyMLP con aceleración GPU:
-python3 src/training/train.py --epochs 60 --batch-size 64 --model mlp
+# Entrenar la red neuronal 1D-CNN (ganadora) o PolicyMLP con aceleración GPU:
+python3 src/training/train.py --epochs 60 --batch-size 64 --model cnn
 
 # Diagnóstico de métricas sobre el conjunto de test:
-python3 src/training/evaluate.py --model checkpoints/best_policy.pth
+python3 src/training/evaluate.py --model checkpoints/best_policy_cnn.pth
 ```
 
 ---
@@ -131,7 +135,7 @@ python3 src/training/evaluate.py --model checkpoints/best_policy.pth
 1. Cierra las terminales de Nav2 y Localización (deja únicamente Gazebo abierto con el robot).
 2. Lanza el nodo de inferencia neuronal:
    ```bash
-   python3 src/inference/policy_navigator_node.py --model checkpoints/best_policy.pth
+   python3 src/inference/policy_navigator_node.py --model checkpoints/best_policy_cnn.pth
    ```
 3. En RViz2, utiliza **"2D Goal Pose"** para marcar una meta y observa cómo el robot navega y esquiva obstáculos guiado únicamente por la red neuronal.
 
@@ -143,4 +147,4 @@ Genera un mundo nunca visto con obstáculos estocásticos y evalúa comparativam
 ```bash
 python3 src/benchmark/evaluator.py --episodes 20 --world worlds/unseen_evaluation_world.sdf
 ```
-Genera el informe comparativo en `benchmark_report.md`.
+Genera el informe comparativo en `docs/benchmark_report.md`. Consulta la guía completa de figuras, vídeos 60 FPS y presentación interactiva en [`docs/README.md`](docs/README.md) o abre directamente [`docs/presentation_studio.html`](docs/presentation_studio.html).

@@ -36,7 +36,7 @@ class TrainingConfig:
 
     # Rutas y guardado
     checkpoint_dir: str = "checkpoints"
-    model_filename: str = "best_policy.pth"
+    model_filename: str = "best_policy_cnn.pth"
 
     # Dispositivo de cómputo
     device: str = "cuda" if torch.cuda.is_available() else "cpu"

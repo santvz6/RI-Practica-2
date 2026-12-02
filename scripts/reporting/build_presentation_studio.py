@@ -11,8 +11,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-STUDIO_JSON = PROJECT_ROOT / "docs" / "studio_data.json"
+PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
+STUDIO_JSON = PROJECT_ROOT / "data" / "analysis" / "studio_data.json"
 OUT_HTML = PROJECT_ROOT / "docs" / "presentation_studio.html"
 
 

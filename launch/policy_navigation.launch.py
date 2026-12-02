@@ -12,7 +12,7 @@ from pathlib import Path
 
 def generate_launch_description():
     pkg_dir = Path(__file__).resolve().parent.parent
-    default_model = str(pkg_dir / "checkpoints" / "best_policy.pth")
+    default_model = str(pkg_dir / "checkpoints" / "best_policy_cnn.pth")
 
     model_arg = DeclareLaunchArgument(
         "model_path",

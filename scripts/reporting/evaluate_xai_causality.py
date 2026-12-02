@@ -9,7 +9,7 @@ Calcula mediante autograd exacto sobre muestras reales (`expert_nav2` + 4 mundos
   3. Test contrafactual de Causal Confusion (`flip prev_w` vs `obstáculo frontal cercano`).
   4. Benchmark real de latencia en CPU (p50, p95, p99, Hz).
   5. Exporta `docs/figures/fig6_xai_causal_confusion.png` (300 DPI) y
-     `docs/studio_data.json` + `data/analysis/xai_telemetry_summary.json` para el Studio interactivo.
+     `data/analysis/studio_data.json` + `data/analysis/xai_telemetry_summary.json` para el Studio interactivo.
 """
 
 import json
@@ -25,7 +25,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import torch
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
+PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
@@ -34,7 +34,7 @@ from src.training.models import Policy1DCNN, PolicyMLP
 
 
 OUTPUT_FIG = PROJECT_ROOT / "docs" / "figures" / "fig6_xai_causal_confusion.png"
-STUDIO_JSON = PROJECT_ROOT / "docs" / "studio_data.json"
+STUDIO_JSON = PROJECT_ROOT / "data" / "analysis" / "studio_data.json"
 XAI_JSON = PROJECT_ROOT / "data" / "analysis" / "xai_telemetry_summary.json"
 EXPERT_NPZ = PROJECT_ROOT / "data" / "demonstrations" / "expert_nav2_20261125_150339.npz"
 CNN_CKPT = PROJECT_ROOT / "checkpoints" / "best_policy_cnn.pth"
