@@ -322,6 +322,8 @@ artifacts_to_hash = [
     FIGURES_DIR / "robot_multi_scenarios_parallel.png",
     FIGURES_DIR / "robot_multi_scenarios_parallel.gif",
     FIGURES_DIR / "robot_multi_scenarios_parallel.mp4",
+    FIGURES_DIR / "robot_il_closed_loop_demo.gif",
+    FIGURES_DIR / "robot_il_closed_loop_demo.mp4",
     FIGURES_DIR / "robot_xai_neural_brain.gif",
     FIGURES_DIR / "robot_xai_neural_brain.mp4",
     WORKSPACE_ROOT / "docs" / "presentation_studio.html",

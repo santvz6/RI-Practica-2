@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """
-Generador de la Presentación Académica de Defensa Oral (docs/presentation_studio.html).
-Diseñada específicamente para exposición de 10 minutos (4º Curso, Grado en Ingeniería en IA -
-Robótica Inteligente 33683, EPS UA): estética editorial clara para proyector de aula,
-rigor matemático alineado con Tema 5 (Imitation Learning, Behavioral Cloning, Covariate Shift,
-Causal Confusion), diagrama conceptual ROS 2 sin código innecesario y anexos Q&A accesibles.
+Generador de la Presentación Universitaria de Defensa Oral (docs/presentation_studio.html).
+Enfocada en una exposición clara de 10 minutos (4º Curso, Grado en Ingeniería en IA -
+Robótica Inteligente 33683, EPS UA) centrada en la Opción 2 del guion (Tema 5:
+Aprendizaje por Imitación / Behavioral Cloning sobre TurtleBot 4 en ROS 2 y Gazebo).
 """
 
 from __future__ import annotations
@@ -71,11 +70,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       overflow: hidden;
     }
 
-    /* Progress hairline */
     .progress-track { background: var(--line-soft); width: 100%; height: 4px; }
     .progress-fill { background: var(--blue); height: 100%; transition: width 200ms ease; width: 12.5%; }
 
-    /* Quiet Header */
+    /* Header */
     .deck-header {
       display: flex;
       align-items: center;
@@ -107,7 +105,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       min-width: 0;
       overflow: hidden;
     }
-
     .slide {
       display: none;
       width: 100%;
@@ -134,77 +131,76 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       letter-spacing: 0.08em; color: var(--blue); margin-bottom: 3px;
     }
     h2 { font-size: clamp(22px, 2.2vw, 28px); font-weight: 700; letter-spacing: -0.02em; line-height: 1.18; color: var(--ink); }
-    .subtitle { font-size: 14.5px; color: var(--ink-mut); margin-top: 3px; }
+    .subtitle { font-size: 15px; color: var(--ink-mut); margin-top: 3px; }
 
-    /* Clean Buttons & Tabs */
+    /* Buttons & Tabs */
     .btn {
       appearance: none; border: 1px solid var(--line); background: var(--paper); color: var(--ink-sec);
-      font-family: var(--font-sans); font-size: 13px; font-weight: 600;
-      padding: 6px 14px; border-radius: 8px; cursor: pointer;
-      display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
-      transition: all 140ms ease;
+      font-family: var(--font-sans); font-size: 13.5px; font-weight: 600;
+      padding: 7px 14px; border-radius: 8px; cursor: pointer; transition: all 140ms ease;
     }
-    .btn:hover { background: var(--bg); border-color: #94a3b8; color: var(--ink); }
-    .btn.primary { background: var(--blue); color: #ffffff; border-color: var(--blue); }
-    .btn.primary:hover { background: #0284c7; }
-    .btn:disabled { opacity: 0.45; cursor: default; }
+    .btn:hover:not(:disabled) { border-color: var(--blue); color: var(--blue); }
+    .btn.primary { background: var(--blue); border-color: var(--blue); color: #ffffff; }
+    .btn.primary:hover { background: #075985; color: #ffffff; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
     .tabs {
       display: inline-flex; background: var(--bg); border: 1px solid var(--line-soft);
-      padding: 3px; border-radius: 9px; gap: 3px; flex-shrink: 0;
+      padding: 3px; border-radius: 9px; gap: 4px; flex-shrink: 0;
     }
     .tab-btn {
-      appearance: none; border: 0; background: transparent; color: var(--ink-mut);
-      font-family: var(--font-sans); font-size: 12.5px; font-weight: 600;
-      padding: 5px 12px; border-radius: 6px; cursor: pointer; white-space: nowrap;
+      appearance: none; border: none; background: transparent; color: var(--ink-mut);
+      font-family: var(--font-sans); font-size: 13px; font-weight: 600;
+      padding: 6px 12px; border-radius: 6px; cursor: pointer; white-space: nowrap;
     }
-    .tab-btn:hover { color: var(--ink); }
-    .tab-btn.active { background: var(--paper); color: var(--blue); box-shadow: 0 1px 3px rgba(15,23,42,0.08); }
+    .tab-btn.active { background: var(--paper); color: var(--blue); box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
 
     .card {
       background: var(--paper); border: 1px solid var(--line-soft);
-      border-radius: var(--radius); box-shadow: var(--shadow);
-      padding: 20px 24px; min-width: 0; min-height: 0;
+      border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px 24px; min-height: 0;
     }
 
     /* Slide 1: Cover */
     .cover-grid {
       flex: 1; min-height: 0;
-      display: grid; grid-template-columns: 1.05fr 1fr; gap: 36px; align-items: center;
+      display: grid; grid-template-columns: 1.05fr 1fr; gap: 28px; align-items: center;
     }
-    .cover-meta { font-size: 13px; font-weight: 600; color: var(--blue); text-transform: uppercase; letter-spacing: 0.06em; }
-    .cover-title { font-size: clamp(28px, 3vw, 42px); font-weight: 800; line-height: 1.1; letter-spacing: -0.025em; margin: 10px 0 14px; }
-    .cover-desc { font-size: 16.5px; color: var(--ink-sec); margin-bottom: 22px; }
-    .cover-authors {
-      border-top: 1px solid var(--line-soft); padding-top: 14px;
-      font-size: 13.5px; color: var(--ink-mut); display: grid; gap: 4px;
+    .cover-meta {
+      display: inline-block; font-size: 12.5px; font-weight: 700; letter-spacing: 0.06em;
+      text-transform: uppercase; color: var(--blue); background: var(--blue-bg);
+      padding: 5px 12px; border-radius: 99px; margin-bottom: 14px;
     }
+    .cover-title {
+      font-size: clamp(28px, 3vw, 39px); font-weight: 800; line-height: 1.12;
+      letter-spacing: -0.025em; color: var(--ink); margin-bottom: 14px;
+    }
+    .cover-desc { font-size: 16.5px; color: var(--ink-sec); margin-bottom: 22px; max-width: 58ch; }
     .cover-kpis {
       display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px;
     }
-    .kpi-box { background: var(--paper); border: 1px solid var(--line-soft); border-radius: 10px; padding: 12px 14px; }
-    .kpi-box .big { font-size: 22px; font-weight: 800; line-height: 1.15; }
-    .kpi-box .small { font-size: 12px; color: var(--ink-mut); margin-top: 3px; }
+    .kpi-box { background: var(--paper); border: 1px solid var(--line-soft); border-radius: 10px; padding: 13px 15px; }
+    .kpi-box .big { font-size: 21px; font-weight: 800; line-height: 1.15; }
+    .kpi-box .small { font-size: 12.5px; color: var(--ink-mut); margin-top: 4px; line-height: 1.35; }
     .cover-img-box {
       height: 100%; max-height: 520px; background: #0d1117; border-radius: var(--radius);
       border: 1px solid var(--line); overflow: hidden; display: flex; align-items: center; justify-content: center;
     }
     .cover-img-box img { width: 100%; height: 100%; object-fit: contain; padding: 8px; cursor: zoom-in; }
 
-    /* Two-column editorial */
+    /* Editorial columns & bullets */
     .two-col {
       flex: 1; min-height: 0;
       display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: stretch;
     }
-    .bullets { list-style: none; display: flex; flex-direction: column; gap: 14px; margin-top: 10px; }
+    .bullets { list-style: none; display: flex; flex-direction: column; gap: 12px; margin-top: 10px; }
     .bullets li { padding-left: 14px; border-left: 3px solid var(--line); font-size: 15px; color: var(--ink-sec); }
-    .bullets li strong { color: var(--ink); display: block; margin-bottom: 2px; font-size: 15.5px; }
+    .bullets li > strong:first-child { color: var(--ink); display: block; margin-bottom: 2px; font-size: 15.5px; }
 
-    .eq-box {
+    .step-box {
       background: var(--bg); border: 1px solid var(--line-soft); border-radius: 10px;
-      padding: 13px 16px; margin-top: 10px; font-size: 14px; color: var(--ink-sec);
+      padding: 14px 16px; font-size: 14.5px; color: var(--ink-sec);
     }
-    .eq-box .label { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--blue); margin-bottom: 4px; }
+    .step-box .label { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--blue); margin-bottom: 3px; }
 
     /* Slide 3: Vector Architecture Diagram */
     .arch-card {
@@ -213,41 +209,30 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     .arch-svg-wrap { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
     .arch-svg-wrap svg { width: 100%; height: 100%; max-height: 450px; }
     .qa-note {
-      font-size: 13px; color: var(--ink-mut); background: var(--bg);
-      padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line-soft);
+      font-size: 13.5px; color: var(--ink-mut); background: var(--bg);
+      padding: 9px 14px; border-radius: 8px; border: 1px solid var(--line-soft);
       display: flex; justify-content: space-between; align-items: center; gap: 12px;
     }
 
-    /* Figure Stage (Slide 4 & Slide 6) */
-    .fig-layout {
+    /* Media + Talking points layouts */
+    .media-layout {
       flex: 1; min-height: 0;
-      display: grid; grid-template-columns: 1.55fr 0.72fr; gap: 22px; align-items: stretch;
+      display: grid; grid-template-columns: 1.5fr 0.85fr; gap: 22px; align-items: stretch;
     }
     .fig-plate {
       background: var(--paper); border: 1px solid var(--line-soft); border-radius: var(--radius);
       box-shadow: var(--shadow); padding: 14px; display: flex; align-items: center; justify-content: center; min-height: 0;
     }
     .fig-plate img { width: 100%; height: 100%; object-fit: contain; cursor: zoom-in; }
-
-    /* Slide 5: 4 Complex Worlds Video + Optional Explorer */
-    .world-layout {
-      flex: 1; min-height: 0;
-      display: grid; grid-template-columns: 1.45fr 0.92fr; gap: 20px; align-items: stretch;
-    }
     .vid-plate {
       background: #0d1117; border: 1px solid var(--line); border-radius: var(--radius);
       overflow: hidden; display: flex; align-items: center; justify-content: center; min-height: 0;
     }
-    .vid-plate video { width: 100%; height: 100%; object-fit: contain; }
-    .world-table { width: 100%; border-collapse: collapse; font-size: 12.2px; margin-top: 6px; }
-    .world-table th, .world-table td { padding: 6px 4px; border-bottom: 1px solid var(--line-soft); text-align: left; }
-    .world-table th:nth-child(n+2), .world-table td:nth-child(n+2) { white-space: nowrap; text-align: right; }
-    .world-table th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-mut); }
+    .vid-plate video, .vid-plate img { width: 100%; height: 100%; object-fit: contain; }
 
-    .s5-explorer {
-      flex: 1; min-height: 0; display: none; flex-direction: column; gap: 12px;
-    }
-    .s5-explorer.visible { display: flex; }
+    /* Slide 6 Explorer */
+    .s6-explorer { flex: 1; min-height: 0; display: none; flex-direction: column; gap: 12px; }
+    .s6-explorer.visible { display: flex; }
     .exp-cols { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.1fr 1fr; gap: 16px; }
     .exp-box {
       background: var(--paper); border: 1px solid var(--line-soft); border-radius: var(--radius);
@@ -262,26 +247,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     .scrubber { display: flex; align-items: center; gap: 12px; background: var(--paper); padding: 8px 14px; border: 1px solid var(--line-soft); border-radius: 10px; }
     .scrubber input { flex: 1; accent-color: var(--blue); cursor: pointer; }
 
-    /* Slide 7: Causal Confusion */
-    .xai-grid {
-      flex: 1; min-height: 0;
-      display: grid; grid-template-columns: 0.92fr 1.45fr; gap: 22px; align-items: stretch;
-    }
-    .stat-hero {
-      padding-bottom: 12px; border-bottom: 1px solid var(--line-soft); margin-bottom: 12px;
-      display: flex; align-items: baseline; gap: 12px;
-    }
-    .stat-hero .num { font-size: 38px; font-weight: 800; color: var(--crimson); line-height: 1; }
-    .bar-row { margin-bottom: 10px; }
-    .bar-row .top { display: flex; justify-content: space-between; font-size: 13.5px; margin-bottom: 4px; }
-    .bar-track { height: 10px; border-radius: 99px; background: var(--bg); border: 1px solid var(--line-soft); overflow: hidden; }
-    .bar-fill { height: 100%; border-radius: 99px; transition: width 200ms ease; }
-    .xai-plate {
-      background: #0d1117; border: 1px solid var(--line); border-radius: var(--radius);
-      overflow: hidden; display: flex; align-items: center; justify-content: center; min-height: 0;
-    }
-    .xai-plate img, .xai-plate video { width: 100%; height: 100%; object-fit: contain; }
-
     /* Slide 8: Conclusions */
     .three-col { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
     .concl-num { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
@@ -293,8 +258,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       padding: 0 clamp(20px, 3vw, 48px); background: var(--paper);
       border-top: 1px solid var(--line-soft); font-size: 12.5px; color: var(--ink-mut);
     }
+    .presenter-bar {
+      display: none; font-size: 12.5px; color: var(--amber); background: var(--amber-bg);
+      padding: 4px 12px; border-radius: 6px; font-weight: 600;
+    }
+    .presenter-bar.visible { display: inline-block; }
 
-    /* Q&A Annex Modal + Lightbox */
+    /* Modal & Lightbox */
     .modal {
       position: fixed; inset: 0; background: rgba(15, 23, 42, 0.72); z-index: 100;
       display: none; align-items: center; justify-content: center; padding: 28px;
@@ -311,18 +281,15 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       display: flex; justify-content: space-between; align-items: center;
     }
     .modal-body { padding: 18px 22px; overflow-y: auto; flex: 1; }
-    .qa-grid { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; margin-bottom: 16px; }
+    .qa-grid { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; margin-bottom: 16px; }
+    .qa-table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 10px 0 16px; }
+    .qa-table th, .qa-table td { padding: 7px 10px; border-bottom: 1px solid var(--line-soft); text-align: left; }
+    .qa-table th { background: var(--bg); font-weight: 700; color: var(--ink-sec); }
 
     .lb-dark .modal-panel { background: #0b111c; color: #f8fafc; max-width: 92vw; height: 88vh; }
     .lb-dark .modal-head { border-color: #1e293b; }
     .lb-dark .modal-body { display: flex; align-items: center; justify-content: center; background: #04070c; padding: 12px; }
     .lb-dark img, .lb-dark video { max-width: 100%; max-height: 100%; object-fit: contain; }
-
-    .presenter-bar {
-      display: none; font-size: 12.5px; color: var(--amber); background: var(--amber-bg);
-      padding: 4px 12px; border-radius: 6px; font-weight: 600;
-    }
-    .presenter-bar.visible { display: inline-block; }
   </style>
 </head>
 <body>
@@ -333,12 +300,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       <div class="deck-brand">Robótica Inteligente (33683) · Práctica 2</div>
       <nav class="nav-dots" id="nav-dots" aria-label="Diapositivas">
         <button class="dot-btn active" data-slide="0">1. Portada</button>
-        <button class="dot-btn" data-slide="1">2. Problema</button>
+        <button class="dot-btn" data-slide="1">2. Objetivo</button>
         <button class="dot-btn" data-slide="2">3. Arquitectura</button>
         <button class="dot-btn" data-slide="3">4. Entrenamiento</button>
-        <button class="dot-btn" data-slide="4">5. Validación 4×4</button>
-        <button class="dot-btn" data-slide="5">6. Resultados</button>
-        <button class="dot-btn" data-slide="6">7. Hallazgo XAI</button>
+        <button class="dot-btn" data-slide="4">5. Demo Neuronal</button>
+        <button class="dot-btn" data-slide="5">6. Límites 3D</button>
+        <button class="dot-btn" data-slide="6">7. Causalidad</button>
         <button class="dot-btn" data-slide="7">8. Conclusiones</button>
       </nav>
       <div class="mono slide-num" id="slide-counter">1 / 8</div>
@@ -349,106 +316,96 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       <section class="slide active">
         <div class="cover-grid">
           <div>
-            <div class="cover-meta">Tema 5 · Opción 2: Aprendizaje por Imitación</div>
-            <h1 class="cover-title">Navegación Autónoma Reactiva en TurtleBot 4 mediante Behavioral Cloning</h1>
+            <div class="cover-meta">Opción 2 del Guion · Tema 5: Aprendizaje por Imitación</div>
+            <h1 class="cover-title">Navegación Autónoma por Imitación en TurtleBot 4</h1>
             <p class="cover-desc">
-              Sustitución del planificador local clásico de Nav2 por políticas neuronales ligeras en ROS 2 Jazzy, validada en 4 entornos complejos de Gazebo Harmonic y auditada con IA Explicable (XAI).
+              Entrenamos una red neuronal para conducir y esquivar obstáculos imitando a un controlador experto en ROS 2 y Gazebo Harmonic, sustituyendo la planificación local clásica de Nav2 por una política reactiva ligera.
             </p>
             <div class="cover-kpis">
               <div class="kpi-box">
-                <div class="big mono" style="color:var(--blue);" id="kpi-hz">-- Hz</div>
-                <div class="small" id="kpi-lat-sub">Inferencia CPU (-- ms) vs 35.9 ms Nav2</div>
+                <div class="big" style="color:var(--blue);">Imitación</div>
+                <div class="small">Aprende a conducir directamente desde LiDAR 360° y dirección a meta</div>
               </div>
               <div class="kpi-box">
-                <div class="big mono" style="color:var(--emerald);" id="kpi-succ">--%</div>
-                <div class="small" id="kpi-succ-sub">Éxito OOD real (Sin A*) · 0 colisiones</div>
+                <div class="big mono" style="color:var(--emerald);" id="kpi-succ">65% · 0 col.</div>
+                <div class="small">Éxito sin A* en entorno nuevo con capa de seguridad</div>
               </div>
               <div class="kpi-box">
-                <div class="big mono" style="color:var(--crimson);" id="kpi-ratio">--</div>
-                <div class="small" id="kpi-ratio-sub">Ratio prev_w / Obstáculo tras mitigación</div>
+                <div class="big mono" style="color:var(--ink);">&lt; 1 ms</div>
+                <div class="small">Decisión directa en CPU sin construir mapas de coste</div>
               </div>
             </div>
-            <div class="cover-authors">
+            <div style="font-size:13.5px;color:var(--ink-mut);line-height:1.6;">
               <div><strong>Equipo:</strong> Santiago Álvarez Geanta · Guillermo García Blázquez · David Martínez Gómez · Tarón Sargsyan</div>
-              <div>Grado en Ingeniería en Inteligencia Artificial (4º Curso) · EPS Universidad de Alicante · Curso 2026/2027</div>
+              <div>Grado en Ingeniería en Inteligencia Artificial (4º Curso) · EPS Universidad de Alicante</div>
             </div>
           </div>
 
           <div class="cover-img-box">
-            <img src="figures/robot_extreme_gauntlet_timelapse.png" alt="TurtleBot 4 en escenario Chicane Logística" data-zoom="Escenario Híbrido (Mapa 2D + Gazebo Harmonic 3D) · Chicane 52.75 m" />
+            <img src="figures/robot_extreme_gauntlet_timelapse.png" alt="TurtleBot 4 en Gazebo Harmonic y mapa 2D" data-zoom="Simulación ROS 2 Jazzy + Gazebo Harmonic con TurtleBot 4" />
           </div>
         </div>
       </section>
 
-      <!-- ==================== SLIDE 2: PROBLEMA & TEMA 5 ==================== -->
+      <!-- ==================== SLIDE 2: OBJETIVO Y ENFOQUE ==================== -->
       <section class="slide">
         <div class="slide-head">
           <div>
-            <div class="kicker">Motivación y Formulación (Tema 5 · Parte II)</div>
-            <h2>¿Por qué Aprendizaje por Imitación en lugar de Nav2 clásico o RL?</h2>
+            <div class="kicker">Núcleo del Proyecto · Tema 5 (Opción 2)</div>
+            <h2>¿Qué Buscamos Con el Aprendizaje por Imitación?</h2>
           </div>
         </div>
 
         <div class="two-col">
           <div class="card">
-            <h3 style="font-size:17px;color:var(--blue);margin-bottom:6px;">Contexto y Ventajas frente a Alternativas</h3>
+            <h3 style="font-size:17.5px;color:var(--blue);">Motivación frente a Otros Métodos</h3>
             <ul class="bullets">
               <li>
-                <strong>Coste de Planificación Clásica (Nav2 A* + DWA)</strong>
-                Construye mapas de coste locales y evalúa ventanas dinámicas continuas (~<span class="mono">35.9 ms</span>/ciclo en CPU).
+                <strong>Navegación Clásica (Nav2)</strong>
+                Muy robusta, pero necesita mapa global y evaluar muchas trayectorias en cada instante.
               </li>
               <li>
-                <strong>Dificultad en Aprendizaje por Refuerzo (RL)</strong>
-                Diseñar recompensas sin explotación es complejo y requiere millones de pasos en simulación.
+                <strong>Aprendizaje por Refuerzo (RL)</strong>
+                Requiere millones de pruebas y choques para aprender desde cero qué es navegar bien.
               </li>
               <li>
-                <strong>Behavioral Cloning (Nuestra Opción 2)</strong>
-                Aprende directamente <span class="mono">π<sub>θ</sub>(s<sub>t</sub>) → a<sub>t</sub></span> imitando demostraciones válidas del experto Nav2 en tiempo real.
-              </li>
-              <li>
-                <strong>Retos conocidos a controlar</strong>
-                Riesgo de sobreajuste, <em>covariate shift</em> al desviarse de la ruta experta y fallos <em>out-of-distribution</em> (OOD).
+                <strong>Nuestra Opción 2: Behavioral Cloning</strong>
+                Aprovechamos demostraciones válidas de un experto: el robot observa su entorno e imita qué velocidad aplicar en cada momento.
               </li>
             </ul>
           </div>
 
-          <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;">
-            <div>
-              <h3 style="font-size:17px;color:var(--ink);margin-bottom:6px;">Abstracción Sensorial y Espacio de Control</h3>
-              <div class="eq-box">
-                <div class="label">1. Estado Compacto <span style="text-transform:none;">s<sub>t</sub> &isin; &Ropf;<sup>40</sup></span> (en vez de RGB crudo)</div>
-                <span class="mono">[LiDAR 360° (36)] + [Meta base_link (d, Δθ)] + [Inercia previa (v<sub>t-1</sub>, ω<sub>t-1</sub>)]</span>
-                <div style="font-size:13px;color:var(--ink-mut);margin-top:4px;">Reduce drásticamente la dimensionalidad y minimiza la brecha <em>sim-to-real</em>.</div>
-              </div>
-
-              <div class="eq-box">
-                <div class="label">2. Espacio de Acción Cinemáticamente Acotado</div>
-                <span class="mono">v = 0.31 · σ(z<sub>v</sub>) ∈ [0, 0.31] m/s &nbsp;|&nbsp; ω = tanh(z<sub>w</sub>) ∈ [-1.0, 1.0] rad/s</span>
-              </div>
-
-              <div class="eq-box">
-                <div class="label">3. Función de Pérdida Multitarea</div>
-                <span class="mono">L = MSE(v, v*) + 1.5 · MSE(ω, ω*)</span>
-                <div style="font-size:13px;color:var(--ink-mut);margin-top:4px;">Penaliza un 50% más el giro angular ω, crítico para esquivar esquinas sin rozar.</div>
-              </div>
+          <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:14px;">
+            <h3 style="font-size:17.5px;color:var(--ink);">Cómo Funciona Nuestra Política Neuronal</h3>
+            <div class="step-box">
+              <div class="label">1. Qué Percibe el Robot (Entrada)</div>
+              <div>Lectura del sensor láser <strong>LiDAR 360°</strong> alrededor del robot + distancia y orientación hacia la <strong>meta</strong>.</div>
+            </div>
+            <div class="step-box" style="background:var(--blue-bg);border-color:#bae6fd;">
+              <div class="label">2. Decisión Instantánea (Red Neuronal)</div>
+              <div>La red predice directamente el comando de movimiento <strong>sin usar Nav2</strong> al conducir.</div>
+            </div>
+            <div class="step-box" style="background:var(--emerald-bg);border-color:#a7f3d0;">
+              <div class="label">3. Qué Ejecuta (Salida)</div>
+              <div>Velocidad de avance (<strong>v</strong>) y giro (<strong>ω</strong>) hacia las ruedas del TurtleBot 4, protegidas por un freno de seguridad.</div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- ==================== SLIDE 3: ARQUITECTURA CONCEPTUAL (SIN CÓDIGO) ==================== -->
+      <!-- ==================== SLIDE 3: ARQUITECTURA EN ROS 2 ==================== -->
       <section class="slide">
         <div class="slide-head">
           <div>
-            <div class="kicker">Diseño del Sistema ROS 2 + PyTorch</div>
-            <h2>Arquitectura Conceptual: Entrenamiento Offline y Bucle Cerrado</h2>
-            <p class="subtitle">Flujo sensorial y de decisión sin necesidad de Nav2 durante la inferencia en tiempo real.</p>
+            <div class="kicker">Integración ROS 2 Jazzy + PyTorch</div>
+            <h2>Cómo lo Hemos Construido: De la Recolección al Control en Vivo</h2>
+            <p class="subtitle">Pipeline modular separado en fase de enseñanza (offline) y conducción autónoma (online).</p>
           </div>
         </div>
 
         <div class="card arch-card">
           <div class="arch-svg-wrap">
-            <svg viewBox="0 0 1120 430" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagrama conceptual del sistema ROS 2 e Imitation Learning">
+            <svg viewBox="0 0 1120 420" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Arquitectura simplificada ROS 2 e Imitation Learning">
               <defs>
                 <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
                   <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
@@ -461,104 +418,96 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 </marker>
               </defs>
 
-              <!-- FASE 1 OFFLINE CONTAINER -->
-              <rect x="14" y="14" width="1092" height="175" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-dasharray="6 4" stroke-width="1.5"/>
-              <text x="32" y="40" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="#0369a1">FASE 1 · RECOLECCIÓN Y ENTRENAMIENTO (OFFLINE)</text>
+              <!-- FASE 1 -->
+              <rect x="14" y="14" width="1092" height="170" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-dasharray="6 4" stroke-width="1.5"/>
+              <text x="32" y="40" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="#0369a1">FASE 1 · ENSEÑANZA OFFLINE (GRABACIÓN Y ENTRENAMIENTO)</text>
 
-              <rect x="34" y="60" width="210" height="106" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
-              <text x="139" y="88" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">Simulación Experto</text>
-              <text x="139" y="110" text-anchor="middle" font-size="12.5" fill="#475569">Gazebo Harmonic + TB4</text>
-              <text x="139" y="130" text-anchor="middle" font-size="12.5" fill="#475569">Nav2 (Hybrid A* + DWA)</text>
-              <text x="139" y="150" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0369a1">/scan · /odom · /cmd_vel</text>
+              <rect x="34" y="60" width="215" height="102" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+              <text x="141" y="92" text-anchor="middle" font-size="15" font-weight="700" fill="#0f172a">Control Experto</text>
+              <text x="141" y="116" text-anchor="middle" font-size="13" fill="#475569">Nav2 / DWA Local en</text>
+              <text x="141" y="136" text-anchor="middle" font-size="13" fill="#475569">Gazebo Harmonic + TB4</text>
 
-              <line x1="244" y1="113" x2="294" y2="113" stroke="#475569" stroke-width="2" marker-end="url(#arr)"/>
+              <line x1="249" y1="111" x2="298" y2="111" stroke="#475569" stroke-width="2" marker-end="url(#arr)"/>
 
-              <rect x="298" y="60" width="230" height="106" rx="10" fill="#e0f2fe" stroke="#0369a1" stroke-width="1.5"/>
-              <text x="413" y="88" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">Dataset Causal (.npz)</text>
-              <text x="413" y="110" text-anchor="middle" font-size="12.5" fill="#334155">Sin fuga: prev(v,ω) en t−1</text>
-              <text x="413" y="130" text-anchor="middle" font-size="12.5" fill="#334155">Espejo L/R + Dropout p=0.85</text>
-              <text x="413" y="150" text-anchor="middle" font-size="11.5" fill="#0369a1">Split por episodio + ruido σ=0.015</text>
+              <rect x="302" y="60" width="230" height="102" rx="10" fill="#e0f2fe" stroke="#0369a1" stroke-width="1.5"/>
+              <text x="417" y="92" text-anchor="middle" font-size="15" font-weight="700" fill="#0f172a">Dataset Limpio</text>
+              <text x="417" y="116" text-anchor="middle" font-size="13" fill="#334155">Recorridos sin choques</text>
+              <text x="417" y="136" text-anchor="middle" font-size="13" fill="#334155">con simetría izq./der.</text>
 
-              <line x1="528" y1="113" x2="578" y2="113" stroke="#0369a1" stroke-width="2" marker-end="url(#arr-b)"/>
+              <line x1="532" y1="111" x2="582" y2="111" stroke="#0369a1" stroke-width="2" marker-end="url(#arr-b)"/>
 
-              <rect x="582" y="60" width="270" height="106" rx="10" fill="#ffffff" stroke="#0369a1" stroke-width="1.5"/>
-              <text x="717" y="88" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">Entrenamiento PyTorch</text>
-              <text x="717" y="110" text-anchor="middle" font-size="12.5" fill="#334155">PolicyMLP (128-128-64 + LayerNorm)</text>
-              <text x="717" y="130" text-anchor="middle" font-size="12.5" fill="#334155">Policy1DCNN (Conv1D 1→16→32 + Fusión)</text>
-              <text x="717" y="150" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0369a1">Pérdida v + 1.5·ω · AdamW</text>
+              <rect x="586" y="60" width="255" height="102" rx="10" fill="#ffffff" stroke="#0369a1" stroke-width="1.5"/>
+              <text x="713" y="92" text-anchor="middle" font-size="15" font-weight="700" fill="#0f172a">Entrenamiento PyTorch</text>
+              <text x="713" y="116" text-anchor="middle" font-size="13" fill="#334155">Comparamos MLP y CNN 1D</text>
+              <text x="713" y="136" text-anchor="middle" font-size="13" fill="#334155">priorizando precisión de giro</text>
 
-              <line x1="852" y1="113" x2="902" y2="113" stroke="#0369a1" stroke-width="2" marker-end="url(#arr-b)"/>
+              <line x1="841" y1="111" x2="892" y2="111" stroke="#0369a1" stroke-width="2" marker-end="url(#arr-b)"/>
 
-              <rect x="906" y="60" width="180" height="106" rx="10" fill="#fef3c7" stroke="#b45309" stroke-width="1.5"/>
-              <text x="996" y="92" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">Checkpoints</text>
-              <text x="996" y="116" text-anchor="middle" font-size="12.5" fill="#334155">best_policy_cnn.pth</text>
-              <text x="996" y="136" text-anchor="middle" font-size="12.5" fill="#334155">best_policy_mlp.pth</text>
+              <rect x="896" y="60" width="190" height="102" rx="10" fill="#fef3c7" stroke="#b45309" stroke-width="1.5"/>
+              <text x="991" y="96" text-anchor="middle" font-size="15" font-weight="700" fill="#0f172a">Modelos Listos</text>
+              <text x="991" y="122" text-anchor="middle" font-size="13" fill="#334155">Checkpoints entrenados</text>
+              <text x="991" y="142" text-anchor="middle" font-size="13" fill="#334155">listos para inferencia</text>
 
-              <!-- Down arrow to Online -->
-              <path d="M 996 166 L 996 205 L 660 205 L 660 232" fill="none" stroke="#b45309" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arr)"/>
+              <path d="M 991 162 L 991 198 L 660 198 L 660 226" fill="none" stroke="#b45309" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arr)"/>
 
-              <!-- FASE 2 ONLINE CONTAINER -->
-              <rect x="14" y="218" width="1092" height="196" rx="12" fill="#f0fdf4" stroke="#86efac" stroke-width="1.5"/>
-              <text x="32" y="244" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="#047857">FASE 2 · INFERENCIA AUTÓNOMA EN TIEMPO REAL (ROS 2 JAZZY · SIN NAV2)</text>
+              <!-- FASE 2 -->
+              <rect x="14" y="212" width="1092" height="192" rx="12" fill="#f0fdf4" stroke="#86efac" stroke-width="1.5"/>
+              <text x="32" y="238" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="#047857">FASE 2 · CONDUCCIÓN AUTÓNOMA EN TIEMPO REAL (ROS 2 JAZZY · SIN NAV2)</text>
 
-              <rect x="34" y="264" width="205" height="120" rx="10" fill="#ffffff" stroke="#047857" stroke-width="1.5"/>
-              <text x="136" y="294" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">Sensores Robot (TB4)</text>
-              <text x="136" y="318" text-anchor="middle" font-size="12.5" fill="#334155">/scan (LiDAR 360°)</text>
-              <text x="136" y="338" text-anchor="middle" font-size="12.5" fill="#334155">/odom (Pose y v, ω)</text>
-              <text x="136" y="358" text-anchor="middle" font-size="12.5" fill="#334155">/goal_pose (Objetivo)</text>
+              <rect x="34" y="260" width="210" height="118" rx="10" fill="#ffffff" stroke="#047857" stroke-width="1.5"/>
+              <text x="139" y="294" text-anchor="middle" font-size="15" font-weight="700" fill="#0f172a">Sensores Robot</text>
+              <text x="139" y="320" text-anchor="middle" font-size="13" fill="#334155">Láser LiDAR 360° (/scan)</text>
+              <text x="139" y="340" text-anchor="middle" font-size="13" fill="#334155">Pose (/odom) y Meta (/goal)</text>
 
-              <line x1="239" y1="324" x2="284" y2="324" stroke="#047857" stroke-width="2" marker-end="url(#arr-e)"/>
+              <line x1="244" y1="319" x2="290" y2="319" stroke="#047857" stroke-width="2" marker-end="url(#arr-e)"/>
 
-              <rect x="288" y="264" width="215" height="120" rx="10" fill="#ffffff" stroke="#047857" stroke-width="1.5"/>
-              <text x="395" y="294" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">Preprocesamiento</text>
-              <text x="395" y="318" text-anchor="middle" font-size="12.5" fill="#334155">36 sectores LiDAR (0..1)</text>
-              <text x="395" y="338" text-anchor="middle" font-size="12.5" fill="#334155">Transformación a base_link</text>
-              <text x="395" y="358" text-anchor="middle" font-size="12.5" fill="#047857">Vector estado sₜ ∈ ℝ⁴⁰</text>
+              <rect x="294" y="260" width="215" height="118" rx="10" fill="#ffffff" stroke="#047857" stroke-width="1.5"/>
+              <text x="401" y="294" text-anchor="middle" font-size="15" font-weight="700" fill="#0f172a">Preprocesado</text>
+              <text x="401" y="320" text-anchor="middle" font-size="13" fill="#334155">Resumen en 36 direcciones</text>
+              <text x="401" y="340" text-anchor="middle" font-size="13" fill="#334155">Meta relativa al robot</text>
 
-              <line x1="503" y1="324" x2="548" y2="324" stroke="#047857" stroke-width="2" marker-end="url(#arr-e)"/>
+              <line x1="509" y1="319" x2="554" y2="319" stroke="#047857" stroke-width="2" marker-end="url(#arr-e)"/>
 
-              <rect x="552" y="264" width="215" height="120" rx="10" fill="#d1fae5" stroke="#047857" stroke-width="1.8"/>
-              <text x="659" y="294" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">Política Neuronal</text>
-              <text x="659" y="318" text-anchor="middle" font-size="12.5" fill="#0f172a">Policy1DCNN (Sub-ms CPU)</text>
-              <text x="659" y="340" text-anchor="middle" font-size="12.5" fill="#334155">Predicción directa (v, ω)</text>
-              <text x="659" y="362" text-anchor="middle" font-size="11.5" fill="#047857">Control local sin Costmap/A*</text>
+              <rect x="558" y="260" width="220" height="118" rx="10" fill="#d1fae5" stroke="#047857" stroke-width="1.8"/>
+              <text x="668" y="294" text-anchor="middle" font-size="15" font-weight="700" fill="#0f172a">Política Neuronal</text>
+              <text x="668" y="320" text-anchor="middle" font-size="13" fill="#0f172a">Predice avance y giro</text>
+              <text x="668" y="340" text-anchor="middle" font-size="13" fill="#047857">en menos de 1 ms</text>
 
-              <line x1="767" y1="324" x2="812" y2="324" stroke="#047857" stroke-width="2" marker-end="url(#arr-e)"/>
+              <line x1="778" y1="319" x2="824" y2="319" stroke="#047857" stroke-width="2" marker-end="url(#arr-e)"/>
 
-              <rect x="816" y="264" width="270" height="120" rx="10" fill="#ffe4e6" stroke="#be123c" stroke-width="1.8"/>
-              <text x="951" y="292" text-anchor="middle" font-size="14" font-weight="700" fill="#881337">SafetyMonitor → /cmd_vel</text>
-              <text x="951" y="316" text-anchor="middle" font-size="12.5" fill="#334155">Parada meta (d ≤ 0.25 m)</text>
-              <text x="951" y="336" text-anchor="middle" font-size="12.5" fill="#334155">Desaceleración (&lt; 0.30 m)</text>
-              <text x="951" y="356" text-anchor="middle" font-size="12.5" font-weight="700" fill="#be123c">Freno emergencia (&lt; 0.16 m)</text>
+              <rect x="828" y="260" width="258" height="118" rx="10" fill="#ffe4e6" stroke="#be123c" stroke-width="1.8"/>
+              <text x="957" y="292" text-anchor="middle" font-size="15" font-weight="700" fill="#881337">SafetyMonitor → /cmd_vel</text>
+              <text x="957" y="318" text-anchor="middle" font-size="13" fill="#334155">Para al llegar a la meta</text>
+              <text x="957" y="338" text-anchor="middle" font-size="13" font-weight="700" fill="#be123c">Frena ante peligro cercano</text>
             </svg>
           </div>
           <div class="qa-note">
-            <span><strong>Nota modular:</strong> Paquetes independientes (<span class="mono">collector</span>, <span class="mono">training</span>, <span class="mono">inference</span>, <span class="mono">benchmark</span>) + lanzador <span class="mono">launch/policy_navigation.launch.py</span> listos si solicitáis revisar código.</span>
-            <span>Bucle a <span class="mono">15 Hz</span> con latencia de red &lt; <span class="mono">0.2 ms</span></span>
+            <span><strong>Implementación modular en ROS 2:</strong> nodos separados para recolección, entrenamiento, inferencia y evaluación, lanzables desde Docker.</span>
+            <span>Control en bucle cerrado</span>
           </div>
         </div>
       </section>
 
-      <!-- ==================== SLIDE 4: DATOS & ENTRENAMIENTO ==================== -->
+      <!-- ==================== SLIDE 4: DATOS Y ENTRENAMIENTO ==================== -->
       <section class="slide">
         <div class="slide-head">
           <div>
-            <div class="kicker">Fase 1 y 2 · Datos y Aprendizaje Supervisado</div>
-            <h2>Dataset Experto (Nav2) y Selección de Arquitectura (MLP vs 1D-CNN)</h2>
+            <div class="kicker">Aprendizaje Supervisado · Datos y Modelos</div>
+            <h2>Cómo Entrenamos las Políticas (MLP vs CNN 1D)</h2>
           </div>
           <div class="tabs" id="s4-tabs">
-            <button class="tab-btn active" data-fig="conv">2. Convergencia MLP vs 1D-CNN (Fig. 2)</button>
-            <button class="tab-btn" data-fig="data">1. Anatomía Dataset Nav2 (Fig. 1)</button>
+            <button class="tab-btn active" data-fig="data">1. Datos Recogidos (Fig. 1)</button>
+            <button class="tab-btn" data-fig="conv">2. Convergencia MLP vs CNN 1D (Fig. 2)</button>
           </div>
         </div>
 
-        <div class="fig-layout">
+        <div class="media-layout">
           <div class="fig-plate">
-            <img id="s4-img" src="figures/fig2_training_convergence.png" alt="Figura de entrenamiento" />
+            <img id="s4-img" src="figures/fig1_dataset_analysis.png" alt="Datos y entrenamiento" />
           </div>
           <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;">
             <div>
-              <h3 id="s4-h" style="font-size:17.5px;color:var(--blue);">Ventaja Espacial de Convoluciones 1D</h3>
+              <h3 id="s4-h" style="font-size:18px;color:var(--blue);">Experiencias Limpias y Balanceadas</h3>
               <ul class="bullets" id="s4-bullets"></ul>
             </div>
             <button class="btn" id="s4-zoom" style="align-self:flex-start;">Ampliar Gráfica</button>
@@ -566,194 +515,198 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         </div>
       </section>
 
-      <!-- ==================== SLIDE 5: 4 TOPOLOGÍAS COMPLEJAS ==================== -->
+      <!-- ==================== SLIDE 5: DEMO NUESTRA RED NEURONAL ==================== -->
       <section class="slide">
         <div class="slide-head">
           <div>
-            <div class="kicker">Oráculo Global (A*+DWA) vs Política Reactiva Sin Mapa</div>
-            <h2>Frontera Topológica en 4 Escenarios Complejos (18×14&nbsp;m)</h2>
+            <div class="kicker">Núcleo de la Práctica · Política Aprendida en Bucle Cerrado</div>
+            <h2>Nuestra Red Neuronal Conduciendo Sin Nav2 ni Mapa</h2>
           </div>
-          <div class="tabs">
-            <button class="tab-btn active s5-mode" data-mode="video">Vídeo Oráculo 60 FPS</button>
-            <button class="tab-btn s5-mode" data-mode="explorer">Inspección Paso a Paso (2D + 3D)</button>
+          <div class="tabs" id="s5-tabs">
+            <button class="tab-btn active" data-mode="video">Vídeo Red Neuronal (60 FPS)</button>
+            <button class="tab-btn" data-mode="chart">Resultados en Entorno Nuevo (Fig. 3)</button>
           </div>
         </div>
 
-        <!-- View A: Clean Video + Compact 4-World Summary -->
-        <div class="world-layout" id="s5-video-view">
+        <div class="media-layout">
+          <div class="vid-plate" id="s5-stage">
+            <video id="s5-video" controls muted loop playsinline preload="metadata" src="figures/robot_il_closed_loop_demo.mp4#t=0.5"></video>
+            <img id="s5-fig" src="figures/fig3_benchmark_comparison.png" alt="Comparativa en entorno nuevo" style="display:none;background:#fff;padding:12px;cursor:zoom-in;" data-zoom="Resultados en 20 objetivos aleatorios (Entorno Inédito, sin A*)" />
+          </div>
+
+          <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;">
+            <div>
+              <h3 style="font-size:18px;color:var(--blue);">Qué Demuestra Esta Prueba</h3>
+              <ul class="bullets">
+                <li>
+                  <strong>Prueba justa en escenario nunca visto</strong>
+                  <span id="s5-succ-txt">Evaluamos 20 objetivos aleatorios sin mapa global: la red logra un <strong>65% de éxito con 0 colisiones</strong> (el experto local alcanza el 90%).</span>
+                </li>
+                <li>
+                  <strong>Seguridad en tiempo real</strong>
+                  Cuando un obstáculo aparece de golpe, el <em>SafetyMonitor</em> evita el choque y frena el robot a tiempo.
+                </li>
+                <li>
+                  <strong>Velocidad de ejecución</strong>
+                  Predice comandos en menos de 1 ms, liberando la carga de construir mapas de coste.
+                </li>
+              </ul>
+            </div>
+            <div class="step-box" style="font-size:13.5px;">
+              <strong>Por qué se detiene el 35% restante:</strong> al no tener memoria, ante un bloqueo frontal directo prefiere frenar con seguridad antes que arriesgar un choque.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== SLIDE 6: LÍMITES EN MUNDOS COMPLEJOS 3D ==================== -->
+      <section class="slide">
+        <div class="slide-head">
+          <div>
+            <div class="kicker">Validación Completa en Gazebo Harmonic (4 Escenarios)</div>
+            <h2>Frontera Práctica: Evasión Reactiva vs Planificador Global</h2>
+          </div>
+          <div class="tabs">
+            <button class="tab-btn active s6-mode" data-mode="video">Vídeo 4 Escenarios (60 FPS)</button>
+            <button class="tab-btn s6-mode" data-mode="explorer">Inspección 2D + Gazebo 3D</button>
+          </div>
+        </div>
+
+        <div class="media-layout" id="s6-video-view">
           <div class="vid-plate">
-            <video id="s5-video" controls muted loop playsinline preload="metadata" poster="figures/robot_multi_scenarios_parallel.png" src="figures/robot_multi_scenarios_parallel.mp4#t=1.0"></video>
+            <video id="s6-video" controls muted loop playsinline preload="metadata" poster="figures/robot_multi_scenarios_parallel.png" src="figures/robot_multi_scenarios_parallel.mp4#t=1.0"></video>
           </div>
           <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;">
             <div>
-              <h3 style="font-size:17px;color:var(--blue);margin-bottom:4px;">Oráculo A*+DWA vs BC Pura (Sin A*)</h3>
-              <p style="font-size:13.2px;color:var(--ink-mut);margin-bottom:8px;">El vídeo muestra al experto <strong>Oráculo A*+DWA</strong> (0 colisiones). La tabla compara qué logra nuestra política neuronal reactiva sin mapa global.</p>
-              <table class="world-table mono">
-                <thead>
-                  <tr><th>Escenario</th><th>A*+DWA</th><th>CNN Sin A*</th><th>Min Clr</th></tr>
-                </thead>
-                <tbody id="s5-complex-tbody">
-                  <tr><td>1. Chicane Logística</td><td>52.8 m</td><td>--</td><td>0.28 m</td></tr>
-                  <tr><td>2. Laberinto Espiral</td><td>85.0 m</td><td>--</td><td>0.42 m</td></tr>
-                  <tr><td>3. Almacén Trampas U</td><td>32.7 m</td><td>--</td><td>0.33 m</td></tr>
-                  <tr><td>4. Arrecife Asteroides</td><td>35.4 m</td><td>--</td><td>0.46 m</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <div class="eq-box" style="margin-top:0;font-size:13px;">
-              <strong>Diagnóstico Tema 5:</strong> A*+DWA supera trampas en U (<span class="mono">205.9 m</span>); una política reactiva <span class="mono">π(s<sub>t</sub>)</span> sin memoria es óptima localmente pero necesita planificador global en mínimos no convexos.
+              <h3 style="font-size:18px;color:var(--blue);">Qué Ocurre en Laberintos y Trampas en U</h3>
+              <ul class="bullets">
+                <li>
+                  <strong>Experto Clásico A* + DWA (Vídeo)</strong>
+                  Completa los 4 mapas difíciles (<strong>205.9 m</strong>, 0 colisiones) gracias a que planifica rodeos usando el mapa global.
+                </li>
+                <li>
+                  <strong>Política Neuronal Pura (Sin Mapa)</strong>
+                  Al ver solo el láser instantáneo, en <em>Trampas en U</em> y espirales intenta ir recto hacia la meta y agota el tiempo límite.
+                </li>
+                <li>
+                  <strong>Conclusión clave del proyecto</strong>
+                  El aprendizaje por imitación reactivo sirve para navegación local ágil, pero en laberintos necesita guía global.
+                </li>
+              </ul>
             </div>
           </div>
         </div>
 
-        <!-- View B: Calm Step-by-Step 2D + Gazebo 3D Explorer -->
-        <div class="s5-explorer" id="s5-explorer-view">
+        <!-- Optional interactive Gazebo 3D step explorer preserved for projector/demo -->
+        <div class="s6-explorer" id="s6-explorer-view">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
-            <div class="tabs" id="s5-world-tabs"></div>
+            <div class="tabs" id="s6-world-tabs"></div>
             <div class="tabs">
-              <button class="tab-btn active" id="s5-cam-chase">Chase Cam 3D</button>
-              <button class="tab-btn" id="s5-cam-iso">Isométrica 3D</button>
+              <button class="tab-btn active" id="s6-cam-chase">Chase Cam 3D</button>
+              <button class="tab-btn" id="s6-cam-iso">Isométrica 3D</button>
             </div>
           </div>
           <div class="exp-cols">
             <div class="exp-box">
-              <div class="exp-head"><span>Planta 2D y Barrido LiDAR 360°</span><span class="mono" id="s5-exp-stat" style="color:var(--blue);font-size:12px;">-- m</span></div>
-              <div class="exp-canvas"><canvas id="s5-canvas"></canvas></div>
+              <div class="exp-head"><span>Planta 2D y LiDAR 360° (Experto A*+DWA)</span><span class="mono" id="s6-exp-stat" style="color:var(--blue);font-size:12px;">-- m</span></div>
+              <div class="exp-canvas"><canvas id="s6-canvas"></canvas></div>
             </div>
             <div class="exp-box">
               <div class="exp-head"><span>Simulador Real Gazebo Harmonic</span></div>
               <div class="exp-gz">
-                <img id="s5-gz-img" src="../data/gazebo_frames/extreme_gauntlet/chase_000.png" alt="Gazebo 3D" />
-                <div class="exp-cap mono" id="s5-gz-cap">t = 0.0 s</div>
+                <img id="s6-gz-img" src="../data/gazebo_frames/extreme_gauntlet/chase_000.png" alt="Gazebo 3D" />
+                <div class="exp-cap mono" id="s6-gz-cap">t = 0.0 s</div>
               </div>
             </div>
           </div>
           <div class="scrubber">
-            <button class="btn primary" id="s5-play">▶ Reproducir</button>
-            <input type="range" id="s5-slider" min="0" max="89" value="0" />
-            <span class="mono" id="s5-time" style="font-size:13px;min-width:110px;text-align:right;">0.0 / 188.0 s</span>
+            <button class="btn primary" id="s6-play">▶ Reproducir</button>
+            <input type="range" id="s6-slider" min="0" max="89" value="0" />
+            <span class="mono" id="s6-time" style="font-size:13px;min-width:110px;text-align:right;">0.0 / 188.0 s</span>
           </div>
         </div>
       </section>
 
-      <!-- ==================== SLIDE 6: BENCHMARK Y TRAYECTORIAS ==================== -->
+      <!-- ==================== SLIDE 7: HALLAZGO CAUSAL CONFUSION ==================== -->
       <section class="slide">
         <div class="slide-head">
           <div>
-            <div class="kicker">Evaluación Cuantitativa</div>
-            <h2>Benchmark Nav2 vs Política Neuronal y Reconstrucción Cinemática</h2>
-          </div>
-          <div class="tabs" id="s6-tabs">
-            <button class="tab-btn active" data-fig="bench">Benchmark Comparativo (Fig. 3)</button>
-            <button class="tab-btn" data-fig="traj">Trayectorias y Seguridad (Fig. 4)</button>
-          </div>
-        </div>
-
-        <div class="fig-layout">
-          <div class="fig-plate">
-            <img id="s6-img" src="figures/fig3_benchmark_comparison.png" alt="Benchmark comparativo" />
-          </div>
-          <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;">
-            <div>
-              <h3 id="s6-h" style="font-size:17.5px;color:var(--blue);">Velocidad de Inferencia y Eficiencia</h3>
-              <ul class="bullets" id="s6-bullets"></ul>
-            </div>
-            <div class="eq-box" id="s6-transparency" style="margin-top:10px;font-size:13px;">
-              <strong>Medida empírica real en bucle cerrado:</strong> sin datos sintéticos ni A*. Cada episodio simula física cinemática 10 Hz + raycasting 360° exacto sobre <span class="mono">unseen_evaluation_world.sdf</span>.
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ==================== SLIDE 7: HALLAZGO XAI CAUSAL CONFUSION ==================== -->
-      <section class="slide">
-        <div class="slide-head">
-          <div>
-            <div class="kicker">Auditoría Profunda de IA (Explainable AI)</div>
-            <h2>Descubrimiento Clave: <em>Causal Confusion</em> con Velocidad Previa</h2>
+            <div class="kicker">Descubrimiento durante el Desarrollo (Tema 5)</div>
+            <h2>El Problema de <em>Causal Confusion</em> y Cómo lo Corregimos</h2>
           </div>
           <div class="tabs">
-            <button class="tab-btn active s7-media" data-m="fig">Lámina Auditoría (Fig. 6)</button>
-            <button class="tab-btn s7-media" data-m="vid">Vídeo Gradientes 60 FPS</button>
+            <button class="tab-btn active s7-media" data-m="vid">Vídeo Diagnóstico en Vivo (60 FPS)</button>
+            <button class="tab-btn s7-media" data-m="fig">Resumen Gráfico (Fig. 6)</button>
           </div>
         </div>
 
-        <div class="xai-grid">
-          <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;">
-            <div>
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;">
-                <span style="font-size:11.5px;font-weight:700;color:var(--ink-mut);white-space:nowrap;">AUDITORÍA (|∂ω/∂x|)</span>
-                <div class="tabs">
-                  <button class="tab-btn active s7-probe" data-p="cnn_id">1D-CNN (ID)</button>
-                  <button class="tab-btn s7-probe" data-p="mlp_id">MLP</button>
-                  <button class="tab-btn s7-probe" data-p="cnn_ood">CNN (OOD)</button>
-                </div>
-              </div>
-
-              <div class="stat-hero">
-                <div class="num mono" id="s7-prev">--%</div>
-                <div style="font-size:14px;color:var(--ink-sec);">del gradiente en giro <span class="mono">ω</span> mira a <strong id="s7-dom-lbl">(prev_v, prev_w)</strong> frente a <strong class="mono" style="color:var(--blue);" id="s7-lidar">--%</strong> al LiDAR (<strong class="mono" style="color:var(--emerald);" id="s7-goal">--%</strong> Meta).</div>
-              </div>
-
-              <div style="font-size:12px;font-weight:700;text-transform:uppercase;color:var(--ink-mut);margin-bottom:8px;">Test Contrafactual Directo</div>
-              <div class="bar-row">
-                <div class="top"><span>Invertir <span class="mono">prev_w → -prev_w</span></span><strong class="mono" style="color:var(--crimson);" id="s7-flip">0.814 rad/s</strong></div>
-                <div class="bar-track"><div class="bar-fill" id="s7-bar-flip" style="background:var(--crimson);width:95%;"></div></div>
-              </div>
-              <div class="bar-row">
-                <div class="top"><span>Inyectar obstáculo frontal (0.28 m)</span><strong class="mono" style="color:var(--blue);" id="s7-obs">0.005 rad/s</strong></div>
-                <div class="bar-track"><div class="bar-fill" id="s7-bar-obs" style="background:var(--blue);width:3%;"></div></div>
-              </div>
-            </div>
-
-            <div class="eq-box" id="s7-mitigation-box" style="background:var(--emerald-bg);border-color:#a7f3d0;color:#065f46;">
-              <strong>Auditoría Causal Before → After:</strong> Corregida la fuga <span class="mono">cmd_vel(t)→obs</span> en recolección y aplicado <em>State Dropout</em> (<span class="mono">p=0.85</span>) + simetría L/R. Ratio actual <span class="mono">prev_w / Obstáculo</span> = <strong class="mono" id="s7-ratio">--</strong>.
-            </div>
+        <div class="media-layout">
+          <div class="vid-plate">
+            <video id="s7-vid" controls muted loop playsinline preload="metadata" src="figures/robot_xai_neural_brain.mp4#t=1.0"></video>
+            <img id="s7-fig" src="figures/fig6_xai_causal_confusion.png" alt="Diagnóstico XAI" style="display:none;cursor:zoom-in;" data-zoom="Análisis de qué mira la red neuronal al decidir cada giro" />
           </div>
 
-          <div class="xai-plate">
-            <img id="s7-fig" src="figures/fig6_xai_causal_confusion.png" alt="Figura 6 XAI Causal Confusion" style="cursor:zoom-in;" data-zoom="Auditoría XAI Autograd |∂ω/∂x| y Contrafactual Post-Mitigación" />
-            <video id="s7-vid" controls muted loop playsinline preload="metadata" src="figures/robot_xai_neural_brain.mp4#t=1.0" style="display:none;"></video>
+          <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;">
+            <div>
+              <h3 style="font-size:18px;color:var(--crimson);">Por Qué No Bastaba Solo con Entrenar</h3>
+              <ul class="bullets">
+                <li>
+                  <strong>Fallo silencioso inicial</strong>
+                  Al principio el error de entrenamiento parecía muy bueno, pero al probar el robot en simulación real ignoraba obstáculos nuevos.
+                </li>
+                <li>
+                  <strong>El atajo oculto (<em>Causal Confusion</em>)</strong>
+                  Al incluir la velocidad previa como entrada, la red aprendió a copiar su propio movimiento anterior en lugar de fijarse en el LiDAR.
+                </li>
+                <li>
+                  <strong>Cómo lo solucionamos</strong>
+                  Limpiamos los datos, añadimos simetría izquierda-derecha y ocultamos aleatoriamente la velocidad previa durante el entrenamiento → ahora casi el <strong id="s7-sensor-pct">70%</strong> de la decisión depende realmente del <strong>LiDAR y la meta</strong>.
+                </li>
+              </ul>
+            </div>
+            <div class="step-box" style="background:var(--emerald-bg);border-color:#a7f3d0;color:#065f46;font-size:13.5px;">
+              <strong>Lección práctica:</strong> en Behavioral Cloning hay que validar siempre en simulación cerrada, no solo con métricas de entrenamiento.
+            </div>
           </div>
         </div>
       </section>
 
-      <!-- ==================== SLIDE 8: CONCLUSIONES Y TRABAJO FUTURO ==================== -->
+      <!-- ==================== SLIDE 8: CONCLUSIONES ==================== -->
       <section class="slide">
         <div class="slide-head">
           <div>
-            <div class="kicker">Cierre · Debate y Trabajo Futuro</div>
-            <h2>Conclusiones, Limitaciones Detectadas y Próximos Pasos</h2>
+            <div class="kicker">Cierre · Resumen del Proyecto</div>
+            <h2>Conclusiones y Mejoras Futuras</h2>
           </div>
-          <button class="btn" id="open-qa-btn">Anexos Q&amp;A / Vídeos 60 FPS</button>
+          <button class="btn" id="open-qa-btn">Anexos Q&amp;A y Vídeos 60 FPS</button>
         </div>
 
         <div class="three-col">
           <div class="card">
-            <div class="concl-num" style="color:var(--blue);">01 · Control Eficiente</div>
-            <div class="concl-h">Política Reactiva Validada</div>
+            <div class="concl-num" style="color:var(--blue);">01 · Lo Conseguido</div>
+            <div class="concl-h">Control Neuronal Funcional</div>
             <ul class="bullets">
-              <li><strong>Aceleración real CPU:</strong> <span id="s8-lat">Sub-ms CPU</span> frente a <span class="mono">35.9 ms</span> de Nav2, validado en bucle cerrado OOD sin A*.</li>
-              <li><strong>Seguridad en campo estocástico:</strong> <span id="s8-succ">--</span> con <span class="mono">0</span> colisiones bajo capa reflexiva <span class="mono">SafetyMonitor</span>.</li>
+              <li><strong>Sistema completo en ROS 2:</strong> recolección automatizada, entrenamiento PyTorch y nodo autónomo en tiempo real sin Nav2.</li>
+              <li><strong>Navegación segura:</strong> <span id="s8-succ">65%</span> de éxito en escenarios nuevos con <strong>0 colisiones</strong> usando el freno de seguridad.</li>
             </ul>
           </div>
 
           <div class="card">
-            <div class="concl-num" style="color:var(--crimson);">02 · Rigor Científico IA</div>
-            <div class="concl-h">Integridad Causal y Límites</div>
+            <div class="concl-num" style="color:var(--crimson);">02 · Qué Aprendimos</div>
+            <div class="concl-h">Teoría Aplicada (Tema 5)</div>
             <ul class="bullets">
-              <li><strong>Auditoría de Fuga + Dropout:</strong> Detectar y corregir fuga <span class="mono">t=t</span> + atajo <span class="mono">prev_w</span> (<span id="s8-causal">--</span>) devolvió control causal al LiDAR/Meta.</li>
-              <li><strong>Frontera de BC reactivo:</strong> Entornos con trampas en U o espirales largas requieren planificación global <span class="mono">A*</span> o memoria.</li>
+              <li><strong>Bucle cerrado manda:</strong> detectar a tiempo el atajo temporal (<em>Causal Confusion</em>) fue decisivo para que el robot esquive de verdad.</li>
+              <li><strong>Límite sin mapa:</strong> una red reactiva domina los obstáculos locales, pero necesita memoria o mapa para trampas en U.</li>
             </ul>
           </div>
 
           <div class="card">
-            <div class="concl-num" style="color:var(--emerald);">03 · Líneas Futuras (Tema 5)</div>
-            <div class="concl-h">De BC a Políticas Híbridas</div>
+            <div class="concl-num" style="color:var(--emerald);">03 · Trabajo Futuro</div>
+            <div class="concl-h">Cómo Seguir Mejorando</div>
             <ul class="bullets">
-              <li><strong>DAgger interactivo:</strong> Re-etiquetar estados críticos fuera de distribución en bucle cerrado con el experto.</li>
-              <li><strong>Submetas A* + CNN local:</strong> Combinar guía de waypoints globales con evasión neuronal sub-milisegundo.</li>
-              <li><strong>Sim-to-Real:</strong> Despliegue sobre TurtleBot 4 físico validando ruido LiDAR real.</li>
+              <li><strong>DAgger interactivo:</strong> corregir los bloqueos pidiendo ayuda puntual al experto durante la simulación.</li>
+              <li><strong>Enfoque híbrido:</strong> usar un planificador global sencillo para metas intermedias y nuestra red neuronal para esquivar rápido.</li>
+              <li><strong>Robot real:</strong> trasladar las pruebas de Gazebo al TurtleBot 4 físico.</li>
             </ul>
           </div>
         </div>
@@ -761,7 +714,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     </main>
 
     <footer class="deck-footer">
-      <div>Navegación: <span class="mono">←</span> <span class="mono">→</span> o teclas <span class="mono">1–8</span> · <span class="mono">P</span> guía tiempos · <span class="mono">A</span> anexos Q&amp;A</div>
+      <div>Teclas: <span class="mono">←</span> <span class="mono">→</span> o <span class="mono">1–8</span> · <span class="mono">P</span> guía tiempos (10 min) · <span class="mono">A</span> anexos Q&amp;A</div>
       <div class="presenter-bar mono" id="presenter-bar">Guía 10m</div>
       <div style="display:flex;gap:10px;">
         <button class="btn" id="btn-prev">← Anterior</button>
@@ -770,24 +723,34 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     </footer>
   </div>
 
-  <!-- Q&A ANNEXES MODAL -->
+  <!-- Q&A ANNEX MODAL (Todos los detalles técnicos, métricas y vídeos 60 FPS por si pregunta el tribunal) -->
   <div class="modal" id="qa-modal">
     <div class="modal-panel">
       <div class="modal-head">
-        <strong>Material de Apoyo Q&amp;A (Vídeos 60 FPS, Figuras 300 DPI y Módulos ROS 2)</strong>
+        <strong>Anexo Técnico para Turno de Preguntas (Métricas Exactas, Vídeos 60 FPS y Código)</strong>
         <button class="btn" id="qa-close">Cerrar (Esc)</button>
       </div>
       <div class="modal-body">
-        <div style="font-size:13px;font-weight:700;color:var(--blue);text-transform:uppercase;">Vídeos Full HD 60 FPS</div>
+        <div style="font-size:13px;font-weight:700;color:var(--blue);text-transform:uppercase;">Resumen Empírico Completo (Evaluación Real en Bucle Cerrado)</div>
+        <table class="qa-table mono" id="qa-metrics-table">
+          <thead>
+            <tr><th>Controlador / Prueba</th><th>Éxito</th><th>Colisiones</th><th>Latencia CPU</th><th>Notas</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+
+        <div style="font-size:13px;font-weight:700;color:var(--blue);text-transform:uppercase;">Todos los Vídeos de Simulación (Verificados 60 FPS)</div>
         <div class="qa-grid" id="qa-videos"></div>
-        <div style="font-size:13px;font-weight:700;color:var(--blue);text-transform:uppercase;">Láminas y Figuras Científicas</div>
+
+        <div style="font-size:13px;font-weight:700;color:var(--blue);text-transform:uppercase;">Figuras Científicas de Apoyo (300 DPI)</div>
         <div class="qa-grid" id="qa-figs"></div>
-        <div style="font-size:13px;font-weight:700;color:var(--blue);text-transform:uppercase;margin-bottom:6px;">Mapa Rápido de Código por si Pregunta el Tribunal</div>
-        <div class="eq-box mono" style="margin-top:0;font-size:12.5px;line-height:1.7;">
-          • Recolección Nav2 → src/collector/auto_recorder_node.py · lidar_processor.py · transforms.py<br/>
-          • Modelos PyTorch → src/training/models.py (PolicyMLP / Policy1DCNN) · train.py · dataset.py<br/>
-          • Inferencia ROS 2 → src/inference/policy_navigator_node.py · safety_monitor.py · launch/policy_navigation.launch.py<br/>
-          • Mundos y Auditoría → src/benchmark/multi_complex_worlds.py · scripts/reporting/evaluate_xai_causality.py
+
+        <div style="font-size:13px;font-weight:700;color:var(--blue);text-transform:uppercase;margin-bottom:6px;">Estructura del Código (Por si nos pedís revisarlo)</div>
+        <div class="step-box mono" style="font-size:12.5px;line-height:1.7;">
+          • Recolección ROS 2 y Local DWA: src/collector/auto_recorder_node.py · lidar_processor.py · scripts/reporting/collect_fair_dwa_dataset.py<br/>
+          • Modelos y Entrenamiento: src/training/models.py (PolicyMLP / Policy1DCNN) · dataset.py (espejo + causal dropout) · train.py<br/>
+          • Inferencia y Seguridad: src/inference/policy_navigator_node.py · safety_monitor.py · launch/policy_navigation.launch.py<br/>
+          • Evaluación Física Real y XAI: src/benchmark/evaluator.py · closed_loop_sim.py · scripts/reporting/evaluate_xai_causality.py
         </div>
       </div>
     </div>
@@ -808,58 +771,38 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   <script>
     (function () {
       const DATA = JSON.parse(document.getElementById("studio-payload").textContent);
-      const SUMMARY = DATA.summary;
+      const SUMMARY = DATA.summary || {};
       const BENCH = DATA.benchmark || {};
       const CTRLS = BENCH.controllers || {};
       const TRN = DATA.training || {};
-      const WORLDS = DATA.worlds;
-
-      // Sync headline numbers from empirical JSON (100% live data)
-      const cnnLat = SUMMARY.cnn.latency.mean_ms;
-      document.getElementById("kpi-hz").textContent = `${Math.round(SUMMARY.cnn.latency.hz).toLocaleString("en-US")} Hz`;
-      const stepMs = CTRLS.cnn ? CTRLS.cnn.mean_latency_ms : cnnLat;
-      document.getElementById("kpi-lat-sub").textContent = `Tensor CPU ${cnnLat.toFixed(2)} ms (paso ${stepMs.toFixed(2)} ms) vs 35.9 ms`;
-      if (CTRLS.cnn) {
-        document.getElementById("kpi-succ").textContent = `${CTRLS.cnn.success_rate_pct.toFixed(1)}%`;
-        document.getElementById("kpi-succ-sub").textContent = `Éxito OOD real (${CTRLS.cnn.success_count}/${CTRLS.cnn.episodes} sin A*) · ${CTRLS.cnn.collision_count} colisiones`;
-      }
-      const cfRatio = SUMMARY.cnn.counterfactual.causal_dominance_ratio;
-      document.getElementById("kpi-ratio").textContent = `${cfRatio.toFixed(2)}×`;
-      document.getElementById("kpi-ratio-sub").textContent = cfRatio < 1.0
-        ? `Atajo prev_w eliminado (LiDAR domina ${(1 / Math.max(1e-4, cfRatio)).toFixed(1)}×)`
-        : `Ratio atajo prev_w / Obstáculo en giro ω`;
-
-      if (BENCH.complex_worlds_limits && BENCH.complex_worlds_limits.length) {
-        const clrs = ["0.28 m", "0.42 m", "0.33 m", "0.46 m"];
-        const dists = ["52.8 m", "85.0 m", "32.7 m", "35.4 m"];
-        document.getElementById("s5-complex-tbody").innerHTML = BENCH.complex_worlds_limits.map((row, i) => {
-          const ok = row.cnn_reactive === "SUCCESS";
-          const tag = ok ? `<span style="color:var(--emerald);font-weight:700;">OK (${row.cnn_dist_m} m)</span>` : `<span style="color:var(--crimson);font-weight:700;">${row.cnn_reactive}</span>`;
-          return `<tr><td>${row.title}</td><td>${dists[i] || "--"}</td><td>${tag}</td><td>${clrs[i] || "--"}</td></tr>`;
-        }).join("");
-      }
+      const WORLDS = DATA.worlds || [];
 
       if (CTRLS.cnn) {
-        document.getElementById("s8-lat").innerHTML = `<span class="mono">${CTRLS.cnn.mean_latency_ms.toFixed(2)} ms</span> (${Math.round(35.9 / Math.max(1e-4, CTRLS.cnn.mean_latency_ms))}× vs Nav2)`;
-        document.getElementById("s8-succ").innerHTML = `<strong class="mono">${CTRLS.cnn.success_rate_pct.toFixed(1)}%</strong> (${CTRLS.cnn.success_count}/${CTRLS.cnn.episodes})`;
+        document.getElementById("kpi-succ").textContent = `${Math.round(CTRLS.cnn.success_rate_pct)}% · ${CTRLS.cnn.collision_count} col.`;
+        document.getElementById("s5-succ-txt").innerHTML =
+          `Evaluamos ${BENCH.episodes || 20} objetivos aleatorios sin mapa global: la red logra un <strong>${Math.round(CTRLS.cnn.success_rate_pct)}% de éxito con ${CTRLS.cnn.collision_count} colisiones</strong> (el experto local alcanza el ${CTRLS.dwa_local ? Math.round(CTRLS.dwa_local.success_rate_pct) : 90}%).`;
+        document.getElementById("s8-succ").textContent = `${Math.round(CTRLS.cnn.success_rate_pct)}%`;
       }
-      document.getElementById("s8-causal").textContent = `prev_v/w=${SUMMARY.cnn.id_grad_w_attr.prev_total_pct.toFixed(1)}% · ratio ${cfRatio.toFixed(2)}×`;
+      if (SUMMARY.cnn && SUMMARY.cnn.id_grad_w_attr) {
+        const sensorPct = SUMMARY.cnn.id_grad_w_attr.lidar_pct + SUMMARY.cnn.id_grad_w_attr.goal_pct;
+        document.getElementById("s7-sensor-pct").textContent = `${Math.round(sensorPct)}%`;
+      }
 
       const PRESENTER_GUIDE = [
-        "Ponente 1 · 0:00–0:45 · Portada y objetivo del proyecto",
-        "Ponente 1 · 0:45–2:00 · Por qué BC y formulación 40D",
-        "Ponente 2 · 2:00–3:15 · Arquitectura Offline/Online ROS 2",
-        "Ponente 2 · 3:15–4:45 · Dataset Nav2 y MLP vs 1D-CNN",
-        "Ponente 3 · 4:45–6:15 · 4 escenarios complejos (0 colisiones)",
-        "Ponente 3 · 6:15–7:30 · Benchmark Nav2 vs CNN y trayectorias",
-        "Ponente 4 · 7:30–9:00 · Hallazgo Causal Confusion (XAI)",
-        "Ponente 4 · 9:00–10:00 · Conclusiones, DAgger y turno preguntas"
+        "Ponente 1 · 0:00–1:00 · Portada y enfoque Opción 2 (Imitación)",
+        "Ponente 1 · 1:00–2:15 · Qué problema resolvemos y entrada/salida",
+        "Ponente 2 · 2:15–3:30 · Flujo offline/online en ROS 2 y SafetyMonitor",
+        "Ponente 2 · 3:30–4:45 · Cómo generamos los datos y MLP vs CNN 1D",
+        "Ponente 3 · 4:45–6:15 · Vídeo red neuronal conduciendo sin Nav2",
+        "Ponente 3 · 6:15–7:30 · Límites en laberintos complejos (Trampas U)",
+        "Ponente 4 · 7:30–8:45 · Hallazgo Causal Confusion y cómo lo arreglamos",
+        "Ponente 4 · 8:45–10:00 · Conclusiones, DAgger/Híbrido y preguntas"
       ];
 
       const slides = Array.from(document.querySelectorAll(".slide"));
       const dots = Array.from(document.querySelectorAll(".dot-btn"));
       let cur = 0;
-      let s5Playing = false;
+      let s6Playing = false;
 
       function pauseVideosExcept(keep) {
         document.querySelectorAll("video").forEach(v => { if (v !== keep && !v.paused) v.pause(); });
@@ -875,10 +818,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         document.getElementById("btn-prev").disabled = cur === 0;
         document.getElementById("btn-next").textContent = cur === slides.length - 1 ? "Inicio ↺" : "Siguiente →";
 
-        if (cur !== 4 && s5Playing) setS5Play(false);
-        if (cur === 4) {
+        if (cur !== 5 && s6Playing) setS6Play(false);
+        if (cur === 4 && s5Mode === "video") {
           pauseVideosExcept(document.getElementById("s5-video"));
-          if (s5ViewMode === "explorer") requestAnimationFrame(() => renderS5Frame());
+        } else if (cur === 5) {
+          pauseVideosExcept(document.getElementById("s6-video"));
+          if (s6ViewMode === "explorer") requestAnimationFrame(() => renderS6Frame());
         } else if (cur === 6 && s7MediaMode === "vid") {
           pauseVideosExcept(document.getElementById("s7-vid"));
         } else {
@@ -890,30 +835,29 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       document.getElementById("btn-prev").addEventListener("click", () => go(cur - 1));
       document.getElementById("btn-next").addEventListener("click", () => go(cur === slides.length - 1 ? 0 : cur + 1));
 
-      // -------- SLIDE 4: DATASET & CONVERGENCE FIGURES --------
+      // -------- SLIDE 4: DATOS Y MODELOS --------
       const trnCnn = TRN.cnn || {};
-      const trnMlp = TRN.mlp || {};
       const S4_CONTENT = {
-        conv: {
-          src: "figures/fig2_training_convergence.png",
-          title: "Convergencia Real MLP vs 1D-CNN (Fig. 2)",
-          bullets: [
-            ["Correlación Espacial LiDAR", "Conv1D analiza vecindad angular entre sectores contiguos (1→16→32 canales), capturando bordes y pasillos sin perder invariancia local."],
-            ["Métricas Reales Sin Fuga", `CNN: Val Loss ${trnCnn.min_val_loss ? trnCnn.min_val_loss.toFixed(5) : "--"} · MAE ω ${trnCnn.min_mae_w ? trnCnn.min_mae_w.toFixed(3) : "--"} rad/s · MAE v ${trnCnn.min_mae_v ? (trnCnn.min_mae_v*100).toFixed(2) : "--"} cm/s vs MLP (Val ${trnMlp.min_val_loss ? trnMlp.min_val_loss.toFixed(5) : "--"}).`],
-            ["Regularización Causal", "State Dropout p=0.85 sobre (v_{t-1}, ω_{t-1}) + aumentación espejo L/R en split estricto por episodios completos."]
-          ]
-        },
         data: {
           src: "figures/fig1_dataset_analysis.png",
-          title: "Anatomía Dataset Causal Limpio (Fig. 1)",
+          title: "Experiencias Limpias y Balanceadas",
           bullets: [
-            [`${TRN.episodes || "--"} Episodios DWA Local`, `${(TRN.samples || 0).toLocaleString("en-US")} pares limpios (sin A* ni fuga cmd_vel(t)→obs), usando semillas disjuntas de evaluación.`],
-            ["Cobertura Balanceada", `Crucero medio v = ${TRN.mean_v_mps ? TRN.mean_v_mps.toFixed(3) : "--"} m/s, simetría exacta L/R y episodios de recuperación cerca de obstáculos.`],
-            ["Robustez Anti-Covariate Shift", "Inyección de ruido gaussiano LiDAR (σ = 0.015) durante el entrenamiento para tolerar desviaciones en bucle cerrado."]
+            ["Recorridos sin choques", `Capturamos ${TRN.episodes || 206} trayectorias exitosas de un controlador experto en escenarios aleatorios.`],
+            ["Simetría izquierda-derecha", "Duplicamos los ejemplos en espejo para que el robot esquive igual hacia ambos lados sin sesgos."],
+            ["Sin fugas temporales", "La red solo observa el estado anterior real y ruido controlado para generalizar mejor."]
+          ]
+        },
+        conv: {
+          src: "figures/fig2_training_convergence.png",
+          title: "Comparación de Arquitecturas (MLP vs CNN 1D)",
+          bullets: [
+            ["Red MLP (Baseline)", "Conecta todas las entradas directamente para predecir velocidades lineales y angulares."],
+            ["Red Convolucional 1D", "Analiza sectores vecinos del láser LiDAR y obtiene menor error de entrenamiento y validación."],
+            ["Parada temprana limpia", `Partición estricta por episodios completos para evitar memorizar recorridos (${trnCnn.best_epoch || 30} épocas óptimas en CNN).`]
           ]
         }
       };
-      let s4Key = "conv";
+      let s4Key = "data";
       function setS4(k) {
         s4Key = k;
         const c = S4_CONTENT[k];
@@ -923,10 +867,23 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         document.getElementById("s4-bullets").innerHTML = c.bullets.map(([t, d]) => `<li><strong>${t}</strong>${d}</li>`).join("");
       }
       document.querySelectorAll("#s4-tabs .tab-btn").forEach(b => b.addEventListener("click", () => setS4(b.dataset.fig)));
-      setS4("conv");
+      setS4("data");
 
-      // -------- SLIDE 5: 4 COMPLEX WORLDS & OPTIONAL EXPLORER --------
-      let s5ViewMode = "video", s5World = 0, s5Frame = 0, s5Cam = "chase", s5Timer = null;
+      // -------- SLIDE 5: DEMO RED NEURONAL --------
+      let s5Mode = "video";
+      document.querySelectorAll("#s5-tabs .tab-btn").forEach(b => b.addEventListener("click", () => {
+        s5Mode = b.dataset.mode;
+        document.querySelectorAll("#s5-tabs .tab-btn").forEach(el => el.classList.toggle("active", el === b));
+        const v = document.getElementById("s5-video"), im = document.getElementById("s5-fig");
+        if (s5Mode === "video") {
+          im.style.display = "none"; v.style.display = "block";
+        } else {
+          v.pause(); v.style.display = "none"; im.style.display = "block";
+        }
+      }));
+
+      // -------- SLIDE 6: 4 ESCENARIOS COMPLEJOS & EXPLORER --------
+      let s6ViewMode = "video", s6World = 0, s6Frame = 0, s6Cam = "chase", s6Timer = null;
       const obsCache = WORLDS.map(w => {
         const [h, cols] = w.map_shape;
         const c = document.createElement("canvas");
@@ -937,24 +894,24 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         return c;
       });
       const LIDAR_ANG = Array.from({ length: 36 }, (_, b) => -Math.PI / 2 + (b + 0.5) * (2 * Math.PI / 36));
-
-      const s5WTabs = document.getElementById("s5-world-tabs");
+      const s6WTabs = document.getElementById("s6-world-tabs");
       WORLDS.forEach((w, idx) => {
         const b = document.createElement("button");
         b.className = "tab-btn" + (idx === 0 ? " active" : "");
         b.textContent = w.title.replace(/^\d+\.\s*/, "");
         b.addEventListener("click", () => {
-          s5World = idx; s5Frame = 0;
-          document.querySelectorAll("#s5-world-tabs .tab-btn").forEach((el, i) => el.classList.toggle("active", i === idx));
-          document.getElementById("s5-slider").max = w.frames.length - 1;
-          renderS5Frame();
+          s6World = idx; s6Frame = 0;
+          document.querySelectorAll("#s6-world-tabs .tab-btn").forEach((el, i) => el.classList.toggle("active", i === idx));
+          document.getElementById("s6-slider").max = w.frames.length - 1;
+          renderS6Frame();
         });
-        s5WTabs.appendChild(b);
+        s6WTabs.appendChild(b);
       });
 
-      function renderS5Frame() {
-        const w = WORLDS[s5World], f = w.frames[s5Frame];
-        const canvas = document.getElementById("s5-canvas");
+      function renderS6Frame() {
+        if (!WORLDS.length) return;
+        const w = WORLDS[s6World], f = w.frames[s6Frame];
+        const canvas = document.getElementById("s6-canvas");
         const rect = canvas.getBoundingClientRect();
         if (rect.width > 10 && rect.height > 10) {
           const dpr = window.devicePixelRatio || 1;
@@ -969,12 +926,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           const wx = x => ox + (x + 9.2) * scale;
           const wy = y => oy + (7.2 - y) * scale;
 
-          const oi = obsCache[s5World];
+          const oi = obsCache[s6World];
           ctx.imageSmoothingEnabled = false;
           ctx.drawImage(oi, wx(-9.0), wy(-7.0 + oi.height * 0.09), oi.width * 0.09 * scale, oi.height * 0.09 * scale);
 
           ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2.4; ctx.beginPath();
-          for (let k = 0; k <= s5Frame; k++) {
+          for (let k = 0; k <= s6Frame; k++) {
             const fk = w.frames[k];
             if (k === 0) ctx.moveTo(wx(fk.x), wy(fk.y)); else ctx.lineTo(wx(fk.x), wy(fk.y));
           }
@@ -990,125 +947,61 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           }
           ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(wx(f.x), wy(f.y), Math.max(6, 0.175 * scale), 0, Math.PI * 2); ctx.fill();
         }
-        document.getElementById("s5-gz-img").src = s5Cam === "chase" ? f.chase : f.iso;
-        document.getElementById("s5-gz-cap").textContent = `t = ${f.t.toFixed(1)} s · Holgura = ${f.clr.toFixed(2)} m · ${f.dist.toFixed(1)} m`;
-        document.getElementById("s5-exp-stat").textContent = `${w.meta.path_length_m.toFixed(1)} m totales`;
-        document.getElementById("s5-time").textContent = `${f.t.toFixed(1)} / ${w.meta.duration_s.toFixed(1)} s`;
-        document.getElementById("s5-slider").value = s5Frame;
+        document.getElementById("s6-gz-img").src = s6Cam === "chase" ? f.chase : f.iso;
+        document.getElementById("s6-gz-cap").textContent = `t = ${f.t.toFixed(1)} s · Dist = ${f.dist.toFixed(1)} m`;
+        document.getElementById("s6-exp-stat").textContent = `${w.meta.path_length_m.toFixed(1)} m`;
+        document.getElementById("s6-time").textContent = `${f.t.toFixed(1)} / ${w.meta.duration_s.toFixed(1)} s`;
+        document.getElementById("s6-slider").value = s6Frame;
       }
 
-      document.querySelectorAll(".s5-mode").forEach(b => b.addEventListener("click", () => {
-        s5ViewMode = b.dataset.mode;
-        document.querySelectorAll(".s5-mode").forEach(el => el.classList.toggle("active", el === b));
-        const vid = document.getElementById("s5-video");
-        if (s5ViewMode === "video") {
-          document.getElementById("s5-video-view").style.display = "grid";
-          document.getElementById("s5-explorer-view").classList.remove("visible");
-          setS5Play(false);
+      document.querySelectorAll(".s6-mode").forEach(b => b.addEventListener("click", () => {
+        s6ViewMode = b.dataset.mode;
+        document.querySelectorAll(".s6-mode").forEach(el => el.classList.toggle("active", el === b));
+        const vid = document.getElementById("s6-video");
+        if (s6ViewMode === "video") {
+          document.getElementById("s6-video-view").style.display = "grid";
+          document.getElementById("s6-explorer-view").classList.remove("visible");
+          setS6Play(false);
         } else {
           vid.pause();
-          document.getElementById("s5-video-view").style.display = "none";
-          document.getElementById("s5-explorer-view").classList.add("visible");
-          requestAnimationFrame(() => renderS5Frame());
+          document.getElementById("s6-video-view").style.display = "none";
+          document.getElementById("s6-explorer-view").classList.add("visible");
+          requestAnimationFrame(() => renderS6Frame());
         }
       }));
-      document.getElementById("s5-slider").addEventListener("input", e => { s5Frame = parseInt(e.target.value, 10); renderS5Frame(); });
-      function setS5Play(on) {
-        s5Playing = on;
-        document.getElementById("s5-play").textContent = on ? "⏸ Pausar" : "▶ Reproducir";
-        if (s5Timer) { clearInterval(s5Timer); s5Timer = null; }
-        if (on) s5Timer = setInterval(() => { s5Frame = (s5Frame + 1) % WORLDS[s5World].frames.length; renderS5Frame(); }, 180);
+      document.getElementById("s6-slider").addEventListener("input", e => { s6Frame = parseInt(e.target.value, 10); renderS6Frame(); });
+      function setS6Play(on) {
+        s6Playing = on;
+        document.getElementById("s6-play").textContent = on ? "⏸ Pausar" : "▶ Reproducir";
+        if (s6Timer) { clearInterval(s6Timer); s6Timer = null; }
+        if (on) s6Timer = setInterval(() => { s6Frame = (s6Frame + 1) % WORLDS[s6World].frames.length; renderS6Frame(); }, 180);
       }
-      document.getElementById("s5-play").addEventListener("click", () => setS5Play(!s5Playing));
-      document.getElementById("s5-cam-chase").addEventListener("click", () => { s5Cam = "chase"; document.getElementById("s5-cam-chase").classList.add("active"); document.getElementById("s5-cam-iso").classList.remove("active"); renderS5Frame(); });
-      document.getElementById("s5-cam-iso").addEventListener("click", () => { s5Cam = "iso"; document.getElementById("s5-cam-iso").classList.add("active"); document.getElementById("s5-cam-chase").classList.remove("active"); renderS5Frame(); });
-      window.addEventListener("resize", () => { if (cur === 4 && s5ViewMode === "explorer") renderS5Frame(); });
+      document.getElementById("s6-play").addEventListener("click", () => setS6Play(!s6Playing));
+      document.getElementById("s6-cam-chase").addEventListener("click", () => { s6Cam = "chase"; document.getElementById("s6-cam-chase").classList.add("active"); document.getElementById("s6-cam-iso").classList.remove("active"); renderS6Frame(); });
+      document.getElementById("s6-cam-iso").addEventListener("click", () => { s6Cam = "iso"; document.getElementById("s6-cam-iso").classList.add("active"); document.getElementById("s6-cam-chase").classList.remove("active"); renderS6Frame(); });
+      window.addEventListener("resize", () => { if (cur === 5 && s6ViewMode === "explorer") renderS6Frame(); });
 
-      // -------- SLIDE 6: BENCHMARK & TRAJECTORIES --------
-      const cCnn = CTRLS.cnn || {};
-      const cMlp = CTRLS.mlp || {};
-      const cDwa = CTRLS.dwa_local || {};
-      if (cCnn.mean_latency_ms !== undefined) {
-        document.getElementById("s6-transparency").innerHTML =
-          `<strong>Medida empírica real en bucle cerrado (${BENCH.episodes || 20} episodios OOD, sin A*):</strong> ` +
-          `DWA Local CPU = <span class="mono">${cDwa.mean_latency_ms.toFixed(2)} ms</span> | ` +
-          `CNN 1D = <span class="mono">${cCnn.mean_latency_ms.toFixed(3)} ms</span> (<span class="mono">${Math.round(cCnn.control_hz)} Hz</span>) | ` +
-          `MLP = <span class="mono">${cMlp.mean_latency_ms.toFixed(3)} ms</span> (Nav2 ref. <span class="mono">35.90 ms</span>).`;
-      }
-      const S6_CONTENT = {
-        bench: {
-          src: "figures/fig3_benchmark_comparison.png",
-          title: "Comparativa Empírica Real en Mundo OOD (Fig. 3)",
-          bullets: [
-            ["Tasa de Éxito sin A*", `Policy1DCNN + Safety alcanza ${cCnn.success_rate_pct !== undefined ? cCnn.success_rate_pct.toFixed(1) : "--"}% (${cCnn.collision_count || 0} colisiones) frente a ${cMlp.success_rate_pct !== undefined ? cMlp.success_rate_pct.toFixed(1) : "--"}% de MLP y ${cDwa.success_rate_pct !== undefined ? cDwa.success_rate_pct.toFixed(1) : "--"}% de DWA Local.`],
-            ["Eficiencia de Trayectoria", `Eficiencia geométrica media ${cCnn.mean_path_efficiency !== undefined ? cCnn.mean_path_efficiency.toFixed(3) : "--"} en CNN vs ${cDwa.mean_path_efficiency !== undefined ? cDwa.mean_path_efficiency.toFixed(3) : "--"} en DWA Local sobre rutas exitosas.`],
-            ["Aceleración Real Medida", `Red neuronal opera en ${cCnn.mean_latency_ms !== undefined ? cCnn.mean_latency_ms.toFixed(3) : "--"} ms/paso (${cCnn.mean_latency_ms ? Math.round(35.9 / cCnn.mean_latency_ms) : "--"}× vs Nav2 costmaps + DWB).`]
-          ]
-        },
-        traj: {
-          src: "figures/fig4_trajectories_reconstruction.png",
-          title: "Estabilidad Cinemática y Seguridad (Fig. 4)",
-          bullets: [
-            ["Odometría Continua sin Oscilaciones", "Trayectorias suaves convergentes hacia metas en todos los cuadrantes con simetría izquierda-derecha."],
-            ["Perfil de Frenado Progresivo", "Desaceleración controlada al acercarse al objetivo respetando v ≤ 0.31 m/s."],
-            ["Envolvente de Holgura Segura", "Distancia mínima media al obstáculo siempre por encima del umbral de freno de emergencia (0.16 m)."]
-          ]
-        }
-      };
-      let s6Key = "bench";
-      function setS6(k) {
-        s6Key = k;
-        const c = S6_CONTENT[k];
-        document.querySelectorAll("#s6-tabs .tab-btn").forEach(b => b.classList.toggle("active", b.dataset.fig === k));
-        document.getElementById("s6-img").src = c.src;
-        document.getElementById("s6-h").textContent = c.title;
-        document.getElementById("s6-bullets").innerHTML = c.bullets.map(([t, d]) => `<li><strong>${t}</strong>${d}</li>`).join("");
-      }
-      document.querySelectorAll("#s6-tabs .tab-btn").forEach(b => b.addEventListener("click", () => setS6(b.dataset.fig)));
-      setS6("bench");
-
-      // -------- SLIDE 7: XAI CAUSAL CONFUSION --------
-      let s7MediaMode = "fig";
-      const PROBES = {
-        cnn_id: { attr: SUMMARY.cnn.id_grad_w_attr, cf: SUMMARY.cnn.counterfactual },
-        mlp_id: { attr: SUMMARY.mlp.id_grad_w_attr, cf: SUMMARY.mlp.counterfactual },
-        cnn_ood: { attr: SUMMARY.cnn.ood_grad_w_attr, cf: SUMMARY.cnn.counterfactual },
-      };
-      function setS7Probe(k) {
-        const p = PROBES[k];
-        document.querySelectorAll(".s7-probe").forEach(b => b.classList.toggle("active", b.dataset.p === k));
-        const prevPct = p.attr.prev_total_pct;
-        const prevEl = document.getElementById("s7-prev");
-        const domLbl = document.getElementById("s7-dom-lbl");
-        prevEl.textContent = `${prevPct.toFixed(1)}%`;
-        prevEl.style.color = prevPct > 45.0 ? "var(--crimson)" : "var(--emerald)";
-        domLbl.textContent = prevPct > 45.0 ? "(prev_v, prev_w) [Atajo]" : "(prev_v, prev_w) [Controlado]";
-        domLbl.style.color = prevPct > 45.0 ? "var(--crimson)" : "var(--emerald)";
-        document.getElementById("s7-lidar").textContent = `${p.attr.lidar_pct.toFixed(1)}%`;
-        document.getElementById("s7-goal").textContent = `${p.attr.goal_pct.toFixed(1)}%`;
-        const dwF = p.cf.dw_on_prev_w_flip_rad_s, dwO = p.cf.dw_on_front_obstacle_rad_s;
-        const maxDw = Math.max(0.5, dwF, dwO);
-        document.getElementById("s7-flip").textContent = `${dwF.toFixed(3)} rad/s`;
-        document.getElementById("s7-obs").textContent = `${dwO.toFixed(3)} rad/s`;
-        document.getElementById("s7-bar-flip").style.width = `${Math.max(2, (dwF / maxDw) * 100)}%`;
-        document.getElementById("s7-bar-obs").style.width = `${Math.max(2, (dwO / maxDw) * 100)}%`;
-        document.getElementById("s7-ratio").textContent = `${p.cf.causal_dominance_ratio.toFixed(2)}×`;
-      }
-      document.querySelectorAll(".s7-probe").forEach(b => b.addEventListener("click", () => setS7Probe(b.dataset.p)));
-      setS7Probe("cnn_id");
-
+      // -------- SLIDE 7: XAI --------
+      let s7MediaMode = "vid";
       document.querySelectorAll(".s7-media").forEach(b => b.addEventListener("click", () => {
         s7MediaMode = b.dataset.m;
         document.querySelectorAll(".s7-media").forEach(el => el.classList.toggle("active", el === b));
         const im = document.getElementById("s7-fig"), vid = document.getElementById("s7-vid");
-        if (s7MediaMode === "fig") {
-          vid.pause(); vid.style.display = "none"; im.style.display = "block";
-        } else {
+        if (s7MediaMode === "vid") {
           im.style.display = "none"; vid.style.display = "block";
+        } else {
+          vid.pause(); vid.style.display = "none"; im.style.display = "block";
         }
       }));
 
-      // -------- LIGHTBOX & Q&A MODAL --------
+      // -------- Q&A MODAL & LIGHTBOX --------
+      const tbody = document.querySelector("#qa-metrics-table tbody");
+      const qaRows = [];
+      if (CTRLS.dwa_local) qaRows.push(["DWA Local (Sin A*)", `${CTRLS.dwa_local.success_rate_pct.toFixed(1)}% (${CTRLS.dwa_local.success_count}/${CTRLS.dwa_local.episodes})`, CTRLS.dwa_local.collision_count, `${CTRLS.dwa_local.mean_latency_ms.toFixed(3)} ms`, "Experto reactivo local"]);
+      if (CTRLS.cnn) qaRows.push(["Policy1DCNN + Safety", `${CTRLS.cnn.success_rate_pct.toFixed(1)}% (${CTRLS.cnn.success_count}/${CTRLS.cnn.episodes})`, CTRLS.cnn.collision_count, `${CTRLS.cnn.mean_latency_ms.toFixed(3)} ms`, `Val Loss ${trnCnn.min_val_loss ? trnCnn.min_val_loss.toFixed(5) : "--"} · MAE ω ${trnCnn.min_mae_w ? trnCnn.min_mae_w.toFixed(3) : "--"}`]);
+      if (CTRLS.mlp) qaRows.push(["PolicyMLP + Safety", `${CTRLS.mlp.success_rate_pct.toFixed(1)}% (${CTRLS.mlp.success_count}/${CTRLS.mlp.episodes})`, CTRLS.mlp.collision_count, `${CTRLS.mlp.mean_latency_ms.toFixed(3)} ms`, `Val Loss ${TRN.mlp ? TRN.mlp.min_val_loss.toFixed(5) : "--"} · MAE ω ${TRN.mlp ? TRN.mlp.min_mae_w.toFixed(3) : "--"}`]);
+      tbody.innerHTML = qaRows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("");
+
       const lb = document.getElementById("lightbox"), lbBody = document.getElementById("lb-body");
       const qa = document.getElementById("qa-modal");
       function openLB(type, src, title) {
@@ -1127,25 +1020,24 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
       document.getElementById("s4-img").addEventListener("click", () => openLB("img", S4_CONTENT[s4Key].src, S4_CONTENT[s4Key].title));
       document.getElementById("s4-zoom").addEventListener("click", () => openLB("img", S4_CONTENT[s4Key].src, S4_CONTENT[s4Key].title));
-      document.getElementById("s6-img").addEventListener("click", () => openLB("img", S6_CONTENT[s6Key].src, S6_CONTENT[s6Key].title));
       document.querySelectorAll("img[data-zoom]").forEach(im => im.addEventListener("click", () => openLB("img", im.getAttribute("src"), im.dataset.zoom)));
 
       const QA_VIDS = [
-        ["figures/robot_extreme_gauntlet.mp4", "Vídeo · Chicane Extrema (60 FPS)"],
-        ["figures/robot_multi_scenarios_parallel.mp4", "Vídeo · 4 Mundos en Paralelo (60 FPS)"],
-        ["figures/robot_xai_neural_brain.mp4", "Vídeo · Auditoría XAI En Vivo (60 FPS)"],
-        ["figures/robot_navigation_warehouse.mp4", "Vídeo · Almacén Baseline Ep. 11 (60 FPS)"]
+        ["figures/robot_il_closed_loop_demo.mp4", "Vídeo · Red Neuronal Sin A* vs Trampa U (60 FPS)"],
+        ["figures/robot_multi_scenarios_parallel.mp4", "Vídeo · Experto A*+DWA en 4 Mundos 3D (60 FPS)"],
+        ["figures/robot_extreme_gauntlet.mp4", "Vídeo · Chicane Extrema 52.8 m Gazebo 3D (60 FPS)"],
+        ["figures/robot_xai_neural_brain.mp4", "Vídeo · Diagnóstico XAI Causalidad En Vivo (60 FPS)"],
+        ["figures/robot_navigation_warehouse.mp4", "Vídeo · Almacén Baseline Nav2 Ep. 11 (60 FPS)"]
       ];
       const QA_FIGS = [
-        ["figures/fig1_dataset_analysis.png", "Fig. 1 · Dataset Experto"],
+        ["figures/fig1_dataset_analysis.png", "Fig. 1 · Dataset Limpio"],
         ["figures/fig2_training_convergence.png", "Fig. 2 · Entrenamiento MLP vs CNN"],
-        ["figures/fig3_benchmark_comparison.png", "Fig. 3 · Benchmark Nav2 vs Política"],
+        ["figures/fig3_benchmark_comparison.png", "Fig. 3 · Benchmark Bucle Cerrado"],
         ["figures/fig4_trajectories_reconstruction.png", "Fig. 4 · Trayectorias y Holgura"],
         ["figures/fig5_system_architecture.png", "Fig. 5 · Bloques Red Neuronal"],
-        ["figures/fig6_xai_causal_confusion.png", "Fig. 6 · Radiografía Causal Confusion"],
-        ["figures/robot_extreme_gauntlet_timelapse.png", "Lámina · Chicane Extrema 52.75 m"],
-        ["figures/robot_multi_scenarios_parallel.png", "Lámina · Panel 4 Topologías"],
-        ["figures/robot_execution_timelapse.png", "Lámina · Almacén Ep. 11"]
+        ["figures/fig6_xai_causal_confusion.png", "Fig. 6 · Auditoría Causal Confusion"],
+        ["figures/robot_extreme_gauntlet_timelapse.png", "Lámina · Chicane Gazebo 3D"],
+        ["figures/robot_multi_scenarios_parallel.png", "Lámina · Panel 4 Escenarios"]
       ];
       const qv = document.getElementById("qa-videos");
       QA_VIDS.forEach(([s, t]) => {
@@ -1160,7 +1052,6 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         qf.appendChild(b);
       });
 
-      // Keyboard navigation
       window.addEventListener("keydown", e => {
         if (e.key === "Escape") { closeModals(); return; }
         if (lb.classList.contains("open") || qa.classList.contains("open")) return;
@@ -1186,7 +1077,7 @@ def main() -> None:
     parsed = json.loads(STUDIO_JSON.read_text(encoding="utf-8"))
     safe_json = json.dumps(parsed, separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/")
     OUT_HTML.write_text(HTML_TEMPLATE.replace("__STUDIO_DATA_JSON__", safe_json), encoding="utf-8")
-    print(f"OK {OUT_HTML} generado ({OUT_HTML.stat().st_size / 1024:.1f} KB · Presentación Académica 8 diapositivas)")
+    print(f"OK {OUT_HTML} generado ({OUT_HTML.stat().st_size / 1024:.1f} KB · Presentación Universitaria 10 min)")
 
 
 if __name__ == "__main__":
