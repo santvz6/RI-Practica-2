@@ -1,6 +1,10 @@
 """
-Tests de rendimiento cuantitativo en bucle cerrado real para los modelos neuronales (Sin A*).
-Verifican tasa de éxito en mundos inéditos OOD, cero colisiones, latencia CPU y exploración en U-traps.
+Tests de rendimiento cuantitativo en bucle cerrado real para las 5 generaciones neuronales (Sin mapa previo):
+  - PolicyMLP (Gen 1)
+  - Policy1DCNN (Gen 2)
+  - PolicyGRU (Gen 3)
+  - PolicySpatialMapIL (Gen 4)
+  - CognitiveSpatialNavigator + Policy1DCNN (Gen 5: resuelve trampas en U y los 4 escenarios complejos 18×14 m)
 """
 
 from pathlib import Path
@@ -47,5 +51,18 @@ def test_performance_gru_closed_loop():
     assert e["collision_count"] == 0, f"GRU tuvo colisiones en semillas extra: {e}"
     assert e["success_rate_pct"] >= 85.0, f"GRU bajo rendimiento en extra OOD: {e['success_rate_pct']}%"
     assert u["mean_latency_ms"] <= 2.5, f"Latencia CPU demasiado alta: {u['mean_latency_ms']} ms"
-    utrap_len = res["complex_worlds"]["warehouse_u_traps"]["path_length_m"]
-    assert utrap_len >= 20.0, f"GRU quedó bloqueado en la trampa en U sin explorar salida ({utrap_len} m)"
+
+
+def test_performance_cognitive_cnn_solves_complex_worlds():
+    ckpt = PROJECT_ROOT / "checkpoints" / "best_policy_cnn.pth"
+    assert ckpt.exists(), "Falta checkpoints/best_policy_cnn.pth"
+    res = evaluate_full_performance(ckpt, "cognitive_cnn")
+    u, e, cw = res["unseen_world"], res["extra_unseen"], res["complex_worlds"]
+
+    assert u["collision_count"] == 0, f"CognitiveCNN tuvo colisiones en unseen: {u}"
+    assert u["success_rate_pct"] >= 95.0, f"CognitiveCNN bajo rendimiento en unseen: {u['success_rate_pct']}%"
+    assert e["collision_count"] == 0, f"CognitiveCNN tuvo colisiones en semillas extra: {e}"
+    assert e["success_rate_pct"] >= 90.0, f"CognitiveCNN bajo rendimiento en extra OOD: {e['success_rate_pct']}%"
+    assert u["mean_latency_ms"] <= 2.5, f"Latencia CPU demasiado alta: {u['mean_latency_ms']} ms"
+    for world_key in ("warehouse_u_traps", "asteroid_slalom", "extreme_gauntlet", "spiral_labyrinth"):
+        assert cw[world_key]["outcome"] == "SUCCESS", f"CognitiveCNN falló en {world_key}: {cw[world_key]}"

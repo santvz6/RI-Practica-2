@@ -438,7 +438,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
               <rect x="586" y="60" width="255" height="102" rx="10" fill="#ffffff" stroke="#0369a1" stroke-width="1.5"/>
               <text x="713" y="92" text-anchor="middle" font-size="15" font-weight="700" fill="#0f172a">Entrenamiento PyTorch</text>
-              <text x="713" y="116" text-anchor="middle" font-size="13" fill="#334155">CNN Circular, MLP y GRU</text>
+              <text x="713" y="116" text-anchor="middle" font-size="13" fill="#334155">MLP, CNN 1D, GRU, Spatial y Gen 5</text>
               <text x="713" y="136" text-anchor="middle" font-size="13" fill="#334155">con DAgger on-policy</text>
 
               <line x1="841" y1="111" x2="892" y2="111" stroke="#0369a1" stroke-width="2" marker-end="url(#arr-b)"/>
@@ -540,7 +540,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
               <ul class="bullets">
                 <li>
                   <strong>Prueba justa en escenario nunca visto</strong>
-                  <span id="s5-succ-txt">Evaluamos 20 objetivos aleatorios sin mapa global: la red logra un <strong>65% de éxito con 0 colisiones</strong> (el experto local alcanza el 90%).</span>
+                  <span id="s5-succ-txt">Evaluamos 20 objetivos aleatorios sin mapa global: <strong>Policy1DCNN</strong> logra <strong>100% de éxito con 0 colisiones</strong> (el experto local alcanza 90%).</span>
                 </li>
                 <li>
                   <strong>Seguridad en tiempo real</strong>
@@ -553,7 +553,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
               </ul>
             </div>
             <div class="step-box" id="s5-detail-box" style="font-size:13.5px;background:var(--emerald-bg);border-color:#a7f3d0;color:#065f46;">
-              <strong>Salto iterativo (DAgger + Safety direccional):</strong> pasamos del 65% inicial al <strong>100% (20/20) en CNN 1D</strong> (y 90% en MLP y GRU), superando incluso al experto local DWA con 0 colisiones.
+              <strong>Evolución Gen 1→Gen 5:</strong> de 65% inicial a <strong>100% (20/20) en CNN 1D</strong> (MLP/GRU 90%), y <strong>Gen 5 (Mapa Online + CNN)</strong> escapa ya de trampas en U sin mapa previo.
             </div>
           </div>
         </div>
@@ -578,19 +578,19 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           </div>
           <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;">
             <div>
-              <h3 style="font-size:18px;color:var(--blue);">Qué Ocurre en Laberintos y Trampas en U</h3>
+              <h3 style="font-size:18px;color:var(--blue);">Evolución en Laberintos y Trampas en U (Gen 1 → Gen 5)</h3>
               <ul class="bullets">
                 <li>
-                  <strong>Experto Clásico A* + DWA (Vídeo)</strong>
-                  Completa los 4 mapas difíciles (<strong>205.9 m</strong>, 0 colisiones) gracias a que planifica rodeos usando el mapa global.
+                  <strong>Oráculo A* + DWA (Con Mapa Global)</strong>
+                  Completa los 4 mapas difíciles (<strong>205.9 m</strong>, 0 colisiones) porque conoce todo el plano completo antes de arrancar.
                 </li>
                 <li>
-                  <strong>Política Neuronal Sin Mapa (Reactiva vs Memoria GRU)</strong>
-                  Una red reactiva se frena dentro de trampas en U, mientras <strong>PolicyGRU</strong> explora la salida (&gt;30 m); sin mapa global siguen limitadas en espirales de 34–89 m.
+                  <strong>Gen 1–4 End-to-End (MLP, CNN 1D, GRU, SpatialIL)</strong>
+                  Dominan entornos locales (<strong>80–100%</strong> en 8×8), pero sin búsqueda espacial frenan o divergen en rutas ciegas de <strong>34–89 m</strong>.
                 </li>
                 <li>
-                  <strong>Conclusión clave del proyecto</strong>
-                  El aprendizaje por imitación reactivo sirve para navegación local ágil, pero en laberintos necesita guía global.
+                  <strong>Gen 5 CognitiveCNN (Sin Mapa Previo · Vídeo 2)</strong>
+                  Arranca con <strong>0 celdas conocidas</strong>, mapea en vivo con `/scan` y delega el control en <strong>CNN 1D</strong>: completa <strong>4/4 complejos (31–85 m, 0 col.)</strong>.
                 </li>
               </ul>
             </div>
@@ -696,7 +696,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             <div class="concl-h">Teoría Aplicada (Tema 5)</div>
             <ul class="bullets">
               <li><strong>Bucle cerrado manda:</strong> detectar a tiempo el atajo temporal (<em>Causal Confusion</em>) fue decisivo para que el robot esquive de verdad.</li>
-              <li><strong>Límite sin mapa:</strong> una red reactiva domina los obstáculos locales, pero necesita memoria o mapa para trampas en U.</li>
+              <li><strong>Topología + Control (Gen 5):</strong> desacoplar mapa online incremental (vacío en t=0) de <em>Policy1DCNN</em> supera trampas U sin mapa previo.</li>
             </ul>
           </div>
 
@@ -704,7 +704,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             <div class="concl-num" style="color:var(--emerald);">03 · Trabajo Futuro</div>
             <div class="concl-h">Cómo Seguir Mejorando</div>
             <ul class="bullets">
-              <li><strong>Híbrido real y TurtleBot 4:</strong> combinar un planificador global ligero con nuestra política neuronal DAgger sobre el robot físico.</li>
+              <li><strong>Despliegue en TurtleBot 4 físico:</strong> validar <span class="mono">--cognitive-map</span> junto a SLAM real sobre plataforma hardware universitaria.</li>
             </ul>
           </div>
         </div>
@@ -847,11 +847,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         },
         conv: {
           src: "figures/fig2_training_convergence.png",
-          title: "Comparación de Arquitecturas (MLP vs CNN 1D)",
+          title: "Evolución de 5 Generaciones (MLP → Gen 5 CognitiveCNN)",
           bullets: [
-            ["Red MLP (Baseline)", "Conecta todas las entradas directamente para predecir velocidades lineales y angulares."],
-            ["Red Convolucional 1D", "Analiza sectores vecinos del láser LiDAR y obtiene menor error de entrenamiento y validación."],
-            ["Parada temprana limpia", `Partición estricta por episodios completos para evitar memorizar recorridos (${trnCnn.best_epoch || 30} épocas óptimas en CNN).`]
+            ["Gen 1–2 (MLP 90% → CNN 1D 100%)", "La convolución circular 360° alcanza 40/40 en campos 8×8 con 0 colisiones y 0.61 ms en CPU."],
+            ["Gen 3–4 (GRU 90% / SpatialIL 80%)", "Exploran más de 30 m sin mapa global, pero la regresión directa diverge en laberintos de 85 m."],
+            ["Gen 5 (CognitiveCNN · 100% + 4/4 Complejos)", `Mapa incremental vacío en t=0 sobre CNN 1D (${trnCnn.best_epoch || 30} ép.) resuelve trampas en U sin mapa previo.`]
           ]
         }
       };
@@ -995,10 +995,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       // -------- Q&A MODAL & LIGHTBOX --------
       const tbody = document.querySelector("#qa-metrics-table tbody");
       const qaRows = [];
-      if (CTRLS.dwa_local) qaRows.push(["DWA Local (Sin A*)", `${CTRLS.dwa_local.success_rate_pct.toFixed(1)}% (${CTRLS.dwa_local.success_count}/${CTRLS.dwa_local.episodes})`, CTRLS.dwa_local.collision_count, `${CTRLS.dwa_local.mean_latency_ms.toFixed(3)} ms`, "Experto reactivo local"]);
-      if (CTRLS.cnn) qaRows.push(["Policy1DCNN + Safety", `${CTRLS.cnn.success_rate_pct.toFixed(1)}% (${CTRLS.cnn.success_count}/${CTRLS.cnn.episodes})`, CTRLS.cnn.collision_count, `${CTRLS.cnn.mean_latency_ms.toFixed(3)} ms`, `Val Loss ${trnCnn.min_val_loss ? trnCnn.min_val_loss.toFixed(5) : "--"} · MAE ω ${trnCnn.min_mae_w ? trnCnn.min_mae_w.toFixed(3) : "--"}`]);
-      if (CTRLS.mlp) qaRows.push(["PolicyMLP + Safety", `${CTRLS.mlp.success_rate_pct.toFixed(1)}% (${CTRLS.mlp.success_count}/${CTRLS.mlp.episodes})`, CTRLS.mlp.collision_count, `${CTRLS.mlp.mean_latency_ms.toFixed(3)} ms`, `Val Loss ${TRN.mlp ? TRN.mlp.min_val_loss.toFixed(5) : "--"} · MAE ω ${TRN.mlp ? TRN.mlp.min_mae_w.toFixed(3) : "--"}`]);
-      if (CTRLS.gru) qaRows.push(["PolicyGRU (2 capas) + Safety", `${CTRLS.gru.success_rate_pct.toFixed(1)}% (${CTRLS.gru.success_count}/${CTRLS.gru.episodes})`, CTRLS.gru.collision_count, `${CTRLS.gru.mean_latency_ms.toFixed(3)} ms`, "Memoria temporal · 95% en semillas extra OOD"]);
+      if (CTRLS.dwa_local) qaRows.push(["DWA Local (Sin A*)", `${CTRLS.dwa_local.success_rate_pct.toFixed(1)}% (${CTRLS.dwa_local.success_count}/${CTRLS.dwa_local.episodes})`, CTRLS.dwa_local.collision_count, `${CTRLS.dwa_local.mean_latency_ms.toFixed(3)} ms`, "Experto reactivo local (0/4 complejos)"]);
+      if (CTRLS.mlp) qaRows.push(["Gen 1 · PolicyMLP + Safety", `${CTRLS.mlp.success_rate_pct.toFixed(1)}% (${CTRLS.mlp.success_count}/${CTRLS.mlp.episodes})`, CTRLS.mlp.collision_count, `${CTRLS.mlp.mean_latency_ms.toFixed(3)} ms`, `Val Loss ${TRN.mlp ? TRN.mlp.min_val_loss.toFixed(5) : "--"} · 100% semillas extra`]);
+      if (CTRLS.cnn) qaRows.push(["Gen 2 · Policy1DCNN + Safety", `${CTRLS.cnn.success_rate_pct.toFixed(1)}% (${CTRLS.cnn.success_count}/${CTRLS.cnn.episodes})`, CTRLS.cnn.collision_count, `${CTRLS.cnn.mean_latency_ms.toFixed(3)} ms`, `40/40 OOD (100%) · Val Loss ${trnCnn.min_val_loss ? trnCnn.min_val_loss.toFixed(5) : "--"}`]);
+      if (CTRLS.gru) qaRows.push(["Gen 3 · PolicyGRU (2 capas)", `${CTRLS.gru.success_rate_pct.toFixed(1)}% (${CTRLS.gru.success_count}/${CTRLS.gru.episodes})`, CTRLS.gru.collision_count, `${CTRLS.gru.mean_latency_ms.toFixed(3)} ms`, "Memoria temporal · 95% semillas extra · explora U"]);
+      if (CTRLS.spatial) qaRows.push(["Gen 4 · PolicySpatialMapIL", `${CTRLS.spatial.success_rate_pct.toFixed(1)}% (${CTRLS.spatial.success_count}/${CTRLS.spatial.episodes})`, CTRLS.spatial.collision_count, `${CTRLS.spatial.mean_latency_ms.toFixed(3)} ms`, "Mapa ego 4×32×32 end-to-end (4/8 val laberintos)"]);
+      if (CTRLS.cognitive_cnn) qaRows.push(["Gen 5 · CognitiveCNN (Mapa Online)", `${CTRLS.cognitive_cnn.success_rate_pct.toFixed(1)}% (${CTRLS.cognitive_cnn.success_count}/${CTRLS.cognitive_cnn.episodes})`, CTRLS.cognitive_cnn.collision_count, `${CTRLS.cognitive_cnn.mean_latency_ms.toFixed(3)} ms`, "4/4 complejos 18×14 m SUCCESS (0 celdas en t=0)"]);
       tbody.innerHTML = qaRows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("");
 
       const lb = document.getElementById("lightbox"), lbBody = document.getElementById("lb-body");
@@ -1022,7 +1024,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       document.querySelectorAll("img[data-zoom]").forEach(im => im.addEventListener("click", () => openLB("img", im.getAttribute("src"), im.dataset.zoom)));
 
       const QA_VIDS = [
-        ["figures/robot_il_closed_loop_demo.mp4", "Vídeo · Red Neuronal Sin A* vs Trampa U (60 FPS)"],
+        ["figures/robot_il_closed_loop_demo.mp4", "Vídeo · Reactivo (Frena en U) vs Gen 5 Mapa Online (60 FPS)"],
         ["figures/robot_multi_scenarios_parallel.mp4", "Vídeo · Experto A*+DWA en 4 Mundos 3D (60 FPS)"],
         ["figures/robot_extreme_gauntlet.mp4", "Vídeo · Chicane Extrema 52.8 m Gazebo 3D (60 FPS)"],
         ["figures/robot_xai_neural_brain.mp4", "Vídeo · Diagnóstico XAI Causalidad En Vivo (60 FPS)"],

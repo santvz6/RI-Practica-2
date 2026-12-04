@@ -240,19 +240,26 @@ def generate_figure_2_training(mlp_log: Path, cnn_log: Path):
 
 
 def generate_figure_3_benchmark(bench_json: Path = BENCHMARK_JSON):
-    """Figura 3: Benchmarking REAL en bucle cerrado (DWA Local vs Policy1DCNN vs PolicyMLP vs PolicyGRU)."""
-    print("--> Generando Figura 3: Benchmarking Real DWA vs Behavioral Cloning...")
+    """Figura 3: Benchmarking REAL en bucle cerrado (DWA Local + Gen 1..Gen 5 IL)."""
+    print("--> Generando Figura 3: Benchmarking Real DWA vs Evolución IL (Gen 1..5)...")
     if not bench_json.exists():
         raise FileNotFoundError(f"Falta {bench_json}. Ejecuta primero src/benchmark/evaluator.py.")
     payload = json.loads(bench_json.read_text(encoding="utf-8"))
-    dwa = payload["controllers"]["dwa_local"]
-    cnn = payload["controllers"]["cnn"]
-    mlp = payload["controllers"]["mlp"]
-    gru = payload["controllers"].get("gru")
+    ctrls = payload["controllers"]
     nav2_ref_ms = float(payload.get("nav2_ref_latency_ms", 35.90))
 
-    fig = plt.figure(figsize=(18.5, 6.6))
-    gs = fig.add_gridspec(1, 3, width_ratios=[1.30, 1.0, 1.10], wspace=0.46)
+    specs = [
+        ("dwa_local", "DWA Local (Sin A*)", "DWA\nLocal", "DWA", "#1f77b4", 1.8, "-"),
+        ("mlp", "Gen 1 · MLP", "Gen 1\nMLP", "MLP", "#ff7f0e", 1.8, "--"),
+        ("cnn", "Gen 2 · CNN 1D", "Gen 2\nCNN1D", "CNN1D", "#2ca02c", 2.4, "-"),
+        ("gru", "Gen 3 · GRU", "Gen 3\nGRU", "GRU", "#9333ea", 1.8, "-."),
+        ("spatial", "Gen 4 · SpatialIL", "Gen 4\nSpat2D", "Spat2D", "#eab308", 1.8, ":"),
+        ("cognitive_cnn", "Gen 5 · CognitiveCNN", "Gen 5\nCogCNN", "CogCNN", "#00b4d8", 2.6, "-"),
+    ]
+    active = [s for s in specs if s[0] in ctrls]
+
+    fig = plt.figure(figsize=(20.5, 6.8))
+    gs = fig.add_gridspec(1, 3, width_ratios=[1.25, 1.08, 1.18], wspace=0.42)
 
     # Subplot A: Radar Multi-Eje Real
     ax_radar = fig.add_subplot(gs[0, 0], polar=True)
@@ -276,64 +283,61 @@ def generate_figure_3_benchmark(bench_json: Path = BENCHMARK_JSON):
         v = [succ, eff, nocoll, clr, freq]
         return v + v[:1]
 
-    dwa_sc, cnn_sc, mlp_sc = _radar_vec(dwa), _radar_vec(cnn), _radar_vec(mlp)
     ax_radar.set_theta_zero_location("N")
     ax_radar.set_theta_direction(-1)
-    ax_radar.plot(angles, dwa_sc, color="#1f77b4", linewidth=2.0, label="DWA Local (Sin A*)")
-    ax_radar.fill(angles, dwa_sc, color="#1f77b4", alpha=0.10)
-    ax_radar.plot(angles, cnn_sc, color="#2ca02c", linewidth=2.5, label="Policy1DCNN + Safety")
-    ax_radar.fill(angles, cnn_sc, color="#2ca02c", alpha=0.20)
-    ax_radar.plot(angles, mlp_sc, color="#ff7f0e", linewidth=2.0, linestyle="--", label="PolicyMLP + Safety")
-    if gru is not None:
-        gru_sc = _radar_vec(gru)
-        ax_radar.plot(angles, gru_sc, color="#9333ea", linewidth=2.0, linestyle="-.", label="PolicyGRU + Safety")
+    for key, leg_lbl, _, _, color, lw, ls in active:
+        sc = _radar_vec(ctrls[key])
+        ax_radar.plot(angles, sc, color=color, linewidth=lw, linestyle=ls, label=leg_lbl)
+        if key in ("cnn", "cognitive_cnn"):
+            ax_radar.fill(angles, sc, color=color, alpha=0.14)
 
     ax_radar.set_xticks(angles[:-1])
-    ax_radar.set_xticklabels(categories, fontsize=8.8)
+    ax_radar.set_xticklabels(categories, fontsize=8.6)
     ax_radar.tick_params(axis="x", pad=12)
     ax_radar.set_ylim(0, 108)
     ax_radar.set_title("(a) Perfil Empírico OOD (Sin A*)", fontweight="bold", pad=28)
-    ax_radar.legend(loc="lower center", bbox_to_anchor=(0.5, -0.30), ncol=2, frameon=True, framealpha=0.95, fontsize=8.2)
+    ax_radar.legend(loc="lower center", bbox_to_anchor=(0.5, -0.34), ncol=2, frameon=True, framealpha=0.95, fontsize=7.9)
 
     # Subplot B: Latencia Real por Ciclo en CPU (escala log)
     ax_lat = fig.add_subplot(gs[0, 1])
-    models = ["DWA\nLocal", "CNN 1D\nCPU", "MLP\nCPU"] + (["GRU\nCPU"] if gru is not None else [])
-    latencies = [dwa["mean_latency_ms"], cnn["mean_latency_ms"], mlp["mean_latency_ms"]] + ([gru["mean_latency_ms"]] if gru is not None else [])
-    colors = ["#1f77b4", "#2ca02c", "#ff7f0e"] + (["#9333ea"] if gru is not None else [])
-    bars = ax_lat.bar(models, latencies, color=colors, width=0.48, edgecolor="black")
+    models = [s[2] for s in active]
+    latencies = [ctrls[s[0]]["mean_latency_ms"] for s in active]
+    colors = [s[4] for s in active]
+    bars = ax_lat.bar(models, latencies, color=colors, width=0.52, edgecolor="black")
     ax_lat.axhline(nav2_ref_ms, color="#be123c", linestyle="--", linewidth=1.4, label=f"Ref. Nav2 ROS2 ({nav2_ref_ms:.1f} ms)")
     ax_lat.set_yscale("log")
     ax_lat.set_ylabel("Latencia Medida por Ciclo (ms, log)")
-    speedup_nav2 = nav2_ref_ms / max(1e-6, cnn["mean_latency_ms"])
-    ax_lat.set_title(f"(b) Latencia CPU ({speedup_nav2:.0f}× vs Nav2)", fontweight="bold", pad=14)
+    speedup_nav2 = nav2_ref_ms / max(1e-6, ctrls["cnn"]["mean_latency_ms"])
+    ax_lat.set_title(f"(b) Latencia CPU (CNN {speedup_nav2:.0f}× vs Nav2)", fontweight="bold", pad=14)
     ax_lat.set_ylim(0.05, 85.0)
-    ax_lat.legend(loc="upper right", fontsize=8.4)
+    ax_lat.tick_params(axis="x", labelsize=8.3)
+    ax_lat.legend(loc="upper right", fontsize=8.2)
     for bar in bars:
         h = bar.get_height()
-        ax_lat.annotate(f"{h:.2f} ms", xy=(bar.get_x() + bar.get_width()/2, h), xytext=(0, 5),
-                        textcoords="offset points", ha="center", va="bottom", fontweight="bold", fontsize=8.6)
+        ax_lat.annotate(f"{h:.2f}", xy=(bar.get_x() + bar.get_width() / 2, h), xytext=(0, 4),
+                        textcoords="offset points", ha="center", va="bottom", fontweight="bold", fontsize=8.0)
 
     # Subplot C: Tasa de Éxito (%) y Eficiencia Geométrica OOD Reales
     ax_eff = fig.add_subplot(gs[0, 2])
-    methods = ["DWA", "CNN 1D", "MLP"] + (["GRU"] if gru is not None else [])
-    succ_vals = [dwa["success_rate_pct"], cnn["success_rate_pct"], mlp["success_rate_pct"]] + ([gru["success_rate_pct"]] if gru is not None else [])
-    eff_vals = [dwa["mean_path_efficiency"] * 100.0, cnn["mean_path_efficiency"] * 100.0, mlp["mean_path_efficiency"] * 100.0] + ([gru["mean_path_efficiency"] * 100.0] if gru is not None else [])
+    methods = [s[3] for s in active]
+    succ_vals = [ctrls[s[0]]["success_rate_pct"] for s in active]
+    eff_vals = [ctrls[s[0]]["mean_path_efficiency"] * 100.0 for s in active]
     xm = np.arange(len(methods))
     bw = 0.36
     b_s = ax_eff.bar(xm - bw / 2, succ_vals, bw, label="Tasa Éxito (%)", color="#2ca02c", edgecolor="black")
     b_e = ax_eff.bar(xm + bw / 2, eff_vals, bw, label="Eficiencia Ruta (%)", color="#0369a1", edgecolor="black")
     ax_eff.set_xticks(xm)
-    ax_eff.set_xticklabels(methods, fontsize=9.2)
+    ax_eff.set_xticklabels(methods, fontsize=8.6)
     ax_eff.set_ylabel("Porcentaje (%)")
     ax_eff.set_title(f"(c) Rendimiento Real OOD (N={payload['episodes']} eps)", fontweight="bold", pad=14)
-    ax_eff.set_ylim(0, 126)
-    ax_eff.legend(loc="upper center", ncol=2, frameon=True, fontsize=8.3)
+    ax_eff.set_ylim(0, 128)
+    ax_eff.legend(loc="upper center", ncol=2, frameon=True, fontsize=8.2)
     for bar in list(b_s) + list(b_e):
         h = bar.get_height()
-        ax_eff.annotate(f"{h:.0f}%", xy=(bar.get_x() + bar.get_width()/2, h), xytext=(0, 3),
-                        textcoords="offset points", ha="center", va="bottom", fontweight="bold", fontsize=8.2)
+        ax_eff.annotate(f"{h:.0f}%", xy=(bar.get_x() + bar.get_width() / 2, h), xytext=(0, 3),
+                        textcoords="offset points", ha="center", va="bottom", fontweight="bold", fontsize=7.6)
 
-    fig.subplots_adjust(left=0.05, right=0.98, top=0.84, bottom=0.22, wspace=0.48)
+    fig.subplots_adjust(left=0.05, right=0.98, top=0.84, bottom=0.24, wspace=0.44)
     out_file = OUTPUT_DIR / "fig3_benchmark_comparison.png"
     plt.savefig(out_file)
     plt.close()
@@ -495,6 +499,14 @@ def generate_figure_5_architecture():
     ax.text(0.905, 0.50, "SafetyMonitor ROS 2\nTope Vel. v_cap (< 0.35 m)\nCono ±72° Histéresis (< 0.20 m)\nComando /cmd_vel (v, ω)",
             ha="center", va="center", bbox=box_safety, fontsize=9.0, fontweight="bold", zorder=3)
 
+    # Modo Gen 5 Cognitivo (sin mapa previo, ubicado en área inferior despejada)
+    box_cog = dict(boxstyle="round,pad=0.55", facecolor="#e0f7fa", edgecolor="#00838f", linewidth=1.8, linestyle="--")
+    ax.text(0.68, 0.16,
+            "Gen 5 · CognitiveSpatialNavigator (--cognitive-map, sin mapa previo)\n"
+            "Mapa Online vacío en t=0 (360 rayos < 3.42 m) → Subobjetivo local 1.15 m → Goal_2 (Policy1DCNN)\n"
+            "Completa 4/4 mundos complejos 18×14 m (Trampa U, Espiral, Chicane, Asteroides) con 0 colisiones",
+            ha="center", va="center", bbox=box_cog, fontsize=8.5, fontweight="bold", zorder=3)
+
     # Flechas conectivas
     arrow_args = dict(arrowstyle="-|>", lw=2.0, color="#334155", mutation_scale=14)
     ax.annotate("", xy=(0.195, 0.80), xytext=(0.155, 0.80), arrowprops=arrow_args, zorder=1)
@@ -504,8 +516,8 @@ def generate_figure_5_architecture():
     ax.annotate("", xy=(0.615, 0.50), xytext=(0.575, 0.50), arrowprops=arrow_args, zorder=1)
     ax.annotate("", xy=(0.815, 0.50), xytext=(0.785, 0.50), arrowprops=arrow_args, zorder=1)
 
-    ax.set_title("Arquitectura Neuronal End-to-End de Evasión Reactiva y Navegación Guiada (1D-CNN + Safety Guard)",
-                 fontsize=13, fontweight="bold", pad=16)
+    ax.set_title("Arquitectura Neuronal ROS 2: Control Reactivo (1D-CNN) + Extensión Mapa Online Gen 5 + SafetyMonitor",
+                 fontsize=12.5, fontweight="bold", pad=16)
 
     fig.subplots_adjust(left=0.02, right=0.98, top=0.88, bottom=0.05)
     out_file = OUTPUT_DIR / "fig5_system_architecture.png"

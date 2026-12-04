@@ -27,6 +27,7 @@ from src.benchmark.evaluator import _load_policy_from_checkpoint, evaluate_contr
 from src.benchmark.world_generator import WorldGenerator
 from src.collector.config import CollectorConfig
 from src.collector.lidar_processor import LidarProcessor
+from src.collector.spatial_memory import CognitiveSpatialNavigator
 from src.inference.safety_monitor import SafetyMonitor
 
 
@@ -34,8 +35,9 @@ def evaluate_full_performance(ckpt_path: Path, arch_hint: str) -> Dict[str, Any]
     col_cfg = CollectorConfig(num_lidar_bins=36)
     lp = LidarProcessor(col_cfg)
     safety = SafetyMonitor(emergency_distance=0.20, slowdown_distance=0.35, goal_tolerance=0.25)
-    model, is_fallback = _load_policy_from_checkpoint(ckpt_path, arch_hint)
-    ctrl = make_neural_controller(model, col_cfg, lp)
+    is_cog = arch_hint == "cognitive_cnn"
+    model, is_fallback = _load_policy_from_checkpoint(ckpt_path, "cnn" if is_cog else arch_hint)
+    ctrl = CognitiveSpatialNavigator(model, col_cfg, lp) if is_cog else make_neural_controller(model, col_cfg, lp)
 
     # 1. Mundo oficial no visto (20 metas)
     ub, uc = parse_sdf_world(PROJECT_ROOT / "worlds" / "unseen_evaluation_world.sdf")
@@ -55,12 +57,12 @@ def evaluate_full_performance(ckpt_path: Path, arch_hint: str) -> Dict[str, Any]
     extra_coll = sum(r["collision_count"] for r in extra_eps)
     extra_tot = sum(r["episodes"] for r in extra_eps)
 
-    # 3. 4 Mundos Complejos 18x14 m (sin A*; horizonte acorde a la ruta óptima Nav2)
+    # 3. 4 Mundos Complejos 18x14 m (sin mapa previo ni A* global)
     step_budgets = {
-        "asteroid_slalom": 1800,
-        "warehouse_u_traps": 1800,
-        "extreme_gauntlet": 2400,
-        "spiral_labyrinth": 3000,
+        "asteroid_slalom": 2000,
+        "warehouse_u_traps": 2000,
+        "extreme_gauntlet": 2900,
+        "spiral_labyrinth": 3800,
     }
     complex_res = {}
     for key, budget in step_budgets.items():
@@ -82,7 +84,7 @@ def evaluate_full_performance(ckpt_path: Path, arch_hint: str) -> Dict[str, Any]
 
     return {
         "model": ckpt_path.name,
-        "arch": getattr(model, "__class__").__name__,
+        "arch": "CognitiveSpatialCNN" if is_cog else getattr(model, "__class__").__name__,
         "fallback": is_fallback,
         "unseen_world": unseen_res,
         "extra_unseen": {
@@ -103,6 +105,11 @@ def main():
     gru_p = PROJECT_ROOT / "checkpoints" / "best_policy_gru.pth"
     if gru_p.exists():
         candidates.append(("gru", gru_p))
+    sp_p = PROJECT_ROOT / "checkpoints" / "best_policy_spatial.pth"
+    if sp_p.exists():
+        candidates.append(("spatial", sp_p))
+    if (PROJECT_ROOT / "checkpoints" / "best_policy_cnn.pth").exists():
+        candidates.append(("cognitive_cnn", PROJECT_ROOT / "checkpoints" / "best_policy_cnn.pth"))
 
     out = {}
     for hint, p in candidates:

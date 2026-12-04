@@ -152,7 +152,7 @@ plt.show()
     c8 = """---
 ## 4. Evidencia 3: Benchmarking Real en Bucle Cerrado (Figura 3)
 Evaluación en el escenario con distribución estocástica no vista (`worlds/unseen_evaluation_world.sdf`, sin A*):
-- Comparativa directa entre **DWA Local (Sin A*)**, **Policy1DCNN + SafetyMonitor** y **PolicyMLP + SafetyMonitor**.
+- Comparativa directa entre **DWA Local (Sin A*)** y las **5 generaciones IL**: **Gen 1 `PolicyMLP`**, **Gen 2 `Policy1DCNN`**, **Gen 3 `PolicyGRU`**, **Gen 4 `PolicySpatialMapIL`** y **Gen 5 `CognitiveCNN`** (mapa online vacío en `t=0`).
 - Métricas reales medidas en simulación física 10 Hz (`benchmark_results.json`).
 """
     nb.cells.append(new_markdown_cell(c8))
@@ -160,7 +160,16 @@ Evaluación en el escenario con distribución estocástica no vista (`worlds/uns
     # Celda 9: Seccion 4 Code
     c9 = """from scripts.reporting.generate_visual_assets import generate_figure_3_benchmark
 bench_payload = json.loads(BENCHMARK_JSON.read_text(encoding="utf-8"))
-for key, label in [("dwa_local", "DWA Local"), ("cnn", "Policy1DCNN"), ("mlp", "PolicyMLP")]:
+for key, label in [
+    ("dwa_local", "DWA Local"),
+    ("mlp", "Gen1 PolicyMLP"),
+    ("cnn", "Gen2 Policy1DCNN"),
+    ("gru", "Gen3 PolicyGRU"),
+    ("spatial", "Gen4 SpatialIL"),
+    ("cognitive_cnn", "Gen5 CogCNN"),
+]:
+    if key not in bench_payload["controllers"]:
+        continue
     r = bench_payload["controllers"][key]
     print(f"{label:<14} | Exito: {r['success_rate_pct']:5.1f}% ({r['success_count']}/{r['episodes']}) | "
           f"Colisiones: {r['collision_count']} | Efic: {r['mean_path_efficiency']:.3f} | "

@@ -218,3 +218,104 @@ class PolicyGRU(nn.Module):
         out_tensor, next_h = self.forward(x_tensor, self._hidden)
         self._hidden = next_h.detach()
         return out_tensor.cpu().numpy().squeeze(axis=0)
+
+
+class PolicySpatialMapIL(nn.Module):
+    """
+    Política neuronal de Imitation Learning con Memoria Espacial Egocéntrica Online (Gen 4):
+      - Rama 1 (Conv1D circular sobre 36 rayos LiDAR): evasión precisa en tiempo real.
+      - Rama 2 (Conv2D sobre mapa cognitivo egocéntrico 4×32×32 construido 100% online con /scan y /odom):
+        paredes ya observadas, rastro visitado, espacio explorado y baliza de meta (cero mapa previo, cero A*).
+    """
+
+    def __init__(self, config: TrainingConfig = None, num_lidar_bins: int = 36, ego_size: int = 32):
+        super().__init__()
+        self.config = config or TrainingConfig()
+        self.num_lidar_bins = num_lidar_bins
+        self.ego_size = ego_size
+        self.max_v = self.config.max_linear_vel
+        self.max_w = self.config.max_angular_vel
+
+        from src.collector.spatial_memory import OnlineSpatialMemory
+
+        self._spatial_mem = OnlineSpatialMemory(world_span_m=40.0, grid_res=0.50, ego_size=ego_size, ego_span_m=16.0)
+
+        self.lidar_net = nn.Sequential(
+            nn.Conv1d(1, 16, kernel_size=5, stride=1, padding=2, padding_mode="circular"),
+            nn.ReLU(),
+            nn.Conv1d(16, 32, kernel_size=5, stride=2, padding=2, padding_mode="circular"),
+            nn.ReLU(),
+            nn.Conv1d(32, 32, kernel_size=3, stride=2, padding=1, padding_mode="circular"),
+            nn.ReLU(),
+            nn.AdaptiveAvgPool1d(output_size=9),
+            nn.Flatten(),
+        )
+        self.map_net = nn.Sequential(
+            nn.Conv2d(4, 16, kernel_size=3, padding=1),
+            nn.ReLU(),
+            nn.MaxPool2d(2),
+            nn.Conv2d(16, 32, kernel_size=3, padding=1),
+            nn.ReLU(),
+            nn.MaxPool2d(2),
+            nn.Conv2d(32, 48, kernel_size=3, padding=1),
+            nn.ReLU(),
+            nn.AdaptiveAvgPool2d(output_size=4),
+            nn.Flatten(),
+        )
+        fused_dim = 32 * 9 + 48 * 16 + 2  # LiDAR 288 + Mapa Conv2D 768 + Meta [d, bearing] 2
+        self.fusion = nn.Sequential(
+            nn.Linear(fused_dim, 256),
+            nn.LayerNorm(256),
+            nn.ReLU(),
+            nn.Dropout(0.18),
+            nn.Linear(256, 128),
+            nn.ReLU(),
+        )
+        self.head_v = nn.Linear(128, 1)
+        self.head_w = nn.Linear(128, 1)
+
+    def reset_memory(self):
+        """Reinicia la memoria espacial egocéntrica a cero al comenzar cada episodio."""
+        self._spatial_mem.reset()
+
+    def forward(self, obs_vec: torch.Tensor, ego_map: torch.Tensor = None) -> torch.Tensor:
+        if ego_map is None:
+            ego_map = torch.zeros((obs_vec.shape[0], 4, self.ego_size, self.ego_size), dtype=obs_vec.dtype, device=obs_vec.device)
+        lidar_feat = self.lidar_net(obs_vec[:, : self.num_lidar_bins].unsqueeze(1))
+        map_feat = self.map_net(ego_map)
+        goal_meta = obs_vec[:, self.num_lidar_bins : self.num_lidar_bins + 2]
+        latent = self.fusion(torch.cat([lidar_feat, map_feat, goal_meta], dim=-1))
+        v = torch.sigmoid(self.head_v(latent)) * self.max_v
+        w = torch.tanh(self.head_w(latent)) * self.max_w
+        return torch.cat([v, w], dim=-1)
+
+    @torch.no_grad()
+    def predict_spatial(
+        self,
+        obs_vec: np.ndarray,
+        raw_lidar: np.ndarray,
+        rx: float,
+        ry: float,
+        rth: float,
+        gx: float,
+        gy: float,
+    ) -> np.ndarray:
+        """Actualiza memoria espacial con /scan y /odom actuales y predice acción neuronal."""
+        self._spatial_mem.update(raw_lidar, rx, ry, rth)
+        ego_map = self._spatial_mem.extract_egocentric_map(rx, ry, rth, gx, gy)
+        return self.predict_with_map(obs_vec, ego_map)
+
+    @torch.no_grad()
+    def predict_with_map(self, obs_vec: np.ndarray, ego_map: np.ndarray) -> np.ndarray:
+        self.eval()
+        device = next(self.parameters()).device
+        x_t = torch.from_numpy(np.asarray(obs_vec, dtype=np.float32)).unsqueeze(0).to(device)
+        m_t = torch.from_numpy(np.asarray(ego_map, dtype=np.float32)).unsqueeze(0).to(device)
+        return self.forward(x_t, m_t).cpu().numpy().squeeze(axis=0)
+
+    @torch.no_grad()
+    def predict(self, observation: Union[np.ndarray, list]) -> np.ndarray:
+        return self.predict_with_map(
+            np.asarray(observation, dtype=np.float32),
+            np.zeros((4, self.ego_size, self.ego_size), dtype=np.float32),
+        )

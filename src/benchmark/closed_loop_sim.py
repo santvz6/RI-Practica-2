@@ -341,7 +341,7 @@ def run_closed_loop_episode(
 
 
 def make_neural_controller(model: Any, cfg: CollectorConfig, lidar_processor: LidarProcessor):
-    """Enuelve una política PyTorch (`Policy1DCNN` / `PolicyMLP` / `PolicyGRU`) con reinicio episódico de memoria."""
+    """Enuelve una política PyTorch (`Policy1DCNN` / `PolicyMLP` / `PolicyGRU` / `PolicySpatialMapIL`)."""
 
     def _controller(
         raw_lidar: np.ndarray,
@@ -364,7 +364,10 @@ def make_neural_controller(model: Any, cfg: CollectorConfig, lidar_processor: Li
             max_linear_vel=cfg.max_linear_vel,
             max_angular_vel=cfg.max_angular_vel,
         )
-        act = model.predict(obs)
+        if hasattr(model, "predict_spatial"):
+            act = model.predict_spatial(obs, raw_lidar, rx, ry, rth, gx, gy)
+        else:
+            act = model.predict(obs)
         return float(act[0]), float(act[1])
 
     _controller.reset = getattr(model, "reset_memory", lambda: None)

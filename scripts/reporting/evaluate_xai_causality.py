@@ -466,12 +466,15 @@ def main():
 
     bench_path = PROJECT_ROOT / "data" / "analysis" / "benchmark_results.json"
     bench_data = json.loads(bench_path.read_text(encoding="utf-8")) if bench_path.exists() else {}
+    perf_path = PROJECT_ROOT / "data" / "analysis" / "perf_benchmark.json"
+    perf_data = json.loads(perf_path.read_text(encoding="utf-8")) if perf_path.exists() else {}
 
     summary = {
         "dataset_id_samples": int(len(obs_id)),
         "dataset_ood_samples": int(len(obs_ood)),
         "training": _collect_training_stats(),
         "benchmark": bench_data,
+        "perf_benchmark": perf_data,
         "cnn": {
             "id_grad_w_attr": summarize_attribution(sal_cnn_id["grad_w"]),
             "id_grad_v_attr": summarize_attribution(sal_cnn_id["grad_v"]),

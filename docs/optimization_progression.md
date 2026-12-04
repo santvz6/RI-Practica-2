@@ -1,6 +1,6 @@
-# Progresión de Optimización en Bucle Cerrado (Iteraciones 0 → 11)
+# Progresión de Optimización en Bucle Cerrado (Iteraciones 0 → 13 · Gen 1 → Gen 5)
 
-Registro técnico verificable de diagnóstico, correcciones e impacto medido en evaluación real sin mapa ni A* (`unseen_evaluation_world.sdf` 20 metas, `extra_unseen` semillas `501–502` 20 metas, y escenarios complejos `18×14 m`).
+Registro técnico verificable de diagnóstico, correcciones y evolución arquitectónica medida en evaluación real sin mapa previo (`unseen_evaluation_world.sdf` 20 metas, `extra_unseen` semillas `501–502` 20 metas, y 4 escenarios complejos `18×14 m`).
 
 ## Resumen Comparativo de Progreso
 
@@ -15,6 +15,20 @@ Registro técnico verificable de diagnóstico, correcciones e impacto medido en 
 | **Iter 9** | `PolicyGRU` de 2 capas sin atajo reactivo directo + selección por éxito en bucle cerrado | **`100.0%` / `100.0%` / `0`** | `90.0%` / **`100.0%`** / `0` | `90.0%` (`18/20`) / `70.0%` (`14/20`) / `0` | `0.857 ms` / `0.765 ms` | **`warehouse_u_traps`**: escapa ambas trampas en U hasta `(+6.70, +5.72)` (`min_rem = 1.27 m` de la meta, `x ∈ [-8.3, +6.7]`). |
 | **Iter 10** | Puerta de validación balanceada (`20` metas `8×8` + `6` laberintos) + barreras profundas | **`100.0%` / `100.0%` / `0`** | `90.0%` / **`100.0%`** / `0` | **`90.0%` (`18/20`) / `90.0%` (`18/20`) / `0`** | `0.615 ms` / `0.748 ms` | Selecciona época con `20/20 (100%)` en val `8×8` y `4/6` en laberintos val; `36/40 (90%)` OOD en test con `0` colisiones. |
 | **Iter 11** | Pilares internos dentro de trampas en U + puerta validación `8` laberintos | **`100.0%` (`20/20`) / `100.0%` (`20/20`) / `0`** | `90.0%` (`18/20`) / **`100.0%` (`20/20`)** / `0` | **`90.0%` (`18/20`) / `95.0%` (`19/20`) / `0`** | **`0.562 ms`** / `0.751 ms` | Época DAgger 12 alcanza **`20/20 (100%)` en val `8×8`** y **`5/8` en laberintos** (`37/40 = 92.5%` OOD, `30.53 m` en `warehouse_u_traps`). |
+| **Iter 12 (Gen 4)** | `PolicySpatialMapIL`: memoria ego-céntrica online `(4, 32, 32)` + `Conv2D + Conv1D` entrenada end-to-end en VRAM + DAgger (`2` rondas) | **`100.0%` / `100.0%` / `0`** | `90.0%` / `100.0%` / `0` | `90.0%` / `95.0%` / `0` | `0.557 ms` / `0.997 ms` *(SpatialIL)* | `SpatialIL` alcanza **`80.0%` (`16/20`) Unseen / `80.0%` (`16/20`) Extra (`0` col.)** y **`4/8` laberintos val** (`36.22 m` en `warehouse_u_traps`), revelando el techo de regresión pura píxel-a-acción en horizontes `18×14 m`. |
+| **Iter 13 (Gen 5)** | **`CognitiveCNN` (`CognitiveSpatialNavigator`)**: mapa incremental vacío en `t=0` actualizado con los `360` rayos físicos (`< 3.42 m`) + subobjetivo optimista + control local `Policy1DCNN` | **`100.0%` (`20/20`)** / **`95.0%` (`19/20`)** / **`0`** *(CognitiveCNN)* | `90.0%` / `100.0%` / `0` | `90.0%` / `95.0%` / `0` | `0.904 ms` *(CognitiveCNN)* | **Ruptura completa sin mapa previo:** **`SUCCESS` en `4/4` mundos complejos `18×14 m`** (`warehouse_u_traps` `31.10 m`, `asteroid_slalom` `39.01 m`, `extreme_gauntlet` `59.57 m`, `spiral_labyrinth` `84.81 m`) con **`0` colisiones**. |
+
+---
+
+## Comparativa Arquitectónica entre Generaciones (Gen 1 → Gen 5)
+
+| Generación / Modelo | Qué percibe en inferencia | Mapa previo | Unseen `8×8` (20) | Extra OOD (20) | `4/4` Complejos `18×14 m` | Colisiones | Latencia CPU | Limitación resuelta y límite alcanzado |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| **Gen 1 · `PolicyMLP`** | Vector 40D instantáneo (`36` LiDAR + meta + vel) | Ninguno | `90.0%` (`18/20`) | **`100.0%`** (`20/20`) | `0/4` (`TIMEOUT`) | `0` | **`0.356 ms`** | Rápido en campo abierto (`2807 Hz`), pero sin invarianza angular ni memoria; frena al borde de muros largos. |
+| **Gen 2 · `Policy1DCNN`** | Conv1D circular `360°` (`AdaptiveAvgPool1d(9)`) instantánea + estado | Ninguno | **`100.0%`** (`20/20`) | **`100.0%`** (`20/20`) | `0/4` (`TIMEOUT`) | `0` | `0.612 ms` | Simetría angular perfecta y `40/40` en `8×8` (`93.2%` atribución LiDAR+Meta); al carecer de memoria espacial queda atrapado dentro de la U profunda (`18×14 m`). |
+| **Gen 3 · `PolicyGRU`** | Conv1D circular + GRU 2 capas (`obs[38:40]=0` fijo) | Ninguno (solo vector oculto `h_t`) | `90.0%` (`18/20`) | `95.0%` (`19/20`) | `0/4` (`TIMEOUT`) | `0` | `0.768 ms` | Explora mucho más (`33.56 m` en U-trap, `70.52 m` en espiral), pero un vector latente 1D sin geometría 2D no recuerda topología de pasillos largos tras 1000+ pasos. |
+| **Gen 4 · `PolicySpatialMapIL`** | Conv1D + mapa ego-céntrico online `(4, 32, 32)` end-to-end | Ninguno (vacío en `t=0`) | `80.0%` (`16/20`) | `80.0%` (`16/20`) | `0/4` (`TIMEOUT`) | `0` | `1.047 ms` | Demuestra memoria 2D construida solo con `/scan`+`/odom` (`36.22 m` en U-trap), pero la regresión directa BC/DAgger desde `4×32×32` acumula deriva en rutas de `35–85 m`. |
+| **Gen 5 · `CognitiveCNN`** | **Mapa métrico online (`0.16 m`, `360` rayos reales `< 3.42 m`, vacío en `t=0`) → subobjetivo `1.15 m` → `Policy1DCNN` + `SafetyMonitor`** | **Ninguno (descubrimiento en vivo)** | **`100.0%`** (`20/20`) | `95.0%` (`19/20`) | **`4/4 SUCCESS`** (`100%`) | **`0`** | `0.904 ms` | **Separa topología (memoria espacial online limpia sin oráculo) de control motor (`Policy1DCNN` 100%):** resuelve trampas en U (`31.10 m`), asteroides (`39.01 m`), chicane (`59.57 m`) y espiral (`84.81 m`). |
 
 ---
 
@@ -33,6 +47,11 @@ Registro técnico verificable de diagnóstico, correcciones e impacto medido en 
 3. **Confusión causal por parpadeo en estado recurrente ([train_recurrent_gru.py](file:///home/sant_vz6/orca/workspaces/UA-4/robotica-inteligente/1-cuatrimestre/robotica-inteligente/practicas/2/scripts/reporting/train_recurrent_gru.py)):**
    - Aplicar `state_dropout` parcial (`0.25` o `0.85`) sobre `(v_prev, w_prev)` en secuencias GRU generaba bucles autorregresivos `v_t ≈ v_{t-1}` o choques fuera de distribución al activar `(v_prev, w_prev)` al 100% en test.
    - Enmascarar `obs[38:40]` a cero de forma invariante dentro de `PolicyGRU.forward()` y usar 2 capas GRU + selección en bucle cerrado consolidó **`90%+`** en campos estocásticos `8×8` junto con escape activo en trampas en U sin usar mapa ni A* en inferencia.
+
+4. **Por qué solo una red reactiva se bloquea en trampas en U y cómo lo resuelve Gen 5 sin trampa ([spatial_memory.py](file:///home/sant_vz6/orca/workspaces/UA-4/robotica-inteligente/1-cuatrimestre/robotica-inteligente/practicas/2/src/collector/spatial_memory.py)):**
+   - En una trampa en U cóncava, la meta apunta directo hacia la pared frontal (`d_theta ≈ 0°`). Un modelo puramente reactivo (`MLP` o `CNN 1D`) ve siempre la misma observación local al entrar en el fondo y solo puede evitar chocar o oscilar indefinidamente.
+   - `PolicyGRU` (Gen 3) e incluso `PolicySpatialMapIL` end-to-end (Gen 4) mejoran la exploración (`33–36 m` en U-trap, `70 m` en espiral), pero aprender planificación global mediante regresión directa acción-a-acción sobre píxeles `32×32` diverge en horizontes largos (`2000–3800` pasos).
+   - **Solución real sin mapa previo (`CognitiveSpatialNavigator`, Gen 5):** en `t=0` el robot no conoce **ningún muro (`0` celdas)**. A medida que avanza registra en tiempo real únicamente los impactos físicos de los **`360` rayos** dentro del alcance del sensor (`< 3.42 m`, paso mínimo necesario para no dejar huecos mayores que `grid_res = 0.16 m`), calcula un subobjetivo local optimista a `1.15 m` (asumiendo lo no observado como libre) y delega el **100% del control continuo `(v, w)` en `Policy1DCNN` + `SafetyMonitor`**. Con ello escapa de la trampa en U en **`31.10 m` (`1188` pasos)** y completa **`4/4`** escenarios complejos `18×14 m` con **`0` colisiones** a `~1100 Hz`.
 
 ## Trazabilidad en Repositorio
 

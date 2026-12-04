@@ -85,6 +85,64 @@ def test_policy_gru_forward_and_memory():
     assert model._hidden is None
 
 
+def test_spatial_memory_online_fairness_and_mirror():
+    from src.collector.spatial_memory import OnlineSpatialMemory
+    from src.training.models import PolicySpatialMapIL
+
+    mem = OnlineSpatialMemory(world_span_m=40.0, grid_res=0.50, ego_size=32, ego_span_m=16.0)
+    assert np.all(mem.obstacles == 0.0) and np.all(mem.explored == 0.0)
+
+    # Obstáculo únicamente a la izquierda (+90°, índice ~180 en [-90°, +270°)) a 1.5 m
+    raw = np.full(360, 3.5, dtype=np.float32)
+    raw[175:185] = 1.5
+    mem.update(raw, rx=0.0, ry=0.0, rth=0.0)
+    assert np.any(mem.obstacles > 0.0)
+    ego_l = mem.extract_egocentric_map(0.0, 0.0, 0.0, gx=3.0, gy=2.0)
+    assert ego_l.shape == (4, 32, 32)
+
+    # Comprobar eje exacto de simetría bilateral izquierda-derecha (eje row=-2 -> axis=1 en (4,H,W))
+    mem_r = OnlineSpatialMemory(world_span_m=40.0, grid_res=0.50, ego_size=32, ego_span_m=16.0)
+    raw_r = np.full(360, 3.5, dtype=np.float32)
+    raw_r[0:10] = 1.5  # Lado simétrico (-90°)
+    mem_r.update(raw_r, rx=0.0, ry=0.0, rth=0.0)
+    ego_r = mem_r.extract_egocentric_map(0.0, 0.0, 0.0, gx=3.0, gy=-2.0)
+    # Canal de meta (3) y obstáculos reflejados coinciden bajo flip en eje y (dim=1)
+    assert np.allclose(ego_l[3], np.flip(ego_r[3], axis=0), atol=1e-5)
+
+    cfg = TrainingConfig(input_dim=40, max_linear_vel=0.31, max_angular_vel=1.0)
+    pol = PolicySpatialMapIL(cfg)
+    out = pol(torch.randn(3, 40), torch.rand(3, 4, 32, 32))
+    assert out.shape == (3, 2)
+    assert torch.all(out[:, 0] >= 0.0) and torch.all(out[:, 0] <= 0.31)
+    assert torch.all(out[:, 1] >= -1.0) and torch.all(out[:, 1] <= 1.0)
+    pol.reset_memory()
+    act = pol.predict_spatial(np.random.rand(40).astype(np.float32), raw, 0.0, 0.0, 0.0, 3.0, 2.0)
+    assert act.shape == (2,)
+    assert np.any(pol._spatial_mem.obstacles > 0.0)
+    pol.reset_memory()
+    assert np.all(pol._spatial_mem.obstacles == 0.0)
+
+
+def test_cognitive_spatial_navigator_zero_prior_map():
+    from src.collector.config import CollectorConfig
+    from src.collector.lidar_processor import LidarProcessor
+    from src.collector.spatial_memory import CognitiveSpatialNavigator
+
+    cfg = TrainingConfig(input_dim=40, max_linear_vel=0.31, max_angular_vel=1.0)
+    cnn = Policy1DCNN(cfg)
+    col_cfg = CollectorConfig(num_lidar_bins=36)
+    nav = CognitiveSpatialNavigator(cnn, col_cfg, LidarProcessor(col_cfg))
+    assert not np.any(nav.obstacles)  # Empieza 100% vacío antes del primer scan
+
+    raw = np.full(360, 3.5, dtype=np.float32)
+    raw[85:95] = 1.2  # Muro frontal real dentro de 3.5 m
+    v, w = nav(raw, rx=0.0, ry=0.0, rth=0.0, gx=5.0, gy=0.0, prev_v=0.0, prev_w=0.0)
+    assert 0.0 <= v <= 0.31 and -1.0 <= w <= 1.0
+    assert np.any(nav.obstacles)  # Solo registra lo detectado por el láser físico
+    nav.reset()
+    assert not np.any(nav.obstacles)
+
+
 def test_episode_split_no_leakage():
     # 10 episodios con 10 pasos cada uno (100 muestras)
     obs = np.random.randn(100, 40).astype(np.float32)

@@ -45,6 +45,7 @@ except (ImportError, ModuleNotFoundError):
 try:
     from src.collector.config import CollectorConfig
     from src.collector.lidar_processor import LidarProcessor
+    from src.collector.spatial_memory import CognitiveSpatialNavigator
     from src.collector.transforms import (
         build_observation_vector,
         calculate_relative_goal,
@@ -52,10 +53,11 @@ try:
     )
     from src.inference.safety_monitor import SafetyMonitor
     from src.training.config import TrainingConfig
-    from src.training.models import Policy1DCNN, PolicyGRU, PolicyMLP
+    from src.training.models import Policy1DCNN, PolicyGRU, PolicyMLP, PolicySpatialMapIL
 except (ImportError, ValueError):
     from collector.config import CollectorConfig
     from collector.lidar_processor import LidarProcessor
+    from collector.spatial_memory import CognitiveSpatialNavigator
     from collector.transforms import (
         build_observation_vector,
         calculate_relative_goal,
@@ -63,7 +65,7 @@ except (ImportError, ValueError):
     )
     from safety_monitor import SafetyMonitor
     from training.config import TrainingConfig
-    from training.models import Policy1DCNN, PolicyGRU, PolicyMLP
+    from training.models import Policy1DCNN, PolicyGRU, PolicyMLP, PolicySpatialMapIL
 
 
 class PolicyNavigatorNode(Node):
@@ -78,6 +80,7 @@ class PolicyNavigatorNode(Node):
         rate_hz: float = 15.0,
         goal_tolerance: float = 0.25,
         enable_safety: bool = True,
+        cognitive_map: bool = False,
     ):
         if not HAS_ROS2:
             raise RuntimeError("ROS 2 (rclpy y geometry_msgs) es requerido para ejecutar PolicyNavigatorNode.")
@@ -97,6 +100,11 @@ class PolicyNavigatorNode(Node):
         self.model, self.model_type, self.train_cfg = self._load_model(model_path)
         self.lidar_processor = LidarProcessor(CollectorConfig(num_lidar_bins=36))
         self.safety_monitor = SafetyMonitor(emergency_distance=0.20, slowdown_distance=0.35, goal_tolerance=goal_tolerance)
+        self.cognitive_nav = (
+            CognitiveSpatialNavigator(self.model, CollectorConfig(num_lidar_bins=36), self.lidar_processor)
+            if cognitive_map
+            else None
+        )
 
         # 2. Estado interno
         self._latest_scan: Optional[LaserScan] = None
@@ -149,6 +157,8 @@ class PolicyNavigatorNode(Node):
             model = Policy1DCNN(train_cfg).to(device)
         elif model_type.lower() == "gru":
             model = PolicyGRU(train_cfg).to(device)
+        elif model_type.lower() in ("spatial", "spatial_il"):
+            model = PolicySpatialMapIL(train_cfg).to(device)
         else:
             model = PolicyMLP(train_cfg).to(device)
 
@@ -172,7 +182,9 @@ class PolicyNavigatorNode(Node):
         gy = msg.pose.position.y
         self._active_goal = (gx, gy)
         self._goal_active = True
-        if hasattr(self.model, "reset_memory"):
+        if self.cognitive_nav is not None:
+            self.cognitive_nav.reset()
+        elif hasattr(self.model, "reset_memory"):
             self.model.reset_memory()
         self.get_logger().info(f"Nuevo objetivo recibido: ({gx:.2f}, {gy:.2f}) m. Iniciando navegación por imitación.")
 
@@ -180,7 +192,9 @@ class PolicyNavigatorNode(Node):
         """Permite fijar meta programáticamente por código."""
         self._active_goal = (x, y)
         self._goal_active = True
-        if hasattr(self.model, "reset_memory"):
+        if self.cognitive_nav is not None:
+            self.cognitive_nav.reset()
+        elif hasattr(self.model, "reset_memory"):
             self.model.reset_memory()
 
     def _control_loop(self):
@@ -225,7 +239,23 @@ class PolicyNavigatorNode(Node):
             max_angular_vel=self.train_cfg.max_angular_vel,
         )
 
-        raw_action = self.model.predict(obs_vec)
+        if self.cognitive_nav is not None:
+            raw_action = np.array(
+                self.cognitive_nav(np.asarray(raw_ranges, dtype=np.float32), pos.x, pos.y, robot_yaw, gx, gy, curr_v, curr_w),
+                dtype=np.float32,
+            )
+        elif hasattr(self.model, "predict_spatial"):
+            raw_action = self.model.predict_spatial(
+                obs_vec,
+                np.asarray(raw_ranges, dtype=np.float32),
+                pos.x,
+                pos.y,
+                robot_yaw,
+                gx,
+                gy,
+            )
+        else:
+            raw_action = self.model.predict(obs_vec)
 
         # 5. Aplicar monitor de seguridad reflexivo direccional
         if self.enable_safety:
@@ -297,6 +327,7 @@ def main():
     parser.add_argument("--rate", type=float, default=15.0, help="Frecuencia de control en Hz (defecto: 15)")
     parser.add_argument("--tolerance", type=float, default=0.25, help="Tolerancia de llegada a meta (m)")
     parser.add_argument("--no-safety", action="store_true", help="Desactivar filtro de seguridad reflexivo")
+    parser.add_argument("--cognitive-map", action="store_true", help="Activar navegador cognitivo online sin mapa previo")
     parser.add_argument("--goal", nargs=2, type=float, metavar=("X", "Y"), help="Meta inicial opcional X Y")
     args, remaining = parser.parse_known_args()
 
@@ -306,6 +337,7 @@ def main():
         rate_hz=args.rate,
         goal_tolerance=args.tolerance,
         enable_safety=not args.no_safety,
+        cognitive_map=args.cognitive_map,
     )
 
     if args.goal:

@@ -110,8 +110,13 @@ def _simulate_il_unseen_tour() -> Dict:
 
 def _rollout_utrap_policy(ckpt_name: str, arch: str, boxes, cyls, ora_poses, gx: float, gy: float, max_steps: int, col_cfg, lp):
     safety = SafetyMonitor(emergency_distance=0.20, slowdown_distance=0.35, goal_tolerance=0.25)
-    model, _ = _load_policy_from_checkpoint(PROJECT_ROOT / "checkpoints" / ckpt_name, arch)
-    ctrl = make_neural_controller(model, col_cfg, lp)
+    if arch == "cognitive_cnn":
+        from src.collector.spatial_memory import CognitiveSpatialNavigator
+        model, _ = _load_policy_from_checkpoint(PROJECT_ROOT / "checkpoints" / ckpt_name, "cnn")
+        ctrl = CognitiveSpatialNavigator(model, col_cfg, lp)
+    else:
+        model, _ = _load_policy_from_checkpoint(PROJECT_ROOT / "checkpoints" / ckpt_name, arch)
+        ctrl = make_neural_controller(model, col_cfg, lp)
     ctrl.reset(); safety.reset()
     rx, ry, rth = float(ora_poses[0, 0]), float(ora_poses[0, 1]), float(ora_poses[0, 2])
     pv, pw = 0.0, 0.0
@@ -132,7 +137,7 @@ def _rollout_utrap_policy(ckpt_name: str, arch: str, boxes, cyls, ora_poses, gx:
 
 
 def _simulate_utrap_contrast() -> Dict:
-    """Simula Políticas Sin Mapa (CNN Reactiva y GRU con Memoria) frente al Oráculo A*+DWA en Trampa en U."""
+    """Simula Políticas Sin Mapa Previo (CNN Reactiva, GRU Memoria y Gen 5 Mapa Online) frente al Oráculo A*+DWA en Trampa en U."""
     sdf_p = PROJECT_ROOT / "worlds" / "warehouse_u_traps_world.sdf"
     npz_p = PROJECT_ROOT / "data" / "demonstrations" / "warehouse_u_traps_nav2.npz"
     boxes, cyls = parse_sdf_world(sdf_p)
@@ -145,6 +150,7 @@ def _simulate_utrap_contrast() -> Dict:
     lp = LidarProcessor(col_cfg)
     bc_x, bc_y = _rollout_utrap_policy("best_policy_cnn.pth", "cnn", boxes, cyls, ora_poses, gx, gy, 320, col_cfg, lp)
     gru_x, gru_y = _rollout_utrap_policy("best_policy_gru.pth", "gru", boxes, cyls, ora_poses, gx, gy, 1100, col_cfg, lp)
+    cog_x, cog_y = _rollout_utrap_policy("best_policy_cnn.pth", "cognitive_cnn", boxes, cyls, ora_poses, gx, gy, 1500, col_cfg, lp)
 
     return {
         "boxes": boxes, "cyls": cyls,
@@ -152,6 +158,7 @@ def _simulate_utrap_contrast() -> Dict:
         "ora_x": ora_poses[:, 0], "ora_y": ora_poses[:, 1], "ora_th": ora_poses[:, 2],
         "bc_x": bc_x, "bc_y": bc_y,
         "gru_x": gru_x, "gru_y": gru_y,
+        "cog_x": cog_x, "cog_y": cog_y,
     }
 
 
@@ -214,21 +221,24 @@ def _render_il_frame(args: Tuple[int, str]):
     o_i = min(len(ut["ora_x"]) - 1, int(round(prog * (len(ut["ora_x"]) - 1))))
     b_i = min(len(ut["bc_x"]) - 1, int(round(prog * (len(ut["bc_x"]) - 1))))
     g_i = min(len(ut["gru_x"]) - 1, int(round(prog * (len(ut["gru_x"]) - 1))))
+    c_i = min(len(ut["cog_x"]) - 1, int(round(prog * (len(ut["cog_x"]) - 1))))
     ax_r = fig.add_subplot(gs[0, 1])
     ax_r.set_facecolor("#161b22")
     _draw_primitives(ax_r, ut["boxes"], ut["cyls"])
-    ax_r.plot(ut["ora_x"][:o_i + 1], ut["ora_y"][:o_i + 1], color="#2ecc71", lw=2.6, zorder=4, label="Experto A* + DWA (Con Mapa Global)")
-    ax_r.plot(ut["gru_x"][:g_i + 1], ut["gru_y"][:g_i + 1], color="#a855f7", lw=2.4, ls="-.", zorder=5, label="PolicyGRU Memoria Temporal (Sin A*)")
-    ax_r.plot(ut["bc_x"][:b_i + 1], ut["bc_y"][:b_i + 1], color="#f97316", lw=2.4, ls="--", zorder=5, label="Policy1DCNN Reactiva (Frena en U)")
-    ax_r.scatter([ut["goal"][0]], [ut["goal"][1]], color="#2ecc71", s=220, marker="*", edgecolors="white", lw=1.0, zorder=6)
-    ax_r.add_patch(patches.Circle((ut["ora_x"][o_i], ut["ora_y"][o_i]), 0.24, facecolor="#2ecc71", edgecolor="white", lw=1.5, zorder=7))
-    ax_r.add_patch(patches.Circle((ut["gru_x"][g_i], ut["gru_y"][g_i]), 0.22, facecolor="#a855f7", edgecolor="white", lw=1.4, zorder=7))
-    ax_r.add_patch(patches.Circle((ut["bc_x"][b_i], ut["bc_y"][b_i]), 0.22, facecolor="#f97316", edgecolor="white", lw=1.4, zorder=7))
+    ax_r.plot(ut["ora_x"][:o_i + 1], ut["ora_y"][:o_i + 1], color="#2ecc71", lw=1.8, ls=":", alpha=0.85, zorder=4, label="Ref. Experto A* + DWA (Con Mapa)")
+    ax_r.plot(ut["gru_x"][:g_i + 1], ut["gru_y"][:g_i + 1], color="#a855f7", lw=2.2, ls="-.", zorder=5, label="Gen 3 PolicyGRU (Explora, No Llega)")
+    ax_r.plot(ut["bc_x"][:b_i + 1], ut["bc_y"][:b_i + 1], color="#f97316", lw=2.2, ls="--", zorder=5, label="Gen 2 CNN 1D Reactiva (Frena en U)")
+    ax_r.plot(ut["cog_x"][:c_i + 1], ut["cog_y"][:c_i + 1], color="#00e5ff", lw=3.0, zorder=6, label="Gen 5 CognitiveCNN (Mapa Online -> Meta)")
+    ax_r.scatter([ut["goal"][0]], [ut["goal"][1]], color="#2ecc71", s=220, marker="*", edgecolors="white", lw=1.0, zorder=7)
+    ax_r.add_patch(patches.Circle((ut["ora_x"][o_i], ut["ora_y"][o_i]), 0.21, facecolor="#2ecc71", edgecolor="white", lw=1.3, zorder=7))
+    ax_r.add_patch(patches.Circle((ut["gru_x"][g_i], ut["gru_y"][g_i]), 0.20, facecolor="#a855f7", edgecolor="white", lw=1.3, zorder=7))
+    ax_r.add_patch(patches.Circle((ut["bc_x"][b_i], ut["bc_y"][b_i]), 0.20, facecolor="#f97316", edgecolor="white", lw=1.3, zorder=7))
+    ax_r.add_patch(patches.Circle((ut["cog_x"][c_i], ut["cog_y"][c_i]), 0.25, facecolor="#00e5ff", edgecolor="white", lw=1.6, zorder=8))
     ax_r.set_xlim(-9.2, 9.2); ax_r.set_ylim(-7.2, 7.2); ax_r.set_aspect("equal")
-    ax_r.set_title("2. Frontera en Trampa en U (18×14 m): Oráculo A* vs GRU Memoria vs CNN Reactiva",
+    ax_r.set_title("2. Trampa en U (18×14 m): Reactivos (Frenan) vs Gen 5 Mapa Online (Meta)",
                    color="#fbbf24", fontweight="bold", fontsize=11.0, pad=8)
     ax_r.tick_params(colors="#8b949e", labelsize=8.5)
-    ax_r.legend(loc="upper left", facecolor="#0d1117", edgecolor="#30363d", labelcolor="white", fontsize=8.4)
+    ax_r.legend(loc="upper left", facecolor="#0d1117", edgecolor="#30363d", labelcolor="white", fontsize=8.0)
 
     # Bottom clean HUD
     ax_h = fig.add_subplot(gs[1, :])
@@ -243,7 +253,7 @@ def _render_il_frame(args: Tuple[int, str]):
               color="#38bdf8", fontsize=12.5, fontweight="bold")
     ax_h.text(0.03, 0.25, f"Distancia mín. obstáculo: {clr_now:.2f} m   |   Objetivo actual en escenario inédito: #{g_num} de 4",
               color="#e2e8f0", fontsize=11.0)
-    badge = "✓ MISIÓN REACTIVA COMPLETADA · 0 COLISIONES" if finished else "▶ CONDUCCIÓN AUTÓNOMA SIN NAV2"
+    badge = "✓ META ALCANZADA EN AMBOS ESCENARIOS · 0 COLISIONES" if finished else "▶ NAVEGACIÓN AUTÓNOMA SIN MAPA PREVIO"
     ax_h.add_patch(patches.FancyBboxPatch((0.63, 0.18), 0.34, 0.64, boxstyle="round,pad=0.02",
                                           facecolor="#1b4332" if finished else "#0f2942",
                                           edgecolor="#2ecc71" if finished else "#38bdf8", lw=1.6))
@@ -257,7 +267,7 @@ def main():
     print("--> Simulando bucle cerrado Policy1DCNN para vídeo hero 60 FPS...")
     unseen_res = _simulate_il_unseen_tour()
     utrap_res = _simulate_utrap_contrast()
-    print(f"    Tour 4 metas: {len(unseen_res['tx'])} pasos | Trampa U: {len(utrap_res['bc_x'])} pasos")
+    print(f"    Tour 4 metas: {len(unseen_res['tx'])} pasos | Trampa U (CNN/GRU/Gen5): {len(utrap_res['bc_x'])}/{len(utrap_res['gru_x'])}/{len(utrap_res['cog_x'])} pasos")
 
     n_intro, n_motion, n_outro = 20, 620, 80  # 720 frames @ 60 FPS = 12.0 s exactos
     state = {"unseen": unseen_res, "utrap": utrap_res, "n_intro": n_intro, "n_motion": n_motion}

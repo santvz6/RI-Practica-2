@@ -38,27 +38,11 @@
         "mean_time_s": 15.72,
         "mean_min_clearance_m": 0.404,
         "mean_latency_ms": 0.2728,
-        "p95_latency_ms": 0.3037,
-        "control_hz": 3665.8
-      },
-      "cnn": {
-        "controller": "Policy1DCNN + SafetyMonitor (PyTorch CPU)",
-        "episodes": 20,
-        "success_count": 20,
-        "collision_count": 0,
-        "timeout_count": 0,
-        "success_rate_pct": 100.0,
-        "collision_rate_pct": 0.0,
-        "timeout_rate_pct": 0.0,
-        "mean_path_efficiency": 0.968,
-        "mean_time_s": 13.22,
-        "mean_min_clearance_m": 0.44,
-        "mean_latency_ms": 0.5629,
-        "p95_latency_ms": 0.6453,
-        "control_hz": 1776.5
+        "p95_latency_ms": 0.3064,
+        "control_hz": 3665.2
       },
       "mlp": {
-        "controller": "PolicyMLP + SafetyMonitor (PyTorch CPU)",
+        "controller": "Gen 1 \u00b7 PolicyMLP + Safety (PyTorch CPU)",
         "episodes": 20,
         "success_count": 18,
         "collision_count": 0,
@@ -69,12 +53,28 @@
         "mean_path_efficiency": 0.952,
         "mean_time_s": 12.69,
         "mean_min_clearance_m": 0.454,
-        "mean_latency_ms": 0.3647,
-        "p95_latency_ms": 0.3934,
-        "control_hz": 2741.7
+        "mean_latency_ms": 0.3562,
+        "p95_latency_ms": 0.397,
+        "control_hz": 2807.2
+      },
+      "cnn": {
+        "controller": "Gen 2 \u00b7 Policy1DCNN + Safety (PyTorch CPU)",
+        "episodes": 20,
+        "success_count": 20,
+        "collision_count": 0,
+        "timeout_count": 0,
+        "success_rate_pct": 100.0,
+        "collision_rate_pct": 0.0,
+        "timeout_rate_pct": 0.0,
+        "mean_path_efficiency": 0.968,
+        "mean_time_s": 13.22,
+        "mean_min_clearance_m": 0.44,
+        "mean_latency_ms": 0.612,
+        "p95_latency_ms": 0.6361,
+        "control_hz": 1634.0
       },
       "gru": {
-        "controller": "PolicyGRU + SafetyMonitor (PyTorch CPU)",
+        "controller": "Gen 3 \u00b7 PolicyGRU + Safety (PyTorch CPU)",
         "episodes": 20,
         "success_count": 18,
         "collision_count": 0,
@@ -85,9 +85,41 @@
         "mean_path_efficiency": 0.975,
         "mean_time_s": 12.24,
         "mean_min_clearance_m": 0.45,
-        "mean_latency_ms": 0.7513,
-        "p95_latency_ms": 0.9027,
-        "control_hz": 1331.1
+        "mean_latency_ms": 0.7678,
+        "p95_latency_ms": 0.925,
+        "control_hz": 1302.4
+      },
+      "spatial": {
+        "controller": "Gen 4 \u00b7 PolicySpatialMapIL (Conv2D End-to-End)",
+        "episodes": 20,
+        "success_count": 16,
+        "collision_count": 0,
+        "timeout_count": 4,
+        "success_rate_pct": 80.0,
+        "collision_rate_pct": 0.0,
+        "timeout_rate_pct": 20.0,
+        "mean_path_efficiency": 0.957,
+        "mean_time_s": 11.06,
+        "mean_min_clearance_m": 0.474,
+        "mean_latency_ms": 1.047,
+        "p95_latency_ms": 1.3481,
+        "control_hz": 955.1
+      },
+      "cognitive_cnn": {
+        "controller": "Gen 5 \u00b7 CognitiveCNN (Mapa Online + Policy1DCNN)",
+        "episodes": 20,
+        "success_count": 20,
+        "collision_count": 0,
+        "timeout_count": 0,
+        "success_rate_pct": 100.0,
+        "collision_rate_pct": 0.0,
+        "timeout_rate_pct": 0.0,
+        "mean_path_efficiency": 0.949,
+        "mean_time_s": 13.01,
+        "mean_min_clearance_m": 0.473,
+        "mean_latency_ms": 0.9045,
+        "p95_latency_ms": 2.5013,
+        "control_hz": 1105.6
       }
     },
     "complex_worlds_limits": [
@@ -96,47 +128,370 @@
         "title": "1. Chicane Log\u00edstica",
         "oracle_astar_dwa": "SUCCESS",
         "cnn_reactive": "TIMEOUT",
-        "cnn_dist_m": 38.14,
+        "cnn_dist_m": 46.29,
         "mlp_reactive": "TIMEOUT",
-        "mlp_dist_m": 21.29,
+        "mlp_dist_m": 25.96,
         "gru_memory": "TIMEOUT",
-        "gru_dist_m": 48.08
+        "gru_dist_m": 57.72,
+        "spatial_map_il": "TIMEOUT",
+        "spatial_dist_m": 46.47,
+        "cognitive_cnn": "SUCCESS",
+        "cognitive_dist_m": 59.57
       },
       {
         "key": "spiral_labyrinth",
         "title": "2. Laberinto Espiral",
         "oracle_astar_dwa": "SUCCESS",
         "cnn_reactive": "TIMEOUT",
-        "cnn_dist_m": 46.25,
+        "cnn_dist_m": 57.34,
         "mlp_reactive": "TIMEOUT",
-        "mlp_dist_m": 48.95,
+        "mlp_dist_m": 61.64,
         "gru_memory": "TIMEOUT",
-        "gru_dist_m": 55.16
+        "gru_dist_m": 70.52,
+        "spatial_map_il": "TIMEOUT",
+        "spatial_dist_m": 31.83,
+        "cognitive_cnn": "SUCCESS",
+        "cognitive_dist_m": 84.81
       },
       {
         "key": "warehouse_u_traps",
         "title": "3. Almac\u00e9n Trampas en U",
         "oracle_astar_dwa": "SUCCESS",
         "cnn_reactive": "TIMEOUT",
-        "cnn_dist_m": 37.01,
+        "cnn_dist_m": 40.78,
         "mlp_reactive": "TIMEOUT",
-        "mlp_dist_m": 11.45,
+        "mlp_dist_m": 12.7,
         "gru_memory": "TIMEOUT",
-        "gru_dist_m": 30.53
+        "gru_dist_m": 33.56,
+        "spatial_map_il": "TIMEOUT",
+        "spatial_dist_m": 36.22,
+        "cognitive_cnn": "SUCCESS",
+        "cognitive_dist_m": 31.1
       },
       {
         "key": "asteroid_slalom",
         "title": "4. Arrecife Asteroides OOD",
         "oracle_astar_dwa": "SUCCESS",
         "cnn_reactive": "TIMEOUT",
-        "cnn_dist_m": 43.01,
+        "cnn_dist_m": 47.75,
         "mlp_reactive": "TIMEOUT",
-        "mlp_dist_m": 34.72,
+        "mlp_dist_m": 38.42,
         "gru_memory": "TIMEOUT",
-        "gru_dist_m": 35.85
+        "gru_dist_m": 40.16,
+        "spatial_map_il": "TIMEOUT",
+        "spatial_dist_m": 39.06,
+        "cognitive_cnn": "SUCCESS",
+        "cognitive_dist_m": 39.01
       }
     ],
     "nav2_ref_latency_ms": 35.9
+  },
+  "perf_benchmark": {
+    "cnn": {
+      "model": "best_policy_cnn.pth",
+      "arch": "Policy1DCNN",
+      "fallback": false,
+      "unseen_world": {
+        "controller": "cnn",
+        "episodes": 20,
+        "success_count": 20,
+        "collision_count": 0,
+        "timeout_count": 0,
+        "success_rate_pct": 100.0,
+        "collision_rate_pct": 0.0,
+        "timeout_rate_pct": 0.0,
+        "mean_path_efficiency": 0.968,
+        "mean_time_s": 13.22,
+        "mean_min_clearance_m": 0.44,
+        "mean_latency_ms": 0.5571,
+        "p95_latency_ms": 0.5882,
+        "control_hz": 1795.1
+      },
+      "extra_unseen": {
+        "episodes": 20,
+        "success_count": 20,
+        "success_rate_pct": 100.0,
+        "collision_count": 0
+      },
+      "complex_worlds": {
+        "asteroid_slalom": {
+          "outcome": "TIMEOUT",
+          "path_length_m": 47.75,
+          "steps": 2000,
+          "budget": 2000,
+          "direct_dist_m": 15.01,
+          "efficiency": 0.0
+        },
+        "warehouse_u_traps": {
+          "outcome": "TIMEOUT",
+          "path_length_m": 40.78,
+          "steps": 2000,
+          "budget": 2000,
+          "direct_dist_m": 12.34,
+          "efficiency": 0.0
+        },
+        "extreme_gauntlet": {
+          "outcome": "TIMEOUT",
+          "path_length_m": 46.29,
+          "steps": 2900,
+          "budget": 2900,
+          "direct_dist_m": 18.53,
+          "efficiency": 0.0
+        },
+        "spiral_labyrinth": {
+          "outcome": "TIMEOUT",
+          "path_length_m": 57.34,
+          "steps": 3800,
+          "budget": 3800,
+          "direct_dist_m": 10.1,
+          "efficiency": 0.0
+        }
+      }
+    },
+    "mlp": {
+      "model": "best_policy_mlp.pth",
+      "arch": "PolicyMLP",
+      "fallback": false,
+      "unseen_world": {
+        "controller": "mlp",
+        "episodes": 20,
+        "success_count": 18,
+        "collision_count": 0,
+        "timeout_count": 2,
+        "success_rate_pct": 90.0,
+        "collision_rate_pct": 0.0,
+        "timeout_rate_pct": 10.0,
+        "mean_path_efficiency": 0.952,
+        "mean_time_s": 12.69,
+        "mean_min_clearance_m": 0.454,
+        "mean_latency_ms": 0.3607,
+        "p95_latency_ms": 0.4123,
+        "control_hz": 2772.5
+      },
+      "extra_unseen": {
+        "episodes": 20,
+        "success_count": 20,
+        "success_rate_pct": 100.0,
+        "collision_count": 0
+      },
+      "complex_worlds": {
+        "asteroid_slalom": {
+          "outcome": "TIMEOUT",
+          "path_length_m": 38.42,
+          "steps": 2000,
+          "budget": 2000,
+          "direct_dist_m": 15.01,
+          "efficiency": 0.0
+        },
+        "warehouse_u_traps": {
+          "outcome": "TIMEOUT",
+          "path_length_m": 12.7,
+          "steps": 2000,
+          "budget": 2000,
+          "direct_dist_m": 12.34,
+          "efficiency": 0.0
+        },
+        "extreme_gauntlet": {
+          "outcome": "TIMEOUT",
+          "path_length_m": 25.96,
+          "steps": 2900,
+          "budget": 2900,
+          "direct_dist_m": 18.53,
+          "efficiency": 0.0
+        },
+        "spiral_labyrinth": {
+          "outcome": "TIMEOUT",
+          "path_length_m": 61.64,
+          "steps": 3800,
+          "budget": 3800,
+          "direct_dist_m": 10.1,
+          "efficiency": 0.0
+        }
+      }
+    },
+    "gru": {
+      "model": "best_policy_gru.pth",
+      "arch": "PolicyGRU",
+      "fallback": false,
+      "unseen_world": {
+        "controller": "gru",
+        "episodes": 20,
+        "success_count": 18,
+        "collision_count": 0,
+        "timeout_count": 2,
+        "success_rate_pct": 90.0,
+        "collision_rate_pct": 0.0,
+        "timeout_rate_pct": 10.0,
+        "mean_path_efficiency": 0.975,
+        "mean_time_s": 12.24,
+        "mean_min_clearance_m": 0.45,
+        "mean_latency_ms": 0.9133,
+        "p95_latency_ms": 1.0777,
+        "control_hz": 1094.9
+      },
+      "extra_unseen": {
+        "episodes": 20,
+        "success_count": 19,
+        "success_rate_pct": 95.0,
+        "collision_count": 0
+      },
+      "complex_worlds": {
+        "asteroid_slalom": {
+          "outcome": "TIMEOUT",
+          "path_length_m": 40.16,
+          "steps": 2000,
+          "budget": 2000,
+          "direct_dist_m": 15.01,
+          "efficiency": 0.0
+        },
+        "warehouse_u_traps": {
+          "outcome": "TIMEOUT",
+          "path_length_m": 33.56,
+          "steps": 2000,
+          "budget": 2000,
+          "direct_dist_m": 12.34,
+          "efficiency": 0.0
+        },
+        "extreme_gauntlet": {
+          "outcome": "TIMEOUT",
+          "path_length_m": 57.72,
+          "steps": 2900,
+          "budget": 2900,
+          "direct_dist_m": 18.53,
+          "efficiency": 0.0
+        },
+        "spiral_labyrinth": {
+          "outcome": "TIMEOUT",
+          "path_length_m": 70.52,
+          "steps": 3800,
+          "budget": 3800,
+          "direct_dist_m": 10.1,
+          "efficiency": 0.0
+        }
+      }
+    },
+    "spatial": {
+      "model": "best_policy_spatial.pth",
+      "arch": "PolicySpatialMapIL",
+      "fallback": false,
+      "unseen_world": {
+        "controller": "spatial",
+        "episodes": 20,
+        "success_count": 16,
+        "collision_count": 0,
+        "timeout_count": 4,
+        "success_rate_pct": 80.0,
+        "collision_rate_pct": 0.0,
+        "timeout_rate_pct": 20.0,
+        "mean_path_efficiency": 0.957,
+        "mean_time_s": 11.06,
+        "mean_min_clearance_m": 0.474,
+        "mean_latency_ms": 0.9973,
+        "p95_latency_ms": 1.1148,
+        "control_hz": 1002.7
+      },
+      "extra_unseen": {
+        "episodes": 20,
+        "success_count": 16,
+        "success_rate_pct": 80.0,
+        "collision_count": 0
+      },
+      "complex_worlds": {
+        "asteroid_slalom": {
+          "outcome": "TIMEOUT",
+          "path_length_m": 39.06,
+          "steps": 2000,
+          "budget": 2000,
+          "direct_dist_m": 15.01,
+          "efficiency": 0.0
+        },
+        "warehouse_u_traps": {
+          "outcome": "TIMEOUT",
+          "path_length_m": 36.22,
+          "steps": 2000,
+          "budget": 2000,
+          "direct_dist_m": 12.34,
+          "efficiency": 0.0
+        },
+        "extreme_gauntlet": {
+          "outcome": "TIMEOUT",
+          "path_length_m": 46.47,
+          "steps": 2900,
+          "budget": 2900,
+          "direct_dist_m": 18.53,
+          "efficiency": 0.0
+        },
+        "spiral_labyrinth": {
+          "outcome": "TIMEOUT",
+          "path_length_m": 31.83,
+          "steps": 3800,
+          "budget": 3800,
+          "direct_dist_m": 10.1,
+          "efficiency": 0.0
+        }
+      }
+    },
+    "cognitive_cnn": {
+      "model": "best_policy_cnn.pth",
+      "arch": "CognitiveSpatialCNN",
+      "fallback": false,
+      "unseen_world": {
+        "controller": "cognitive_cnn",
+        "episodes": 20,
+        "success_count": 20,
+        "collision_count": 0,
+        "timeout_count": 0,
+        "success_rate_pct": 100.0,
+        "collision_rate_pct": 0.0,
+        "timeout_rate_pct": 0.0,
+        "mean_path_efficiency": 0.949,
+        "mean_time_s": 13.01,
+        "mean_min_clearance_m": 0.473,
+        "mean_latency_ms": 0.8163,
+        "p95_latency_ms": 2.2898,
+        "control_hz": 1225.0
+      },
+      "extra_unseen": {
+        "episodes": 20,
+        "success_count": 19,
+        "success_rate_pct": 95.0,
+        "collision_count": 0
+      },
+      "complex_worlds": {
+        "asteroid_slalom": {
+          "outcome": "SUCCESS",
+          "path_length_m": 39.01,
+          "steps": 1371,
+          "budget": 2000,
+          "direct_dist_m": 15.01,
+          "efficiency": 0.385
+        },
+        "warehouse_u_traps": {
+          "outcome": "SUCCESS",
+          "path_length_m": 31.1,
+          "steps": 1188,
+          "budget": 2000,
+          "direct_dist_m": 12.34,
+          "efficiency": 0.397
+        },
+        "extreme_gauntlet": {
+          "outcome": "SUCCESS",
+          "path_length_m": 59.57,
+          "steps": 2713,
+          "budget": 2900,
+          "direct_dist_m": 18.53,
+          "efficiency": 0.311
+        },
+        "spiral_labyrinth": {
+          "outcome": "SUCCESS",
+          "path_length_m": 84.81,
+          "steps": 3103,
+          "budget": 3800,
+          "direct_dist_m": 10.1,
+          "efficiency": 0.119
+        }
+      }
+    }
   },
   "cnn": {
     "id_grad_w_attr": {
@@ -295,11 +650,11 @@
       "causal_dominance_ratio": 1.5134804013189893
     },
     "latency": {
-      "mean_ms": 0.29706991400144034,
-      "p50_ms": 0.29309500007457245,
-      "p95_ms": 0.3286629999252,
-      "p99_ms": 0.38995533996285303,
-      "hz": 3366.2109586605648
+      "mean_ms": 0.25592577651786996,
+      "p50_ms": 0.24943650078057544,
+      "p95_ms": 0.2902475006521854,
+      "p99_ms": 0.35140123010933166,
+      "hz": 3907.3828889219967
     }
   },
   "mlp": {
@@ -410,11 +765,11 @@
       "causal_dominance_ratio": 2.4482309781574743
     },
     "latency": {
-      "mean_ms": 0.10091768499592035,
-      "p50_ms": 0.09819900014917948,
-      "p95_ms": 0.1429239999197307,
-      "p99_ms": 0.1875995999648694,
-      "hz": 9909.065988190529
+      "mean_ms": 0.09283010051512974,
+      "p50_ms": 0.08682300085638417,
+      "p95_ms": 0.11801249993368401,
+      "p99_ms": 0.15755745074784497,
+      "hz": 10772.367954476327
     }
   }
 }
