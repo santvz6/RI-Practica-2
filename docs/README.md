@@ -60,17 +60,18 @@ Conjunto de figuras de alta resolución (300 DPI) generadas para la memoria téc
 
 ---
 
-## 🧠 Recursos SOTA de Explicabilidad (XAI), Estudio Interactivo & Defensa Oral
+## 🎓 Presentación Oral de Defensa (10 min) & Explicabilidad (XAI)
 
-### 10. [Presentación Oral Guiada en 7 Diapositivas](presentation_studio.html)
-- Aplicación web local autocontenida (**zero CORS**, apertura directa offline con doble clic o navegador en `docs/presentation_studio.html`) estructurada en **7 diapositivas serenas** (`←/→` o teclas `1–7`, un foco principal por pantalla sin saturación de estímulos):
-  1. **Reto & Métricas Clave:** Síntesis ejecutiva (`4` mundos con `0` colisiones, `183×` aceleración CNN vs Nav2, `172.3×` hallazgo causal).
-  2. **Arquitectura Interactiva:** Diagrama embebido [`architecture_showcase.html`](architecture_showcase.html) generado y validado con **Archify (`9/9` checks)** con modo claro/oscuro, pan/zoom y vistas guiadas.
-  3. **Mundos & Vídeos 60 FPS:** Selector limpio por escenario (`4 Mundos en Paralelo`, `Chicane Extrema`, `Almacén Baseline`) sin distracciones.
-  4. **Simulador 2D + Gazebo 3D:** Explorador paso a paso de los 4 escenarios (`90` keyframes `Chase`/`Isométrica`), con capa opcional bajo demanda de saliencia PyTorch $|\partial \omega / \partial x|$.
-  5. **Hallazgo XAI Causal Confusion:** Selector limpio de modelo (`1D-CNN ID`, `MLP`, `1D-CNN OOD`), prueba contrafactual directa y alternancia entre vídeo 60 FPS y lámina Fig. 6.
-  6. **Resultados Cuantitativos (300 DPI):** Visor editorial limpio de `fig1`–`fig4` con ampliación por clic.
-  7. **Conclusiones & Bóveda de Recursos:** Cierre ejecutivo y acceso en 1 clic por modal Lightbox a los `4` vídeos 60 FPS, todas las láminas y el diagrama Archify.
+### 10. [Presentación Académica en 8 Diapositivas](presentation_studio.html)
+- Aplicación web local autocontenida (**zero CORS**, apertura directa offline con navegador en `docs/presentation_studio.html`) diseñada en **formato editorial claro para proyector** (`←/→` o `1–8`, `P` guía de tiempos por ponente, `A` anexos Q&A):
+  1. **Portada:** Síntesis de resultados (`5,670 Hz` CPU, `205.9 m` / `0` colisiones en `4` mundos, `172.3×` causal).
+  2. **Motivación & Formulación (Tema 5):** Por qué *Behavioral Cloning* frente a Nav2 clásico / RL, estado `40D` y pérdida ponderada $v + 1.5\omega$.
+  3. **Arquitectura Conceptual ROS 2:** Diagrama de pipeline Offline (Gazebo + Nav2 -> PyTorch) y Online (`/scan`, `/odom`, `/goal_pose` -> `Policy1DCNN` -> `SafetyMonitor` -> `/cmd_vel`) sin código en diapositiva.
+  4. **Datos & Entrenamiento:** Visor limpio de `fig1` y `fig2` (`MLP` vs `1D-CNN`, `0.002 rad/s` MAE angular).
+  5. **Validación en 4 Mundos Complejos:** Vídeo 60 FPS en paralelo + inspección paso a paso opcional (2D + Gazebo 3D).
+  6. **Resultados Benchmark:** `fig3` y `fig4` con distinción transparente entre inferencia PyTorch CPU (`0.176 ms`) y ciclo completo evaluado (`1.91 ms`).
+  7. **Hallazgo XAI (*Causal Confusion*):** Auditoría exacta $|\partial \omega / \partial x|$ (`88.7% prev_v/w`, prueba contrafactual `172.3×`) + alternancia entre `fig6` y vídeo 60 FPS.
+  8. **Conclusiones & Líneas Futuras:** Propuestas conectadas a Tema 5 (*DAgger*, supresión de inercia previa, *sim-to-real*) y modal discreto Q&A (`A`).
 
 ### 11. [Radiografía XAI & Diagnóstico Causal Confusion](figures/fig6_xai_causal_confusion.png) + [Vídeo Neuronal 60 FPS](figures/robot_xai_neural_brain.mp4)
 - **Auditoría empírica PyTorch Autograd Exacta** (`scripts/reporting/evaluate_xai_causality.py`, `8,258` muestras ID + `1,880` OOD):

@@ -519,16 +519,16 @@ ax.text(0.08, 0.50, "Objetivo / Meta\n$(d_{goal}, \\Delta\\theta_{goal})$\n$s_{g
 ax.text(0.08, 0.20, "Cinemática Previa\n$(v_{t-1}, \\omega_{t-1})$\n$s_{kin} \\in [-1, 1]^2$",
         ha="center", va="center", bbox=box_kin, fontsize=9.0, fontweight="bold", zorder=3)
 
-ax.text(0.285, 0.80, "Bloque Convolucional 1D\nConv1D(1→16, k=3, pad=1)\nBatchNorm1D + ReLU\nMaxPool1D(2) → Flat(288)",
+ax.text(0.285, 0.80, "Bloque Convolucional 1D\nConv1d(1→16, k=5, s=2)\nConv1d(16→32, k=3, s=2)\nAdaptiveAvgPool(4) → 128",
         ha="center", va="center", bbox=box_conv, fontsize=9.0, fontweight="bold", zorder=3)
 
-ax.text(0.50, 0.50, "Fusión Multimodal\nConcat(LiDAR_feat,\nGoal_feat, Kin_feat)\nDimensión = 292",
+ax.text(0.50, 0.50, "Fusión Multimodal\nConcat(LiDAR_128,\nGoal_2, Kin_2)\nDimensión = 132",
         ha="center", va="center", bbox=box_concat, fontsize=9.0, fontweight="bold", zorder=3)
 
-ax.text(0.70, 0.50, "Cabezal de Control\nLinear(292 → 128) + ReLU\nDropout(0.2)\nLinear(128 → 64) → 2",
+ax.text(0.70, 0.50, "Cabezal de Control\nLinear(132 → 128) + LN\nLinear(128 → 64) + ReLU\nSigmoid(v), Tanh(ω) → 2",
         ha="center", va="center", bbox=box_mlp, fontsize=9.0, fontweight="bold", zorder=3)
 
-ax.text(0.905, 0.50, "Supervisor de Seguridad\nCruising Prior (0.18 m/s)\nEmergency Brake (<0.22m)\nComando $(v_t, \\omega_t)$",
+ax.text(0.905, 0.50, "SafetyMonitor ROS 2\nDesaceleración (< 0.30 m)\nFreno Emer. (< 0.16 m)\nComando /cmd_vel (v, ω)",
         ha="center", va="center", bbox=box_safety, fontsize=9.0, fontweight="bold", zorder=3)
 
 arrow_args = dict(arrowstyle="-|>", lw=2.0, color="#334155", mutation_scale=14)
@@ -669,7 +669,6 @@ artifacts_to_hash = [
     FIGURES_DIR / "robot_multi_scenarios_parallel.mp4",
     FIGURES_DIR / "robot_xai_neural_brain.gif",
     FIGURES_DIR / "robot_xai_neural_brain.mp4",
-    WORKSPACE_ROOT / "docs" / "architecture_showcase.html",
     WORKSPACE_ROOT / "docs" / "presentation_studio.html",
 ]
 

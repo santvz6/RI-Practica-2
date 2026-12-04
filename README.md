@@ -43,9 +43,7 @@ Entrenamiento y evaluación de una política de control y navegación reactiva m
 ├── docs/
 │   ├── README.md                       # Catálogo de figuras, vídeos 60 FPS y XAI
 │   ├── benchmark_report.md             # Reporte comparativo Nav2 vs Política neuronal
-│   ├── presentation_studio.html        # Presentación oral interactiva en 7 diapositivas (offline)
-│   ├── architecture_showcase.html      # Diagrama interactivo de arquitectura (Archify)
-│   ├── architecture/                   # Fuente JSON del diagrama interactivo
+│   ├── presentation_studio.html        # Presentación oral académica (8 diapositivas, 10 min)
 │   └── figures/                        # Figuras científicas (300 DPI), vídeos MP4 60 FPS y GIFs
 ├── enunciado/                          # Guion oficial y diapositivas teóricas (Tema 5)
 ├── launch/

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """
-Generador del Estudio de Presentación Guiada (docs/presentation_studio.html).
-Diseño secuencial de 7 diapositivas serenas con jerarquía visual 1-2-3 (1 Foco Principal
-+ 1 Contexto Breve), divulgación progresiva sin sobrecarga cognitiva, zero CORS offline-ready
-y conservación íntegra de todos los vídeos 60 FPS, mundos 2D/3D Gazebo, auditoría XAI y Archify.
+Generador de la Presentación Académica de Defensa Oral (docs/presentation_studio.html).
+Diseñada específicamente para exposición de 10 minutos (4º Curso, Grado en Ingeniería en IA -
+Robótica Inteligente 33683, EPS UA): estética editorial clara para proyector de aula,
+rigor matemático alineado con Tema 5 (Imitation Learning, Behavioral Cloning, Covariate Shift,
+Causal Confusion), diagrama conceptual ROS 2 sin código innecesario y anexos Q&A accesibles.
 """
 
 from __future__ import annotations
@@ -21,24 +22,28 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RI · P2 // Presentación Oral: Navegación Autónoma &amp; XAI</title>
+  <title>Práctica 2 · Aprendizaje por Imitación en TurtleBot 4 (RI - 33683)</title>
   <style>
     :root {
-      --bg: #080c14;
-      --surface: #0f1623;
-      --surface-soft: #151e2e;
-      --border: rgba(148, 163, 184, 0.14);
-      --border-hover: rgba(148, 163, 184, 0.30);
-      --ink: #f1f5f9;
-      --ink-soft: #94a3b8;
-      --ink-muted: #64748b;
-      --accent: #38bdf8;
-      --rose: #fb7185;
-      --emerald: #34d399;
-      --amber: #fbbf24;
+      --bg: #f4f6f9;
+      --paper: #ffffff;
+      --ink: #0f172a;
+      --ink-sec: #334155;
+      --ink-mut: #64748b;
+      --line: #cbd5e1;
+      --line-soft: #e2e8f0;
+      --blue: #0369a1;
+      --blue-bg: #e0f2fe;
+      --emerald: #047857;
+      --emerald-bg: #d1fae5;
+      --crimson: #be123c;
+      --crimson-bg: #ffe4e6;
+      --amber: #b45309;
+      --amber-bg: #fef3c7;
       --font-sans: "Inter", "Segoe UI", "DejaVu Sans", system-ui, -apple-system, sans-serif;
       --font-mono: "JetBrains Mono", "Fira Code", "DejaVu Sans Mono", ui-monospace, monospace;
-      --radius: 14px;
+      --radius: 12px;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -48,8 +53,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       background: var(--bg);
       color: var(--ink);
       font-family: var(--font-sans);
-      font-size: 15px;
-      line-height: 1.55;
+      font-size: 16px;
+      line-height: 1.5;
       overflow: hidden;
       -webkit-font-smoothing: antialiased;
     }
@@ -58,89 +63,59 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     /* Shell */
     .deck {
       display: grid;
-      grid-template-rows: 58px minmax(0, 1fr) 56px;
+      grid-template-rows: 4px 48px minmax(0, 1fr) 50px;
       grid-template-columns: minmax(0, 1fr);
       height: 100vh;
       width: 100vw;
-      max-width: 100vw;
       overflow: hidden;
-      background: radial-gradient(ellipse 75% 45% at 50% -15%, rgba(56, 189, 248, 0.06), transparent 70%), var(--bg);
     }
 
-    /* Quiet Top Stepper Header */
+    /* Progress hairline */
+    .progress-track { background: var(--line-soft); width: 100%; height: 4px; }
+    .progress-fill { background: var(--blue); height: 100%; transition: width 200ms ease; width: 12.5%; }
+
+    /* Quiet Header */
     .deck-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 clamp(18px, 3vw, 42px);
-      border-bottom: 1px solid var(--border);
-      background: rgba(8, 12, 20, 0.85);
-      gap: 20px;
-      min-width: 0;
-    }
-    .deck-id {
+      padding: 0 clamp(20px, 3vw, 48px);
+      background: var(--paper);
+      border-bottom: 1px solid var(--line-soft);
       font-size: 13px;
-      font-weight: 600;
-      color: var(--ink-soft);
-      white-space: nowrap;
-      display: flex;
-      align-items: center;
-      gap: 10px;
+      color: var(--ink-mut);
+      gap: 16px;
     }
-    .dot-pulse {
-      width: 8px; height: 8px; border-radius: 50%;
-      background: var(--accent);
+    .deck-brand { font-weight: 600; color: var(--ink-sec); white-space: nowrap; }
+    .nav-dots { display: flex; gap: 6px; align-items: center; overflow-x: auto; }
+    .dot-btn {
+      appearance: none; border: 1px solid transparent; background: transparent;
+      color: var(--ink-mut); font-family: var(--font-sans); font-size: 12.5px; font-weight: 500;
+      padding: 4px 10px; border-radius: 6px; cursor: pointer; white-space: nowrap;
     }
+    .dot-btn:hover { background: var(--bg); color: var(--ink); }
+    .dot-btn.active { background: var(--blue-bg); color: var(--blue); font-weight: 600; border-color: #bae6fd; }
+    .slide-num { font-weight: 600; color: var(--ink-sec); white-space: nowrap; }
 
-    .stepper {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      overflow-x: auto;
-      scrollbar-width: none;
-    }
-    .step-pill {
-      appearance: none;
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--ink-muted);
-      font-family: var(--font-sans);
-      font-size: 12.5px;
-      font-weight: 500;
-      padding: 6px 12px;
-      border-radius: 999px;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: all 150ms ease;
-    }
-    .step-pill:hover { color: var(--ink); background: rgba(255,255,255,0.04); }
-    .step-pill.active {
-      color: var(--accent);
-      background: rgba(56, 189, 248, 0.10);
-      border-color: rgba(56, 189, 248, 0.28);
-      font-weight: 600;
-    }
-
-    /* Main Centered Stage */
+    /* Stage */
     .stage {
-      position: relative;
-      min-height: 0;
-      min-width: 0;
       display: flex;
       justify-content: center;
-      padding: clamp(18px, 2.6vh, 34px) clamp(20px, 3.5vw, 56px);
+      padding: clamp(18px, 2.5vh, 32px) clamp(24px, 3.5vw, 56px);
+      min-height: 0;
+      min-width: 0;
       overflow: hidden;
     }
 
     .slide {
       display: none;
       width: 100%;
-      max-width: 1360px;
+      max-width: 1340px;
       height: 100%;
       min-height: 0;
       min-width: 0;
       flex-direction: column;
-      gap: 20px;
+      gap: 18px;
     }
     .slide.active { display: flex; }
 
@@ -150,636 +125,642 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       justify-content: space-between;
       gap: 20px;
       flex-shrink: 0;
+      border-bottom: 1px solid var(--line-soft);
+      padding-bottom: 12px;
     }
-    .eyebrow {
-      font-size: 11.5px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
-      color: var(--accent);
-      margin-bottom: 4px;
+    .kicker {
+      font-size: 12px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.08em; color: var(--blue); margin-bottom: 3px;
     }
-    .slide-title {
-      font-size: clamp(22px, 2.2vw, 30px);
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      line-height: 1.15;
-    }
-    .slide-lead {
-      font-size: 14.5px;
-      color: var(--ink-soft);
-      max-width: 72ch;
-      margin-top: 4px;
-    }
+    h2 { font-size: clamp(22px, 2.2vw, 28px); font-weight: 700; letter-spacing: -0.02em; line-height: 1.18; color: var(--ink); }
+    .subtitle { font-size: 14.5px; color: var(--ink-mut); margin-top: 3px; }
 
-    /* Segmented quiet controls & buttons */
+    /* Clean Buttons & Tabs */
     .btn {
-      appearance: none;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--ink);
-      font-family: var(--font-sans);
-      font-size: 13px;
-      font-weight: 500;
-      padding: 7px 14px;
-      border-radius: 8px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      text-decoration: none;
-      transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
-      white-space: nowrap;
+      appearance: none; border: 1px solid var(--line); background: var(--paper); color: var(--ink-sec);
+      font-family: var(--font-sans); font-size: 13px; font-weight: 600;
+      padding: 6px 14px; border-radius: 8px; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+      transition: all 140ms ease;
     }
-    .btn:hover { border-color: var(--border-hover); background: var(--surface-soft); }
-    .btn.primary { background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.4); color: var(--accent); }
-    .btn.active { background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.45); color: var(--accent); }
+    .btn:hover { background: var(--bg); border-color: #94a3b8; color: var(--ink); }
+    .btn.primary { background: var(--blue); color: #ffffff; border-color: var(--blue); }
+    .btn.primary:hover { background: #0284c7; }
+    .btn:disabled { opacity: 0.45; cursor: default; }
 
-    .seg-group {
-      display: inline-flex;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      padding: 3px;
-      border-radius: 10px;
-      gap: 3px;
-      flex-shrink: 0;
+    .tabs {
+      display: inline-flex; background: var(--bg); border: 1px solid var(--line-soft);
+      padding: 3px; border-radius: 9px; gap: 3px; flex-shrink: 0;
     }
-    .seg-btn {
-      appearance: none;
-      border: 0;
-      background: transparent;
-      color: var(--ink-soft);
-      font-family: var(--font-sans);
-      font-size: 12.5px;
-      font-weight: 500;
-      padding: 6px 13px;
-      border-radius: 7px;
-      cursor: pointer;
-      white-space: nowrap;
+    .tab-btn {
+      appearance: none; border: 0; background: transparent; color: var(--ink-mut);
+      font-family: var(--font-sans); font-size: 12.5px; font-weight: 600;
+      padding: 5px 12px; border-radius: 6px; cursor: pointer; white-space: nowrap;
     }
-    .seg-btn:hover { color: var(--ink); }
-    .seg-btn.active { background: var(--surface-soft); color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,0.3); }
+    .tab-btn:hover { color: var(--ink); }
+    .tab-btn.active { background: var(--paper); color: var(--blue); box-shadow: 0 1px 3px rgba(15,23,42,0.08); }
 
-    .surface-box {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      overflow: hidden;
-      min-width: 0;
-      min-height: 0;
+    .card {
+      background: var(--paper); border: 1px solid var(--line-soft);
+      border-radius: var(--radius); box-shadow: var(--shadow);
+      padding: 20px 24px; min-width: 0; min-height: 0;
     }
 
-    /* ================= SLIDE 1: PORTADA & TESIS ================= */
-    .hero-split {
-      flex: 1;
-      min-height: 0;
-      display: grid;
-      grid-template-columns: 1fr 1.18fr;
-      gap: 32px;
-      align-items: center;
+    /* Slide 1: Cover */
+    .cover-grid {
+      flex: 1; min-height: 0;
+      display: grid; grid-template-columns: 1.05fr 1fr; gap: 36px; align-items: center;
     }
-    .hero-copy { display: flex; flex-direction: column; gap: 22px; }
-    .hero-copy h1 {
-      font-size: clamp(30px, 3vw, 44px);
-      font-weight: 800;
-      letter-spacing: -0.03em;
-      line-height: 1.08;
+    .cover-meta { font-size: 13px; font-weight: 600; color: var(--blue); text-transform: uppercase; letter-spacing: 0.06em; }
+    .cover-title { font-size: clamp(28px, 3vw, 42px); font-weight: 800; line-height: 1.1; letter-spacing: -0.025em; margin: 10px 0 14px; }
+    .cover-desc { font-size: 16.5px; color: var(--ink-sec); margin-bottom: 22px; }
+    .cover-authors {
+      border-top: 1px solid var(--line-soft); padding-top: 14px;
+      font-size: 13.5px; color: var(--ink-mut); display: grid; gap: 4px;
     }
-    .hero-copy p { font-size: 16px; color: var(--ink-soft); line-height: 1.6; }
-    .hero-metrics {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 14px;
+    .cover-kpis {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px;
     }
-    .metric-clean {
-      padding: 14px 16px;
-      border-radius: 12px;
-      background: var(--surface);
-      border: 1px solid var(--border);
+    .kpi-box { background: var(--paper); border: 1px solid var(--line-soft); border-radius: 10px; padding: 12px 14px; }
+    .kpi-box .big { font-size: 22px; font-weight: 800; line-height: 1.15; }
+    .kpi-box .small { font-size: 12px; color: var(--ink-mut); margin-top: 3px; }
+    .cover-img-box {
+      height: 100%; max-height: 520px; background: #0d1117; border-radius: var(--radius);
+      border: 1px solid var(--line); overflow: hidden; display: flex; align-items: center; justify-content: center;
     }
-    .metric-clean .val { font-size: 24px; font-weight: 700; line-height: 1.15; }
-    .metric-clean .lbl { font-size: 12px; color: var(--ink-soft); margin-top: 4px; }
+    .cover-img-box img { width: 100%; height: 100%; object-fit: contain; padding: 8px; cursor: zoom-in; }
 
-    .hero-media {
-      height: 100%;
-      max-height: 540px;
-      display: flex;
-      flex-direction: column;
-      background: #04070d;
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      overflow: hidden;
+    /* Two-column editorial */
+    .two-col {
+      flex: 1; min-height: 0;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: stretch;
     }
-    .hero-media img { width: 100%; height: 100%; object-fit: contain; padding: 10px; cursor: zoom-in; }
+    .bullets { list-style: none; display: flex; flex-direction: column; gap: 14px; margin-top: 10px; }
+    .bullets li { padding-left: 14px; border-left: 3px solid var(--line); font-size: 15px; color: var(--ink-sec); }
+    .bullets li strong { color: var(--ink); display: block; margin-bottom: 2px; font-size: 15.5px; }
 
-    /* ================= SLIDE 2: ARQUITECTURA ================= */
-    .arch-frame-wrap {
-      flex: 1;
-      min-height: 0;
-      display: flex;
-      flex-direction: column;
+    .eq-box {
+      background: var(--bg); border: 1px solid var(--line-soft); border-radius: 10px;
+      padding: 13px 16px; margin-top: 10px; font-size: 14px; color: var(--ink-sec);
     }
-    .arch-frame-wrap iframe { width: 100%; height: 100%; border: 0; background: #fff; }
+    .eq-box .label { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--blue); margin-bottom: 4px; }
 
-    /* ================= SLIDE 3: 4 TOPOLOGÍAS & VÍDEOS 60 FPS ================= */
-    .cinema-clean {
-      flex: 1;
-      min-height: 0;
-      display: grid;
-      grid-template-columns: minmax(0, 1.65fr) minmax(260px, 0.72fr);
-      gap: 24px;
-      align-items: stretch;
+    /* Slide 3: Vector Architecture Diagram */
+    .arch-card {
+      flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
     }
-    .cinema-video-box {
-      background: #03050a;
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 0;
-    }
-    .cinema-video-box video { width: 100%; height: 100%; object-fit: contain; }
-    .cinema-notes {
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      gap: 18px;
-      padding: 24px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-    }
-    .note-list { list-style: none; display: flex; flex-direction: column; gap: 12px; }
-    .note-list li {
-      padding-left: 14px;
-      border-left: 2px solid var(--border-hover);
-      font-size: 13.5px;
-      color: var(--ink-soft);
-    }
-    .note-list li strong { color: var(--ink); display: block; font-size: 13.5px; margin-bottom: 2px; }
-
-    /* ================= SLIDE 4: EXPLORADOR 2D + GAZEBO 3D CALMO ================= */
-    .explorer-body {
-      flex: 1;
-      min-height: 0;
-      display: grid;
-      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-      gap: 18px;
-    }
-    .explorer-panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      min-height: 0;
-      min-width: 0;
-    }
-    .ep-head {
-      padding: 10px 16px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 12.5px;
-      font-weight: 600;
-      color: var(--ink-soft);
-    }
-    .ep-canvas { flex: 1; min-height: 0; padding: 8px; background: #05080f; display: flex; }
-    .ep-canvas canvas { width: 100%; height: 100%; display: block; }
-    .ep-gz { flex: 1; min-height: 0; background: #04070c; position: relative; display: flex; align-items: center; justify-content: center; }
-    .ep-gz img { width: 100%; height: 100%; object-fit: contain; }
-    .ep-caption {
-      position: absolute;
-      bottom: 12px;
-      left: 12px;
-      padding: 5px 11px;
-      border-radius: 8px;
-      background: rgba(8, 12, 20, 0.82);
-      border: 1px solid var(--border);
-      font-size: 12px;
-      color: var(--ink);
+    .arch-svg-wrap { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+    .arch-svg-wrap svg { width: 100%; height: 100%; max-height: 450px; }
+    .qa-note {
+      font-size: 13px; color: var(--ink-mut); background: var(--bg);
+      padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line-soft);
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
     }
 
-    .quiet-scrubber {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      padding: 10px 16px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      flex-shrink: 0;
+    /* Figure Stage (Slide 4 & Slide 6) */
+    .fig-layout {
+      flex: 1; min-height: 0;
+      display: grid; grid-template-columns: 1.55fr 0.72fr; gap: 22px; align-items: stretch;
     }
-    .quiet-scrubber input[type="range"] { flex: 1; accent-color: var(--accent); cursor: pointer; }
+    .fig-plate {
+      background: var(--paper); border: 1px solid var(--line-soft); border-radius: var(--radius);
+      box-shadow: var(--shadow); padding: 14px; display: flex; align-items: center; justify-content: center; min-height: 0;
+    }
+    .fig-plate img { width: 100%; height: 100%; object-fit: contain; cursor: zoom-in; }
 
-    /* Optional clean XAI drawer pill inside Slide 4 */
-    .xai-inline-pill {
-      padding: 8px 14px;
-      border-top: 1px solid var(--border);
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      background: rgba(251, 113, 133, 0.06);
-      font-size: 12.5px;
+    /* Slide 5: 4 Complex Worlds Video + Optional Explorer */
+    .world-layout {
+      flex: 1; min-height: 0;
+      display: grid; grid-template-columns: 1.6fr 0.78fr; gap: 22px; align-items: stretch;
     }
-    .xai-inline-pill.visible { display: flex; }
+    .vid-plate {
+      background: #0d1117; border: 1px solid var(--line); border-radius: var(--radius);
+      overflow: hidden; display: flex; align-items: center; justify-content: center; min-height: 0;
+    }
+    .vid-plate video { width: 100%; height: 100%; object-fit: contain; }
+    .world-table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 8px; }
+    .world-table th, .world-table td { padding: 8px 6px; border-bottom: 1px solid var(--line-soft); text-align: left; }
+    .world-table th { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-mut); }
 
-    /* ================= SLIDE 5: HALLAZGO XAI CAUSAL CONFUSION ================= */
-    .xai-story-grid {
-      flex: 1;
-      min-height: 0;
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
-      gap: 24px;
-      align-items: stretch;
+    .s5-explorer {
+      flex: 1; min-height: 0; display: none; flex-direction: column; gap: 12px;
     }
-    .finding-col {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 22px 24px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 16px;
-      min-height: 0;
+    .s5-explorer.visible { display: flex; }
+    .exp-cols { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.1fr 1fr; gap: 16px; }
+    .exp-box {
+      background: var(--paper); border: 1px solid var(--line-soft); border-radius: var(--radius);
+      overflow: hidden; display: flex; flex-direction: column; min-height: 0;
     }
-    .big-callout {
-      display: flex;
-      align-items: baseline;
-      gap: 14px;
-      padding-bottom: 14px;
-      border-bottom: 1px solid var(--border);
-    }
-    .big-callout .num { font-size: 40px; font-weight: 800; color: var(--rose); line-height: 1; }
-    .big-callout .txt { font-size: 14px; color: var(--ink-soft); }
+    .exp-head { padding: 8px 14px; border-bottom: 1px solid var(--line-soft); font-size: 13px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+    .exp-canvas { flex: 1; min-height: 0; background: #0f172a; padding: 6px; display: flex; }
+    .exp-canvas canvas { width: 100%; height: 100%; }
+    .exp-gz { flex: 1; min-height: 0; background: #0b111c; position: relative; display: flex; align-items: center; justify-content: center; }
+    .exp-gz img { width: 100%; height: 100%; object-fit: contain; }
+    .exp-cap { position: absolute; bottom: 10px; left: 10px; background: rgba(15,23,42,0.85); color: #fff; font-size: 12px; padding: 4px 10px; border-radius: 6px; }
+    .scrubber { display: flex; align-items: center; gap: 12px; background: var(--paper); padding: 8px 14px; border: 1px solid var(--line-soft); border-radius: 10px; }
+    .scrubber input { flex: 1; accent-color: var(--blue); cursor: pointer; }
 
-    .clean-bar-item { margin-bottom: 12px; }
-    .clean-bar-item .top { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 5px; }
-    .clean-bar-track { height: 10px; border-radius: 99px; background: rgba(255,255,255,0.06); overflow: hidden; }
-    .clean-bar-fill { height: 100%; border-radius: 99px; transition: width 220ms ease; }
+    /* Slide 7: Causal Confusion */
+    .xai-grid {
+      flex: 1; min-height: 0;
+      display: grid; grid-template-columns: 0.92fr 1.45fr; gap: 22px; align-items: stretch;
+    }
+    .stat-hero {
+      padding-bottom: 12px; border-bottom: 1px solid var(--line-soft); margin-bottom: 12px;
+      display: flex; align-items: baseline; gap: 12px;
+    }
+    .stat-hero .num { font-size: 38px; font-weight: 800; color: var(--crimson); line-height: 1; }
+    .bar-row { margin-bottom: 10px; }
+    .bar-row .top { display: flex; justify-content: space-between; font-size: 13.5px; margin-bottom: 4px; }
+    .bar-track { height: 10px; border-radius: 99px; background: var(--bg); border: 1px solid var(--line-soft); overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 99px; transition: width 200ms ease; }
+    .xai-plate {
+      background: #0d1117; border: 1px solid var(--line); border-radius: var(--radius);
+      overflow: hidden; display: flex; align-items: center; justify-content: center; min-height: 0;
+    }
+    .xai-plate img, .xai-plate video { width: 100%; height: 100%; object-fit: contain; }
 
-    .xai-media-col {
-      background: #04070c;
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      min-height: 0;
-    }
-    .xai-media-body { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; background: #04070c; }
-    .xai-media-body video, .xai-media-body img { width: 100%; height: 100%; object-fit: contain; }
+    /* Slide 8: Conclusions */
+    .three-col { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+    .concl-num { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+    .concl-h { font-size: 18px; font-weight: 700; margin-bottom: 10px; color: var(--ink); }
 
-    /* ================= SLIDE 6: RESULTADOS CUANTITATIVOS ================= */
-    .figure-stage {
-      flex: 1;
-      min-height: 0;
-      display: grid;
-      grid-template-columns: minmax(0, 1.5fr) minmax(260px, 0.65fr);
-      gap: 24px;
-    }
-    .figure-view {
-      background: #ffffff;
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      min-height: 0;
-    }
-    .figure-view img { width: 100%; height: 100%; object-fit: contain; cursor: zoom-in; }
-
-    /* ================= SLIDE 7: CONCLUSIONES & BÓVEDA ================= */
-    .vault-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 16px;
-    }
-    .conclusion-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 20px 22px;
-    }
-    .conclusion-card h3 { font-size: 16px; margin-bottom: 6px; color: var(--ink); }
-    .conclusion-card p { font-size: 13.5px; color: var(--ink-soft); }
-
-    .resource-shelf {
-      flex: 1;
-      min-height: 0;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 18px 22px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      overflow-y: auto;
-    }
-    .res-chips { display: flex; flex-wrap: wrap; gap: 10px; }
-
-    /* Quiet Footer Controls */
+    /* Footer */
     .deck-footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 clamp(18px, 3vw, 42px);
-      border-top: 1px solid var(--border);
-      background: rgba(8, 12, 20, 0.85);
-      font-size: 12.5px;
-      color: var(--ink-muted);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 clamp(20px, 3vw, 48px); background: var(--paper);
+      border-top: 1px solid var(--line-soft); font-size: 12.5px; color: var(--ink-mut);
     }
 
-    /* Lightbox */
-    .lightbox {
-      position: fixed; inset: 0; background: rgba(4, 7, 13, 0.94); z-index: 100;
-      display: none; flex-direction: column; padding: 24px 32px; gap: 14px;
+    /* Q&A Annex Modal + Lightbox */
+    .modal {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.72); z-index: 100;
+      display: none; align-items: center; justify-content: center; padding: 28px;
+      backdrop-filter: blur(3px);
     }
-    .lightbox.open { display: flex; }
-    .lb-head { display: flex; justify-content: space-between; align-items: center; }
-    .lb-media { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
-    .lb-media img, .lb-media video { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 10px; }
+    .modal.open { display: flex; }
+    .modal-panel {
+      background: var(--paper); border-radius: 14px; border: 1px solid var(--line);
+      max-width: 1120px; width: 100%; max-height: 90vh; display: flex; flex-direction: column; overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.28);
+    }
+    .modal-head {
+      padding: 14px 20px; border-bottom: 1px solid var(--line-soft);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .modal-body { padding: 18px 22px; overflow-y: auto; flex: 1; }
+    .qa-grid { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; margin-bottom: 16px; }
+
+    .lb-dark .modal-panel { background: #0b111c; color: #f8fafc; max-width: 92vw; height: 88vh; }
+    .lb-dark .modal-head { border-color: #1e293b; }
+    .lb-dark .modal-body { display: flex; align-items: center; justify-content: center; background: #04070c; padding: 12px; }
+    .lb-dark img, .lb-dark video { max-width: 100%; max-height: 100%; object-fit: contain; }
+
+    .presenter-bar {
+      display: none; font-size: 12.5px; color: var(--amber); background: var(--amber-bg);
+      padding: 4px 12px; border-radius: 6px; font-weight: 600;
+    }
+    .presenter-bar.visible { display: inline-block; }
   </style>
 </head>
 <body>
   <div class="deck">
-    <!-- HEADER -->
+    <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+
     <header class="deck-header">
-      <div class="deck-id">
-        <span class="dot-pulse"></span>
-        <span>RI · Práctica 2</span>
-      </div>
-
-      <nav class="stepper" id="stepper" aria-label="Diapositivas">
-        <button class="step-pill active" data-slide="0">1. Reto</button>
-        <button class="step-pill" data-slide="1">2. Arquitectura</button>
-        <button class="step-pill" data-slide="2">3. Mundos &amp; Vídeos</button>
-        <button class="step-pill" data-slide="3">4. Simulador 2D+3D</button>
-        <button class="step-pill" data-slide="4">5. Hallazgo XAI</button>
-        <button class="step-pill" data-slide="5">6. Resultados</button>
-        <button class="step-pill" data-slide="6">7. Conclusiones</button>
+      <div class="deck-brand">Robótica Inteligente (33683) · Práctica 2</div>
+      <nav class="nav-dots" id="nav-dots" aria-label="Diapositivas">
+        <button class="dot-btn active" data-slide="0">1. Portada</button>
+        <button class="dot-btn" data-slide="1">2. Problema</button>
+        <button class="dot-btn" data-slide="2">3. Arquitectura</button>
+        <button class="dot-btn" data-slide="3">4. Entrenamiento</button>
+        <button class="dot-btn" data-slide="4">5. Validación 4×4</button>
+        <button class="dot-btn" data-slide="5">6. Resultados</button>
+        <button class="dot-btn" data-slide="6">7. Hallazgo XAI</button>
+        <button class="dot-btn" data-slide="7">8. Conclusiones</button>
       </nav>
-
-      <div class="mono" style="font-size:12px;color:var(--ink-muted);" id="slide-counter">01 / 07</div>
+      <div class="mono slide-num" id="slide-counter">1 / 8</div>
     </header>
 
-    <!-- MAIN STAGE -->
     <main class="stage">
-      <!-- SLIDE 1: INTRO -->
-      <section class="slide active" data-slide-idx="0">
-        <div class="hero-split">
-          <div class="hero-copy">
-            <div>
-              <div class="eyebrow">Robótica Inteligente · Universidad de Alicante</div>
-              <h1>Navegación Autónoma por Imitación y Auditoría XAI</h1>
-            </div>
-            <p>
-              Entrenamos políticas neuronales en PyTorch (<strong style="color:var(--ink);">1D-CNN y MLP</strong>) imitando a
-              <strong style="color:var(--ink);">Nav2 (Hybrid A* + DWA)</strong> en escenarios complejos, acelerando el control
-              hasta <strong style="color:var(--accent);">5,099 Hz</strong> y auditando con gradientes exactos cuándo la red ignora el LiDAR.
+      <!-- ==================== SLIDE 1: PORTADA ==================== -->
+      <section class="slide active">
+        <div class="cover-grid">
+          <div>
+            <div class="cover-meta">Tema 5 · Opción 2: Aprendizaje por Imitación</div>
+            <h1 class="cover-title">Navegación Autónoma Reactiva en TurtleBot 4 mediante Behavioral Cloning</h1>
+            <p class="cover-desc">
+              Sustitución del planificador local clásico de Nav2 por políticas neuronales ligeras en ROS 2 Jazzy, validada en 4 entornos complejos de Gazebo Harmonic y auditada con IA Explicable (XAI).
             </p>
-            <div class="hero-metrics">
-              <div class="metric-clean">
-                <div class="val mono" style="color:var(--emerald);">4 Mundos</div>
-                <div class="lbl">39–48 obstáculos · 0 colisiones</div>
+            <div class="cover-kpis">
+              <div class="kpi-box">
+                <div class="big mono" style="color:var(--blue);" id="kpi-hz">5,670 Hz</div>
+                <div class="small">Inferencia CPU (0.18 ms) vs 35.9 ms Nav2</div>
               </div>
-              <div class="metric-clean">
-                <div class="val mono" style="color:var(--accent);" id="h-speedup">183×</div>
-                <div class="lbl" id="h-lat">0.196 ms CNN vs 35.9 ms Nav2</div>
+              <div class="kpi-box">
+                <div class="big mono" style="color:var(--emerald);">205.9 m</div>
+                <div class="small">4 escenarios complejos · 0 colisiones</div>
               </div>
-              <div class="metric-clean">
-                <div class="val mono" style="color:var(--rose);" id="h-causal">172.3×</div>
-                <div class="lbl">Dominancia causal inercial</div>
+              <div class="kpi-box">
+                <div class="big mono" style="color:var(--crimson);" id="kpi-ratio">172.3×</div>
+                <div class="small">Hallazgo Causal Confusion en giro ω</div>
               </div>
+            </div>
+            <div class="cover-authors">
+              <div><strong>Equipo:</strong> Santiago Álvarez Geanta · Guillermo García Blázquez · David Martínez Gómez · Tarón Sargsyan</div>
+              <div>Grado en Ingeniería en Inteligencia Artificial (4º Curso) · EPS Universidad de Alicante · Curso 2026/2027</div>
             </div>
           </div>
 
-          <div class="hero-media">
-            <img src="figures/robot_extreme_gauntlet_timelapse.png" alt="Timelapse Chicane Extrema" data-zoom-title="Chicane Logística Extrema · 52.75 m sin colisiones" />
+          <div class="cover-img-box">
+            <img src="figures/robot_extreme_gauntlet_timelapse.png" alt="TurtleBot 4 en escenario Chicane Logística" data-zoom="Escenario Híbrido (Mapa 2D + Gazebo Harmonic 3D) · Chicane 52.75 m" />
           </div>
         </div>
       </section>
 
-      <!-- SLIDE 2: ARQUITECTURA -->
-      <section class="slide" data-slide-idx="1">
+      <!-- ==================== SLIDE 2: PROBLEMA & TEMA 5 ==================== -->
+      <section class="slide">
         <div class="slide-head">
           <div>
-            <div class="eyebrow">02 · Pipeline del Sistema</div>
-            <h2 class="slide-title">De Gazebo Harmonic y Nav2 a Inferencia Segura en Tiempo Real</h2>
-            <p class="slide-lead">Vector de entrada de 40 variables (36 rayos LiDAR + rumbo a meta + velocidad previa) filtrado por <code class="mono">SafetyMonitor</code>.</p>
-          </div>
-          <a href="architecture_showcase.html" target="_blank" class="btn">Abrir a Pantalla Completa ↗</a>
-        </div>
-        <div class="surface-box arch-frame-wrap">
-          <iframe src="architecture_showcase.html" title="Arquitectura del sistema"></iframe>
-        </div>
-      </section>
-
-      <!-- SLIDE 3: 4 MUNDOS COMPLEJOS & VÍDEOS 60 FPS -->
-      <section class="slide" data-slide-idx="2">
-        <div class="slide-head">
-          <div>
-            <div class="eyebrow">03 · Escenarios de Evaluación (60 FPS Full HD)</div>
-            <h2 class="slide-title">Cuatro Topologías Complejas e Independientes</h2>
-          </div>
-          <div class="seg-group" id="reel-tabs">
-            <button class="seg-btn active" data-reel="multi">4 Mundos en Paralelo</button>
-            <button class="seg-btn" data-reel="extreme">Chicane Extrema (52.7 m)</button>
-            <button class="seg-btn" data-reel="warehouse">Almacén Baseline</button>
+            <div class="kicker">Motivación y Formulación (Tema 5 · Parte II)</div>
+            <h2>¿Por qué Aprendizaje por Imitación en lugar de Nav2 clásico o RL?</h2>
           </div>
         </div>
 
-        <div class="cinema-clean">
-          <div class="cinema-video-box">
-            <video id="s3-video" controls muted loop playsinline preload="metadata" poster="figures/robot_multi_scenarios_parallel.png" src="figures/robot_multi_scenarios_parallel.mp4#t=1.0"></video>
+        <div class="two-col">
+          <div class="card">
+            <h3 style="font-size:17px;color:var(--blue);margin-bottom:6px;">Contexto y Ventajas frente a Alternativas</h3>
+            <ul class="bullets">
+              <li>
+                <strong>Coste de Planificación Clásica (Nav2 A* + DWA)</strong>
+                Construye mapas de coste locales y evalúa ventanas dinámicas continuas (~<span class="mono">35.9 ms</span>/ciclo en CPU).
+              </li>
+              <li>
+                <strong>Dificultad en Aprendizaje por Refuerzo (RL)</strong>
+                Diseñar recompensas sin explotación es complejo y requiere millones de pasos en simulación.
+              </li>
+              <li>
+                <strong>Behavioral Cloning (Nuestra Opción 2)</strong>
+                Aprende directamente <span class="mono">π<sub>θ</sub>(s<sub>t</sub>) → a<sub>t</sub></span> imitando demostraciones válidas del experto Nav2 en tiempo real.
+              </li>
+              <li>
+                <strong>Retos conocidos a controlar</strong>
+                Riesgo de sobreajuste, <em>covariate shift</em> al desviarse de la ruta experta y fallos <em>out-of-distribution</em> (OOD).
+              </li>
+            </ul>
           </div>
-          <aside class="cinema-notes">
+
+          <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;">
             <div>
-              <div class="eyebrow" id="s3-badge">1920×1080 @ 60 FPS</div>
-              <h3 id="s3-title" style="font-size:18px;margin-top:4px;">Escuadrón 4-Mundos Simultáneo</h3>
-            </div>
-            <p id="s3-desc" style="font-size:14px;color:var(--ink-soft);">
-              Compara en tiempo real cuatro geometrías opuestas de igual dificultad para evaluar generalización real sin memorizar un único mapa.
-            </p>
-            <ul class="note-list" id="s3-points"></ul>
-          </aside>
-        </div>
-      </section>
+              <h3 style="font-size:17px;color:var(--ink);margin-bottom:6px;">Abstracción Sensorial y Espacio de Control</h3>
+              <div class="eq-box">
+                <div class="label">1. Estado Compacto <span style="text-transform:none;">s<sub>t</sub> &isin; &Ropf;<sup>40</sup></span> (en vez de RGB crudo)</div>
+                <span class="mono">[LiDAR 360° (36)] + [Meta base_link (d, Δθ)] + [Inercia previa (v<sub>t-1</sub>, ω<sub>t-1</sub>)]</span>
+                <div style="font-size:13px;color:var(--ink-mut);margin-top:4px;">Reduce drásticamente la dimensionalidad y minimiza la brecha <em>sim-to-real</em>.</div>
+              </div>
 
-      <!-- SLIDE 4: EXPLORADOR INTERACTIVO SERENO 2D + GAZEBO 3D -->
-      <section class="slide" data-slide-idx="3">
-        <div class="slide-head">
-          <div>
-            <div class="eyebrow">04 · Simulador Sincronizado</div>
-            <h2 class="slide-title">Recorrido Paso a Paso: Planta 2D y Gazebo Harmonic 3D</h2>
-          </div>
-          <div class="seg-group" id="s4-worlds"></div>
-        </div>
+              <div class="eq-box">
+                <div class="label">2. Espacio de Acción Cinemáticamente Acotado</div>
+                <span class="mono">v = 0.31 · σ(z<sub>v</sub>) ∈ [0, 0.31] m/s &nbsp;|&nbsp; ω = tanh(z<sub>w</sub>) ∈ [-1.0, 1.0] rad/s</span>
+              </div>
 
-        <div class="explorer-body">
-          <div class="explorer-panel">
-            <div class="ep-head">
-              <span id="s4-map-title">Mapa Táctico &amp; LiDAR 360°</span>
-              <button class="btn" id="s4-toggle-xai" style="padding:4px 10px;font-size:12px;">Superponer Saliencia ∂ω/∂x</button>
-            </div>
-            <div class="ep-canvas">
-              <canvas id="s4-canvas"></canvas>
-            </div>
-            <div class="xai-inline-pill mono" id="s4-xai-bar">
-              <span style="color:var(--accent);" id="s4-attr-l">LiDAR --%</span>
-              <span style="color:var(--amber);" id="s4-attr-g">Meta --%</span>
-              <span style="color:var(--rose);" id="s4-attr-p">Inercia prev_v/w --%</span>
-            </div>
-          </div>
-
-          <div class="explorer-panel">
-            <div class="ep-head">
-              <span>Simulador Real 3D (Ogre2)</span>
-              <div class="seg-group" style="padding:2px;">
-                <button class="seg-btn active" id="s4-chase" style="padding:3px 10px;font-size:11.5px;">Chase Cam</button>
-                <button class="seg-btn" id="s4-iso" style="padding:3px 10px;font-size:11.5px;">Isométrica</button>
+              <div class="eq-box">
+                <div class="label">3. Función de Pérdida Multitarea</div>
+                <span class="mono">L = MSE(v, v*) + 1.5 · MSE(ω, ω*)</span>
+                <div style="font-size:13px;color:var(--ink-mut);margin-top:4px;">Penaliza un 50% más el giro angular ω, crítico para esquivar esquinas sin rozar.</div>
               </div>
             </div>
-            <div class="ep-gz">
-              <img id="s4-img" alt="Vista Gazebo Harmonic" />
-              <div class="ep-caption mono" id="s4-caption">t = 0.0 s · Holgura -- m</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== SLIDE 3: ARQUITECTURA CONCEPTUAL (SIN CÓDIGO) ==================== -->
+      <section class="slide">
+        <div class="slide-head">
+          <div>
+            <div class="kicker">Diseño del Sistema ROS 2 + PyTorch</div>
+            <h2>Arquitectura Conceptual: Entrenamiento Offline y Bucle Cerrado</h2>
+            <p class="subtitle">Flujo sensorial y de decisión sin necesidad de Nav2 durante la inferencia en tiempo real.</p>
+          </div>
+        </div>
+
+        <div class="card arch-card">
+          <div class="arch-svg-wrap">
+            <svg viewBox="0 0 1120 430" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagrama conceptual del sistema ROS 2 e Imitation Learning">
+              <defs>
+                <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+                </marker>
+                <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#0369a1"/>
+                </marker>
+                <marker id="arr-e" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#047857"/>
+                </marker>
+              </defs>
+
+              <!-- FASE 1 OFFLINE CONTAINER -->
+              <rect x="14" y="14" width="1092" height="175" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-dasharray="6 4" stroke-width="1.5"/>
+              <text x="32" y="40" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="#0369a1">FASE 1 · RECOLECCIÓN Y ENTRENAMIENTO (OFFLINE)</text>
+
+              <rect x="34" y="60" width="210" height="106" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+              <text x="139" y="88" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">Simulación Experto</text>
+              <text x="139" y="110" text-anchor="middle" font-size="12.5" fill="#475569">Gazebo Harmonic + TB4</text>
+              <text x="139" y="130" text-anchor="middle" font-size="12.5" fill="#475569">Nav2 (Hybrid A* + DWA)</text>
+              <text x="139" y="150" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0369a1">/scan · /odom · /cmd_vel</text>
+
+              <line x1="244" y1="113" x2="294" y2="113" stroke="#475569" stroke-width="2" marker-end="url(#arr)"/>
+
+              <rect x="298" y="60" width="230" height="106" rx="10" fill="#e0f2fe" stroke="#0369a1" stroke-width="1.5"/>
+              <text x="413" y="88" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">Dataset Curado (.npz)</text>
+              <text x="413" y="110" text-anchor="middle" font-size="12.5" fill="#334155">50 episodios sin colisiones</text>
+              <text x="413" y="130" text-anchor="middle" font-size="12.5" fill="#334155">8,258 pares (sₜ ∈ ℝ⁴⁰, aₜ)</text>
+              <text x="413" y="150" text-anchor="middle" font-size="11.5" fill="#0369a1">Split por episodio + ruido σ=0.01</text>
+
+              <line x1="528" y1="113" x2="578" y2="113" stroke="#0369a1" stroke-width="2" marker-end="url(#arr-b)"/>
+
+              <rect x="582" y="60" width="270" height="106" rx="10" fill="#ffffff" stroke="#0369a1" stroke-width="1.5"/>
+              <text x="717" y="88" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">Entrenamiento PyTorch</text>
+              <text x="717" y="110" text-anchor="middle" font-size="12.5" fill="#334155">PolicyMLP (128-128-64 + LayerNorm)</text>
+              <text x="717" y="130" text-anchor="middle" font-size="12.5" fill="#334155">Policy1DCNN (Conv1D 1→16→32 + Fusión)</text>
+              <text x="717" y="150" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0369a1">Pérdida v + 1.5·ω · AdamW</text>
+
+              <line x1="852" y1="113" x2="902" y2="113" stroke="#0369a1" stroke-width="2" marker-end="url(#arr-b)"/>
+
+              <rect x="906" y="60" width="180" height="106" rx="10" fill="#fef3c7" stroke="#b45309" stroke-width="1.5"/>
+              <text x="996" y="92" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">Checkpoints</text>
+              <text x="996" y="116" text-anchor="middle" font-size="12.5" fill="#334155">best_policy_cnn.pth</text>
+              <text x="996" y="136" text-anchor="middle" font-size="12.5" fill="#334155">best_policy_mlp.pth</text>
+
+              <!-- Down arrow to Online -->
+              <path d="M 996 166 L 996 205 L 660 205 L 660 232" fill="none" stroke="#b45309" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arr)"/>
+
+              <!-- FASE 2 ONLINE CONTAINER -->
+              <rect x="14" y="218" width="1092" height="196" rx="12" fill="#f0fdf4" stroke="#86efac" stroke-width="1.5"/>
+              <text x="32" y="244" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="#047857">FASE 2 · INFERENCIA AUTÓNOMA EN TIEMPO REAL (ROS 2 JAZZY · SIN NAV2)</text>
+
+              <rect x="34" y="264" width="205" height="120" rx="10" fill="#ffffff" stroke="#047857" stroke-width="1.5"/>
+              <text x="136" y="294" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">Sensores Robot (TB4)</text>
+              <text x="136" y="318" text-anchor="middle" font-size="12.5" fill="#334155">/scan (LiDAR 360°)</text>
+              <text x="136" y="338" text-anchor="middle" font-size="12.5" fill="#334155">/odom (Pose y v, ω)</text>
+              <text x="136" y="358" text-anchor="middle" font-size="12.5" fill="#334155">/goal_pose (Objetivo)</text>
+
+              <line x1="239" y1="324" x2="284" y2="324" stroke="#047857" stroke-width="2" marker-end="url(#arr-e)"/>
+
+              <rect x="288" y="264" width="215" height="120" rx="10" fill="#ffffff" stroke="#047857" stroke-width="1.5"/>
+              <text x="395" y="294" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">Preprocesamiento</text>
+              <text x="395" y="318" text-anchor="middle" font-size="12.5" fill="#334155">36 sectores LiDAR (0..1)</text>
+              <text x="395" y="338" text-anchor="middle" font-size="12.5" fill="#334155">Transformación a base_link</text>
+              <text x="395" y="358" text-anchor="middle" font-size="12.5" fill="#047857">Vector estado sₜ ∈ ℝ⁴⁰</text>
+
+              <line x1="503" y1="324" x2="548" y2="324" stroke="#047857" stroke-width="2" marker-end="url(#arr-e)"/>
+
+              <rect x="552" y="264" width="215" height="120" rx="10" fill="#d1fae5" stroke="#047857" stroke-width="1.8"/>
+              <text x="659" y="294" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">Política Neuronal</text>
+              <text x="659" y="318" text-anchor="middle" font-size="12.5" fill="#0f172a">Policy1DCNN (0.18 ms)</text>
+              <text x="659" y="340" text-anchor="middle" font-size="12.5" fill="#334155">Predicción directa (v, ω)</text>
+              <text x="659" y="362" text-anchor="middle" font-size="11.5" fill="#047857">Reemplaza Costmaps + DWA</text>
+
+              <line x1="767" y1="324" x2="812" y2="324" stroke="#047857" stroke-width="2" marker-end="url(#arr-e)"/>
+
+              <rect x="816" y="264" width="270" height="120" rx="10" fill="#ffe4e6" stroke="#be123c" stroke-width="1.8"/>
+              <text x="951" y="292" text-anchor="middle" font-size="14" font-weight="700" fill="#881337">SafetyMonitor → /cmd_vel</text>
+              <text x="951" y="316" text-anchor="middle" font-size="12.5" fill="#334155">Parada meta (d ≤ 0.25 m)</text>
+              <text x="951" y="336" text-anchor="middle" font-size="12.5" fill="#334155">Desaceleración (&lt; 0.30 m)</text>
+              <text x="951" y="356" text-anchor="middle" font-size="12.5" font-weight="700" fill="#be123c">Freno emergencia (&lt; 0.16 m)</text>
+            </svg>
+          </div>
+          <div class="qa-note">
+            <span><strong>Nota modular:</strong> Paquetes independientes (<span class="mono">collector</span>, <span class="mono">training</span>, <span class="mono">inference</span>, <span class="mono">benchmark</span>) + lanzador <span class="mono">launch/policy_navigation.launch.py</span> listos si solicitáis revisar código.</span>
+            <span>Bucle a <span class="mono">15 Hz</span> con latencia de red &lt; <span class="mono">0.2 ms</span></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== SLIDE 4: DATOS & ENTRENAMIENTO ==================== -->
+      <section class="slide">
+        <div class="slide-head">
+          <div>
+            <div class="kicker">Fase 1 y 2 · Datos y Aprendizaje Supervisado</div>
+            <h2>Dataset Experto (Nav2) y Selección de Arquitectura (MLP vs 1D-CNN)</h2>
+          </div>
+          <div class="tabs" id="s4-tabs">
+            <button class="tab-btn active" data-fig="conv">2. Convergencia MLP vs 1D-CNN (Fig. 2)</button>
+            <button class="tab-btn" data-fig="data">1. Anatomía Dataset Nav2 (Fig. 1)</button>
+          </div>
+        </div>
+
+        <div class="fig-layout">
+          <div class="fig-plate">
+            <img id="s4-img" src="figures/fig2_training_convergence.png" alt="Figura de entrenamiento" />
+          </div>
+          <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;">
+            <div>
+              <h3 id="s4-h" style="font-size:17.5px;color:var(--blue);">Ventaja Espacial de Convoluciones 1D</h3>
+              <ul class="bullets" id="s4-bullets"></ul>
+            </div>
+            <button class="btn" id="s4-zoom" style="align-self:flex-start;">Ampliar Gráfica</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== SLIDE 5: 4 TOPOLOGÍAS COMPLEJAS ==================== -->
+      <section class="slide">
+        <div class="slide-head">
+          <div>
+            <div class="kicker">Generalización Geométrica en Gazebo Harmonic</div>
+            <h2>Evaluación en 4 Escenarios Complejos (18×14&nbsp;m)</h2>
+          </div>
+          <div class="tabs">
+            <button class="tab-btn active s5-mode" data-mode="video">Vídeo Paralelo 60 FPS</button>
+            <button class="tab-btn s5-mode" data-mode="explorer">Inspección Paso a Paso (2D + 3D)</button>
+          </div>
+        </div>
+
+        <!-- View A: Clean Video + Compact 4-World Summary -->
+        <div class="world-layout" id="s5-video-view">
+          <div class="vid-plate">
+            <video id="s5-video" controls muted loop playsinline preload="metadata" poster="figures/robot_multi_scenarios_parallel.png" src="figures/robot_multi_scenarios_parallel.mp4#t=1.0"></video>
+          </div>
+          <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;">
+            <div>
+              <h3 style="font-size:17px;color:var(--blue);margin-bottom:4px;">Métricas en 4 Topologías Opuestas</h3>
+              <p style="font-size:13.5px;color:var(--ink-mut);margin-bottom:8px;">Recorridos largos verificando robustez frente a pasillos estrechos, giros acumulados y bolsillo ciego OOD.</p>
+              <table class="world-table mono">
+                <thead>
+                  <tr><th>Escenario</th><th>Ruta</th><th>Obst.</th><th>Min Clr</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>1. Chicane Logística</td><td>52.8 m</td><td>40</td><td>0.28 m</td></tr>
+                  <tr><td>2. Laberinto Espiral</td><td>85.0 m</td><td>39</td><td>0.42 m</td></tr>
+                  <tr><td>3. Almacén Trampas U</td><td>32.7 m</td><td>40</td><td>0.33 m</td></tr>
+                  <tr><td>4. Arrecife Asteroides</td><td>35.4 m</td><td>48</td><td>0.46 m</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="eq-box" style="margin-top:0;">
+              <strong>Total acumulado:</strong> <span class="mono">205.9 m</span> · <span class="mono">5,689°</span> de giro · <strong style="color:var(--emerald);">0 colisiones</strong>.
             </div>
           </div>
         </div>
 
-        <div class="quiet-scrubber">
-          <button class="btn primary" id="s4-play">▶ Reproducir</button>
-          <input type="range" id="s4-slider" min="0" max="89" value="0" />
-          <span class="mono" id="s4-time" style="font-size:12.5px;min-width:110px;text-align:right;">0.0 / 188.0 s</span>
+        <!-- View B: Calm Step-by-Step 2D + Gazebo 3D Explorer -->
+        <div class="s5-explorer" id="s5-explorer-view">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+            <div class="tabs" id="s5-world-tabs"></div>
+            <div class="tabs">
+              <button class="tab-btn active" id="s5-cam-chase">Chase Cam 3D</button>
+              <button class="tab-btn" id="s5-cam-iso">Isométrica 3D</button>
+            </div>
+          </div>
+          <div class="exp-cols">
+            <div class="exp-box">
+              <div class="exp-head"><span>Planta 2D y Barrido LiDAR 360°</span><span class="mono" id="s5-exp-stat" style="color:var(--blue);font-size:12px;">-- m</span></div>
+              <div class="exp-canvas"><canvas id="s5-canvas"></canvas></div>
+            </div>
+            <div class="exp-box">
+              <div class="exp-head"><span>Simulador Real Gazebo Harmonic</span></div>
+              <div class="exp-gz">
+                <img id="s5-gz-img" alt="Gazebo 3D" />
+                <div class="exp-cap mono" id="s5-gz-cap">t = 0.0 s</div>
+              </div>
+            </div>
+          </div>
+          <div class="scrubber">
+            <button class="btn primary" id="s5-play">▶ Reproducir</button>
+            <input type="range" id="s5-slider" min="0" max="89" value="0" />
+            <span class="mono" id="s5-time" style="font-size:13px;min-width:110px;text-align:right;">0.0 / 188.0 s</span>
+          </div>
         </div>
       </section>
 
-      <!-- SLIDE 5: HALLAZGO XAI CAUSAL CONFUSION -->
-      <section class="slide" data-slide-idx="4">
+      <!-- ==================== SLIDE 6: BENCHMARK Y TRAYECTORIAS ==================== -->
+      <section class="slide">
         <div class="slide-head">
           <div>
-            <div class="eyebrow">05 · Hallazgo Científico Central</div>
-            <h2 class="slide-title">Causal Confusion: Cuando la Red Copia su Propia Inercia</h2>
+            <div class="kicker">Evaluación Cuantitativa</div>
+            <h2>Benchmark Nav2 vs Política Neuronal y Reconstrucción Cinemática</h2>
           </div>
-          <div class="seg-group">
-            <button class="seg-btn active s5-media-tab" data-media="video">Vídeo XAI En Vivo (60 FPS)</button>
-            <button class="seg-btn s5-media-tab" data-media="fig">Lámina Forense Fig. 6</button>
+          <div class="tabs" id="s6-tabs">
+            <button class="tab-btn active" data-fig="bench">Benchmark Comparativo (Fig. 3)</button>
+            <button class="tab-btn" data-fig="traj">Trayectorias y Seguridad (Fig. 4)</button>
           </div>
         </div>
 
-        <div class="xai-story-grid">
-          <div class="finding-col">
+        <div class="fig-layout">
+          <div class="fig-plate">
+            <img id="s6-img" src="figures/fig3_benchmark_comparison.png" alt="Benchmark comparativo" />
+          </div>
+          <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;">
             <div>
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-                <span style="font-size:13px;font-weight:600;color:var(--ink-soft);">Modelo Auditado</span>
-                <div class="seg-group">
-                  <button class="seg-btn active s5-probe" data-probe="cnn_id">1D-CNN (ID)</button>
-                  <button class="seg-btn s5-probe" data-probe="mlp_id">MLP</button>
-                  <button class="seg-btn s5-probe" data-probe="cnn_ood">1D-CNN (OOD)</button>
+              <h3 id="s6-h" style="font-size:17.5px;color:var(--blue);">Velocidad de Inferencia y Eficiencia</h3>
+              <ul class="bullets" id="s6-bullets"></ul>
+            </div>
+            <div class="eq-box" style="margin-top:10px;font-size:13px;">
+              <strong>Transparencia de medida:</strong> Inferencia pura PyTorch en CPU = <span class="mono">0.176 ms</span> (<span class="mono">5,670 Hz</span>). La gráfica <span class="mono">1.91 ms</span> (<span class="mono">18×</span>) corresponde al benchmark de ciclo completo simulado.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== SLIDE 7: HALLAZGO XAI CAUSAL CONFUSION ==================== -->
+      <section class="slide">
+        <div class="slide-head">
+          <div>
+            <div class="kicker">Auditoría Profunda de IA (Explainable AI)</div>
+            <h2>Descubrimiento Clave: <em>Causal Confusion</em> con Velocidad Previa</h2>
+          </div>
+          <div class="tabs">
+            <button class="tab-btn active s7-media" data-m="fig">Lámina Auditoría (Fig. 6)</button>
+            <button class="tab-btn s7-media" data-m="vid">Vídeo Gradientes 60 FPS</button>
+          </div>
+        </div>
+
+        <div class="xai-grid">
+          <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;">
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                <span style="font-size:13px;font-weight:700;color:var(--ink-mut);">RED AUDITADA (|∂ω/∂x|)</span>
+                <div class="tabs">
+                  <button class="tab-btn active s7-probe" data-p="cnn_id">1D-CNN (ID)</button>
+                  <button class="tab-btn s7-probe" data-p="mlp_id">MLP</button>
+                  <button class="tab-btn s7-probe" data-p="cnn_ood">CNN (OOD)</button>
                 </div>
               </div>
 
-              <div class="big-callout">
-                <div class="num mono" id="s5-prev-pct">88.7%</div>
-                <div class="txt">de la sensibilidad de giro <code class="mono">|∂ω/∂x|</code> recae en la velocidad previa <strong style="color:var(--ink);">(prev_v, prev_w)</strong> frente a solo <strong class="mono" style="color:var(--accent);" id="s5-lidar-pct">10.2%</strong> en todo el LiDAR 360°.</div>
+              <div class="stat-hero">
+                <div class="num mono" id="s7-prev">88.7%</div>
+                <div style="font-size:14px;color:var(--ink-sec);">del gradiente en giro <span class="mono">ω</span> mira <strong style="color:var(--crimson);">solo a (prev_v, prev_w)</strong> frente a <strong class="mono" style="color:var(--blue);" id="s7-lidar">10.2%</strong> al LiDAR.</div>
+              </div>
+
+              <div style="font-size:12px;font-weight:700;text-transform:uppercase;color:var(--ink-mut);margin-bottom:8px;">Test Contrafactual Directo</div>
+              <div class="bar-row">
+                <div class="top"><span>Invertir <span class="mono">prev_w → -prev_w</span></span><strong class="mono" style="color:var(--crimson);" id="s7-flip">0.814 rad/s</strong></div>
+                <div class="bar-track"><div class="bar-fill" id="s7-bar-flip" style="background:var(--crimson);width:95%;"></div></div>
+              </div>
+              <div class="bar-row">
+                <div class="top"><span>Inyectar obstáculo frontal (0.28 m)</span><strong class="mono" style="color:var(--blue);" id="s7-obs">0.005 rad/s</strong></div>
+                <div class="bar-track"><div class="bar-fill" id="s7-bar-obs" style="background:var(--blue);width:3%;"></div></div>
               </div>
             </div>
 
-            <div>
-              <div style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;color:var(--ink-muted);margin-bottom:10px;">
-                Prueba Contrafactual Directa
-              </div>
-              <div class="clean-bar-item">
-                <div class="top"><span>1. Invertir inercia (<code class="mono">prev_w → -prev_w</code>)</span><strong class="mono" style="color:var(--rose);" id="s5-cf-flip">0.814 rad/s</strong></div>
-                <div class="clean-bar-track"><div class="clean-bar-fill" id="s5-bar-flip" style="background:var(--rose);width:95%;"></div></div>
-              </div>
-              <div class="clean-bar-item" style="margin-bottom:0;">
-                <div class="top"><span>2. Obstáculo frontal a 0.28 m</span><strong class="mono" style="color:var(--accent);" id="s5-cf-obs">0.005 rad/s</strong></div>
-                <div class="clean-bar-track"><div class="clean-bar-fill" id="s5-bar-obs" style="background:var(--accent);width:2%;"></div></div>
-              </div>
-            </div>
-
-            <div style="padding:12px 14px;border-radius:10px;background:rgba(52,211,153,0.08);border:1px solid rgba(52,211,153,0.24);font-size:13px;color:var(--ink-soft);">
-              <strong style="color:var(--emerald);">Por qué importa:</strong> Sin nuestro módulo <code class="mono">SafetyMonitor</code>, la red imita bien en open-loop (<span class="mono">0.20 ms</span>) pero ignora obstáculos nuevos si domina la inercia previa (<span class="mono" id="s5-ratio">172.3×</span>).
+            <div class="eq-box" style="background:var(--emerald-bg);border-color:#a7f3d0;color:#065f46;">
+              <strong>Por qué esto importa en el grado:</strong> Aunque la 1D-CNN gana en MSE offline, aprende el "atajo" temporal de copiar su propio giro previo (<span class="mono" id="s7-ratio">172.3×</span>). Esto justifica de forma empírica nuestra capa <strong><span class="mono">SafetyMonitor</span></strong>.
             </div>
           </div>
 
-          <div class="xai-media-col">
-            <div class="xai-media-body" id="s5-media-slot">
-              <video id="s5-video" controls muted loop playsinline preload="metadata" src="figures/robot_xai_neural_brain.mp4#t=1.0"></video>
-              <img id="s5-fig" src="figures/fig6_xai_causal_confusion.png" alt="Figura 6 XAI" style="display:none;cursor:zoom-in;" data-zoom-title="Figura 6 · Radiografía XAI Autograd y Causal Confusion" />
-            </div>
+          <div class="xai-plate">
+            <img id="s7-fig" src="figures/fig6_xai_causal_confusion.png" alt="Figura 6 XAI Causal Confusion" style="cursor:zoom-in;" data-zoom="Auditoría XAI Autograd |∂ω/∂x| y Causal Confusion (172.3×)" />
+            <video id="s7-vid" controls muted loop playsinline preload="metadata" src="figures/robot_xai_neural_brain.mp4#t=1.0" style="display:none;"></video>
           </div>
         </div>
       </section>
 
-      <!-- SLIDE 6: RESULTADOS CUANTITATIVOS -->
-      <section class="slide" data-slide-idx="5">
+      <!-- ==================== SLIDE 8: CONCLUSIONES Y TRABAJO FUTURO ==================== -->
+      <section class="slide">
         <div class="slide-head">
           <div>
-            <div class="eyebrow">06 · Validación Cuantitativa (300 DPI)</div>
-            <h2 class="slide-title">Métricas de Entrenamiento, Latencia y Trayectorias</h2>
+            <div class="kicker">Cierre · Debate y Trabajo Futuro</div>
+            <h2>Conclusiones, Limitaciones Detectadas y Próximos Pasos</h2>
           </div>
-          <div class="seg-group" id="s6-tabs"></div>
+          <button class="btn" id="open-qa-btn">Anexos Q&amp;A / Vídeos 60 FPS</button>
         </div>
 
-        <div class="figure-stage">
-          <div class="figure-view">
-            <img id="s6-img" alt="Figura científica" />
+        <div class="three-col">
+          <div class="card">
+            <div class="concl-num" style="color:var(--blue);">01 · Control Eficiente</div>
+            <div class="concl-h">Política Reactiva Validada</div>
+            <ul class="bullets">
+              <li><strong>Aceleración real:</strong> La red neuronal resuelve control reactivo en sub-milisegundo (<span class="mono">0.18 ms</span> CPU) frente a <span class="mono">35.9 ms</span> de Nav2.</li>
+              <li><strong>Generalización geométrica:</strong> Evaluado con éxito en 4 mapas de complejidad equivalente (<span class="mono">0</span> colisiones en <span class="mono">205.9 m</span>).</li>
+            </ul>
           </div>
-          <aside class="cinema-notes">
-            <div>
-              <div class="eyebrow" id="s6-eyebrow">Benchmark</div>
-              <h3 id="s6-title" style="font-size:18px;margin-top:4px;">Título</h3>
-            </div>
-            <p id="s6-desc" style="font-size:14px;color:var(--ink-soft);"></p>
-            <ul class="note-list" id="s6-bullets"></ul>
-            <button class="btn" id="s6-zoom-btn" style="align-self:flex-start;margin-top:auto;">Ampliar Imagen</button>
-          </aside>
-        </div>
-      </section>
 
-      <!-- SLIDE 7: CONCLUSIONES & BÓVEDA DE RECURSOS -->
-      <section class="slide" data-slide-idx="6">
-        <div class="slide-head">
-          <div>
-            <div class="eyebrow">07 · Cierre de Defensa</div>
-            <h2 class="slide-title">Conclusiones y Acceso Rápido a Todos los Anexos</h2>
+          <div class="card">
+            <div class="concl-num" style="color:var(--crimson);">02 · Análisis Crítico IA</div>
+            <div class="concl-h">Límites de Behavioral Cloning</div>
+            <ul class="bullets">
+              <li><strong>Causal Confusion:</strong> Incluir <span class="mono">prev_w</span> induce atajos causales (<span class="mono">85.4%</span>) invisibles en métricas MSE offline.</li>
+              <li><strong>Defensa activa:</strong> <span class="mono">SafetyMonitor</span> evita colisiones cuando aparece un obstáculo imprevisto OOD.</li>
+            </ul>
           </div>
-        </div>
 
-        <div class="vault-grid">
-          <div class="conclusion-card">
-            <h3 style="color:var(--emerald);">1. Oráculo Robusto 4×</h3>
-            <p>Nav2 Hybrid A* + DWA completa los 4 escenarios complejos (<span class="mono">205.9 m</span> totales, <span class="mono">39–48</span> obstáculos c/u) con <span class="mono">0</span> colisiones verificadas.</p>
+          <div class="card">
+            <div class="concl-num" style="color:var(--emerald);">03 · Líneas Futuras (Tema 5)</div>
+            <div class="concl-h">De BC a Políticas Robustas</div>
+            <ul class="bullets">
+              <li><strong>Mitigar atajos:</strong> Eliminar <span class="mono">prev_v/w</span> o aplicar <em>dropout</em> agresivo a la cinemática previa.</li>
+              <li><strong>DAgger interactivo:</strong> Corregir <em>covariate shift</em> en bucle cerrado pidiendo re-etiquetado a Nav2.</li>
+              <li><strong>Sim-to-Real:</strong> Despliegue sobre TurtleBot 4 físico validando ruido LiDAR real.</li>
+            </ul>
           </div>
-          <div class="conclusion-card">
-            <h3 style="color:var(--accent);">2. Aceleración 183× en CPU</h3>
-            <p>La política neuronal <code class="mono">1D-CNN</code> ejecuta en <span class="mono">0.196 ms</span> (<span class="mono">5,099 Hz</span>) frente a <span class="mono">35.90 ms</span> de Nav2, reduciendo drásticamente el cómputo.</p>
-          </div>
-          <div class="conclusion-card">
-            <h3 style="color:var(--rose);">3. IA Explicable Aplicada</h3>
-            <p>El diagnóstico exacto <code class="mono">|∂ω/∂x|</code> expone atajos inerciales (<span class="mono">172.3×</span>) invisible en métricas MSE offline y valida la arquitectura híbrida con seguridad.</p>
-          </div>
-        </div>
-
-        <div class="resource-shelf">
-          <div style="font-size:12.5px;font-weight:600;color:var(--ink-soft);">Vídeos 60 FPS y Láminas Disponibles en 1 Clic (Se abren limpios sobre la presentación)</div>
-          <div class="res-chips" id="s7-vault"></div>
         </div>
       </section>
     </main>
 
-    <!-- FOOTER NAVIGATION -->
     <footer class="deck-footer">
-      <div>Usa <span class="mono">←</span> <span class="mono">→</span> para cambiar de diapositiva · Clic en imágenes para ampliar</div>
+      <div>Navegación: <span class="mono">←</span> <span class="mono">→</span> o teclas <span class="mono">1–8</span> · <span class="mono">P</span> guía tiempos · <span class="mono">A</span> anexos Q&amp;A</div>
+      <div class="presenter-bar mono" id="presenter-bar">Guía 10m</div>
       <div style="display:flex;gap:10px;">
         <button class="btn" id="btn-prev">← Anterior</button>
         <button class="btn primary" id="btn-next">Siguiente →</button>
@@ -787,13 +768,38 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     </footer>
   </div>
 
-  <!-- LIGHTBOX -->
-  <div class="lightbox" id="lightbox">
-    <div class="lb-head">
-      <strong id="lb-title" style="font-size:15px;"></strong>
-      <button class="btn" id="lb-close">Cerrar (Esc)</button>
+  <!-- Q&A ANNEXES MODAL -->
+  <div class="modal" id="qa-modal">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <strong>Material de Apoyo Q&amp;A (Vídeos 60 FPS, Figuras 300 DPI y Módulos ROS 2)</strong>
+        <button class="btn" id="qa-close">Cerrar (Esc)</button>
+      </div>
+      <div class="modal-body">
+        <div style="font-size:13px;font-weight:700;color:var(--blue);text-transform:uppercase;">Vídeos Full HD 60 FPS</div>
+        <div class="qa-grid" id="qa-videos"></div>
+        <div style="font-size:13px;font-weight:700;color:var(--blue);text-transform:uppercase;">Láminas y Figuras Científicas</div>
+        <div class="qa-grid" id="qa-figs"></div>
+        <div style="font-size:13px;font-weight:700;color:var(--blue);text-transform:uppercase;margin-bottom:6px;">Mapa Rápido de Código por si Pregunta el Tribunal</div>
+        <div class="eq-box mono" style="margin-top:0;font-size:12.5px;line-height:1.7;">
+          • Recolección Nav2 → src/collector/auto_recorder_node.py · lidar_processor.py · transforms.py<br/>
+          • Modelos PyTorch → src/training/models.py (PolicyMLP / Policy1DCNN) · train.py · dataset.py<br/>
+          • Inferencia ROS 2 → src/inference/policy_navigator_node.py · safety_monitor.py · launch/policy_navigation.launch.py<br/>
+          • Mundos y Auditoría → src/benchmark/multi_complex_worlds.py · scripts/reporting/evaluate_xai_causality.py
+        </div>
+      </div>
     </div>
-    <div class="lb-media" id="lb-media"></div>
+  </div>
+
+  <!-- LIGHTBOX -->
+  <div class="modal lb-dark" id="lightbox">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <strong id="lb-title">Visualización</strong>
+        <button class="btn" id="lb-close" style="background:#1e293b;color:#fff;border-color:#334155;">Cerrar (Esc)</button>
+      </div>
+      <div class="modal-body" id="lb-body"></div>
+    </div>
   </div>
 
   <script id="studio-payload" type="application/json">__STUDIO_DATA_JSON__</script>
@@ -803,149 +809,118 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const SUMMARY = DATA.summary;
       const WORLDS = DATA.worlds;
 
-      // Sync Slide 1 summary KPIs
-      document.getElementById("h-speedup").textContent = `${Math.round(35.90 / SUMMARY.cnn.latency.mean_ms)}×`;
-      document.getElementById("h-lat").textContent = `${SUMMARY.cnn.latency.mean_ms.toFixed(3)} ms CNN vs 35.9 ms Nav2`;
-      document.getElementById("h-causal").textContent = `${SUMMARY.cnn.counterfactual.causal_dominance_ratio.toFixed(1)}×`;
+      // Sync headline numbers from empirical JSON
+      document.getElementById("kpi-hz").textContent = `${Math.round(SUMMARY.cnn.latency.hz).toLocaleString("en-US")} Hz`;
+      document.getElementById("kpi-ratio").textContent = `${SUMMARY.cnn.counterfactual.causal_dominance_ratio.toFixed(1)}×`;
 
-      // ---------------- SLIDE ENGINE ----------------
+      const PRESENTER_GUIDE = [
+        "Ponente 1 · 0:00–0:45 · Portada y objetivo del proyecto",
+        "Ponente 1 · 0:45–2:00 · Por qué BC y formulación 40D",
+        "Ponente 2 · 2:00–3:15 · Arquitectura Offline/Online ROS 2",
+        "Ponente 2 · 3:15–4:45 · Dataset Nav2 y MLP vs 1D-CNN",
+        "Ponente 3 · 4:45–6:15 · 4 escenarios complejos (0 colisiones)",
+        "Ponente 3 · 6:15–7:30 · Benchmark Nav2 vs CNN y trayectorias",
+        "Ponente 4 · 7:30–9:00 · Hallazgo Causal Confusion (XAI)",
+        "Ponente 4 · 9:00–10:00 · Conclusiones, DAgger y turno preguntas"
+      ];
+
       const slides = Array.from(document.querySelectorAll(".slide"));
-      const pills = Array.from(document.querySelectorAll(".step-pill"));
-      let curSlide = 0;
-      let s4Playing = false;
+      const dots = Array.from(document.querySelectorAll(".dot-btn"));
+      let cur = 0;
+      let s5Playing = false;
 
-      function pauseAllVideosExcept(keepEl) {
-        document.querySelectorAll("video").forEach(v => {
-          if (v !== keepEl && !v.paused) v.pause();
-        });
+      function pauseVideosExcept(keep) {
+        document.querySelectorAll("video").forEach(v => { if (v !== keep && !v.paused) v.pause(); });
       }
 
-      function goSlide(idx) {
-        curSlide = Math.max(0, Math.min(slides.length - 1, idx));
-        slides.forEach((s, i) => s.classList.toggle("active", i === curSlide));
-        pills.forEach((p, i) => p.classList.toggle("active", i === curSlide));
-        document.getElementById("slide-counter").textContent = `0${curSlide + 1} / 0${slides.length}`;
-        document.getElementById("btn-prev").disabled = curSlide === 0;
-        document.getElementById("btn-next").textContent = curSlide === slides.length - 1 ? "Volver al inicio ↺" : "Siguiente →";
+      function go(idx) {
+        cur = Math.max(0, Math.min(slides.length - 1, idx));
+        slides.forEach((s, i) => s.classList.toggle("active", i === cur));
+        dots.forEach((d, i) => d.classList.toggle("active", i === cur));
+        document.getElementById("slide-counter").textContent = `${cur + 1} / ${slides.length}`;
+        document.getElementById("progress-fill").style.width = `${((cur + 1) / slides.length) * 100}%`;
+        document.getElementById("presenter-bar").textContent = PRESENTER_GUIDE[cur];
+        document.getElementById("btn-prev").disabled = cur === 0;
+        document.getElementById("btn-next").textContent = cur === slides.length - 1 ? "Inicio ↺" : "Siguiente →";
 
-        if (curSlide !== 3 && s4Playing) setS4Play(false);
-        if (curSlide === 2) {
-          pauseAllVideosExcept(document.getElementById("s3-video"));
-        } else if (curSlide === 3) {
-          pauseAllVideosExcept(null);
-          requestAnimationFrame(() => renderS4Frame());
-        } else if (curSlide === 4 && s5MediaMode === "video") {
-          pauseAllVideosExcept(document.getElementById("s5-video"));
+        if (cur !== 4 && s5Playing) setS5Play(false);
+        if (cur === 4) {
+          pauseVideosExcept(document.getElementById("s5-video"));
+          if (s5ViewMode === "explorer") requestAnimationFrame(() => renderS5Frame());
+        } else if (cur === 6 && s7MediaMode === "vid") {
+          pauseVideosExcept(document.getElementById("s7-vid"));
         } else {
-          pauseAllVideosExcept(null);
+          pauseVideosExcept(null);
         }
       }
 
-      pills.forEach(p => p.addEventListener("click", () => goSlide(parseInt(p.dataset.slide, 10))));
-      document.getElementById("btn-prev").addEventListener("click", () => goSlide(curSlide - 1));
-      document.getElementById("btn-next").addEventListener("click", () => {
-        if (curSlide === slides.length - 1) goSlide(0);
-        else goSlide(curSlide + 1);
-      });
+      dots.forEach(d => d.addEventListener("click", () => go(parseInt(d.dataset.slide, 10))));
+      document.getElementById("btn-prev").addEventListener("click", () => go(cur - 1));
+      document.getElementById("btn-next").addEventListener("click", () => go(cur === slides.length - 1 ? 0 : cur + 1));
 
-      // ---------------- SLIDE 3: 60 FPS REELS ----------------
-      const REEL_SPECS = {
-        multi: {
-          src: "figures/robot_multi_scenarios_parallel.mp4#t=1.0",
-          poster: "figures/robot_multi_scenarios_parallel.png",
-          badge: "1920×1080 @ 60 FPS · 25.5 s",
-          title: "Escuadrón 4-Mundos en Paralelo",
-          desc: "Cuatro escenarios complejos distintos ejecutados simultáneamente: cada mapa exige maniobras diferentes y evita el sobreajuste topológico.",
-          points: [
-            ["1. Chicane Logística", "52.75 m · 40 obstáculos · Pasillos con tabiques alternos."],
-            ["2. Laberinto Espiral", "84.98 m · 39 obstáculos · Giros continuos de 1,845° al núcleo."],
-            ["3. Trampas en U", "32.74 m · 40 obstáculos · Escape autónomo desde bolsillo ciego."],
-            ["4. Arrecife Asteroides (OOD)", "35.44 m · 48 obstáculos · Geometría inédita fuera de distribución."]
+      // -------- SLIDE 4: DATASET & CONVERGENCE FIGURES --------
+      const S4_CONTENT = {
+        conv: {
+          src: "figures/fig2_training_convergence.png",
+          title: "Por qué gana la Red Convolucional 1D (Fig. 2)",
+          bullets: [
+            ["Correlación Espacial LiDAR", "Conv1D analiza vecindad angular entre sectores contiguos (1→16→32 canales), capturando bordes y pasillos."],
+            ["Precisión de Giro 6× Superior", "MAE angular ω de 0.002 rad/s en 1D-CNN frente a 0.012 rad/s en MLP (crucial en curvas cerradas)."],
+            ["Validación Sin Data Leakage", "Partición estricta por episodios completos (Train/Val/Test) y Early Stopping en validación."]
           ]
         },
-        extreme: {
-          src: "figures/robot_extreme_gauntlet.mp4#t=1.0",
-          poster: "figures/robot_extreme_gauntlet_timelapse.png",
-          badge: "1920×1080 @ 60 FPS · 25.5 s",
-          title: "Chicane Logística Extrema",
-          desc: "Vista sincronizada 2D + Gazebo 3D (Chase & Isométrica) sobre un corredor denso con margen mínimo de 0.295 m.",
-          points: [
-            ["Planificación Global A*", "Traza ruta segura entre 4 tabiques y 36 obstáculos."],
-            ["Control Local DWA", "Ajusta velocidad lineal v(t) al estrecharse el pasillo."],
-            ["Cero Colisiones", "Certifica estabilidad cinemática durante 188 s continuos."]
-          ]
-        },
-        warehouse: {
-          src: "figures/robot_navigation_warehouse.mp4#t=1.0",
-          poster: "figures/robot_execution_timelapse.png",
-          badge: "1600×800 @ 60 FPS · 18.0 s",
-          title: "Entorno Baseline (Almacén)",
-          desc: "Escenario original de la asignatura donde Nav2 generó los 8,258 frames de demostración experta a 10 Hz.",
-          points: [
-            ["Dataset Maestro", "50 episodios filtrados con éxito estricto del 100%."],
-            ["Velocidad Experta", "Media de 0.173 m/s con deceleración suave en meta."]
+        data: {
+          src: "figures/fig1_dataset_analysis.png",
+          title: "Calidad de Demostraciones Nav2 (Fig. 1)",
+          bullets: [
+            ["50 Episodios Filtrados (10 Hz)", "8,258 pares estado-acción limpios, descartando cualquier colisión o bloqueo."],
+            ["Cobertura Balanceada", "Metas relativas entre 0 y 7.5 m en orientaciones frontales/laterales con crucero medio v = 0.173 m/s."],
+            ["Aumentado Anti-Covariate Shift", "Inyección de ruido gaussiano (σ = 0.01) en LiDAR durante el entrenamiento para robustez."]
           ]
         }
       };
-
-      const s3Vid = document.getElementById("s3-video");
-      function selectS3Reel(key) {
-        const sp = REEL_SPECS[key];
-        document.querySelectorAll("#reel-tabs .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.reel === key));
-        s3Vid.poster = sp.poster;
-        s3Vid.src = sp.src;
-        document.getElementById("s3-badge").textContent = sp.badge;
-        document.getElementById("s3-title").textContent = sp.title;
-        document.getElementById("s3-desc").textContent = sp.desc;
-        document.getElementById("s3-points").innerHTML = sp.points.map(p => `<li><strong>${p[0]}</strong>${p[1]}</li>`).join("");
+      let s4Key = "conv";
+      function setS4(k) {
+        s4Key = k;
+        const c = S4_CONTENT[k];
+        document.querySelectorAll("#s4-tabs .tab-btn").forEach(b => b.classList.toggle("active", b.dataset.fig === k));
+        document.getElementById("s4-img").src = c.src;
+        document.getElementById("s4-h").textContent = c.title;
+        document.getElementById("s4-bullets").innerHTML = c.bullets.map(([t, d]) => `<li><strong>${t}</strong>${d}</li>`).join("");
       }
-      document.querySelectorAll("#reel-tabs .seg-btn").forEach(b => b.addEventListener("click", () => {
-        selectS3Reel(b.dataset.reel);
-        s3Vid.play().catch(() => {});
-      }));
-      selectS3Reel("multi");
+      document.querySelectorAll("#s4-tabs .tab-btn").forEach(b => b.addEventListener("click", () => setS4(b.dataset.fig)));
+      setS4("conv");
 
-      // ---------------- SLIDE 4: CALM 2D + 3D EXPLORER ----------------
-      let s4World = 0, s4Frame = 0, s4Cam = "chase", s4ShowXai = false, s4Timer = null;
+      // -------- SLIDE 5: 4 COMPLEX WORLDS & OPTIONAL EXPLORER --------
+      let s5ViewMode = "video", s5World = 0, s5Frame = 0, s5Cam = "chase", s5Timer = null;
       const obsCache = WORLDS.map(w => {
         const [h, cols] = w.map_shape;
         const c = document.createElement("canvas");
         c.width = cols; c.height = h;
         const ctx = c.getContext("2d");
-        ctx.fillStyle = "#2b374b";
+        ctx.fillStyle = "#475569";
         for (const [ry, xs, xe] of w.map_runs) ctx.fillRect(xs, h - 1 - ry, xe - xs + 1, 1);
         return c;
       });
       const LIDAR_ANG = Array.from({ length: 36 }, (_, b) => -Math.PI / 2 + (b + 0.5) * (2 * Math.PI / 36));
 
-      const s4WorldsEl = document.getElementById("s4-worlds");
+      const s5WTabs = document.getElementById("s5-world-tabs");
       WORLDS.forEach((w, idx) => {
-        const btn = document.createElement("button");
-        btn.className = "seg-btn" + (idx === 0 ? " active" : "");
-        btn.textContent = w.title.replace(/^\d+\.\s*/, "");
-        btn.addEventListener("click", () => {
-          s4World = idx; s4Frame = 0;
-          document.querySelectorAll("#s4-worlds .seg-btn").forEach((b, i) => b.classList.toggle("active", i === idx));
-          document.getElementById("s4-slider").max = w.frames.length - 1;
-          renderS4Frame();
+        const b = document.createElement("button");
+        b.className = "tab-btn" + (idx === 0 ? " active" : "");
+        b.textContent = w.title.replace(/^\d+\.\s*/, "");
+        b.addEventListener("click", () => {
+          s5World = idx; s5Frame = 0;
+          document.querySelectorAll("#s5-world-tabs .tab-btn").forEach((el, i) => el.classList.toggle("active", i === idx));
+          document.getElementById("s5-slider").max = w.frames.length - 1;
+          renderS5Frame();
         });
-        s4WorldsEl.appendChild(btn);
+        s5WTabs.appendChild(b);
       });
 
-      function salColor(s) {
-        const t = Math.max(0, Math.min(1, s));
-        if (t < 0.5) return `rgba(56,189,248,${0.32 + 0.4 * t})`;
-        const u = (t - 0.5) * 2;
-        const r = Math.round(56 + u * (251 - 56));
-        const g = Math.round(189 + u * (113 - 189));
-        const b = Math.round(248 + u * (133 - 248));
-        return `rgba(${r},${g},${b},${0.6 + 0.35 * u})`;
-      }
-
-      function renderS4Frame() {
-        const w = WORLDS[s4World];
-        const f = w.frames[s4Frame];
-        const canvas = document.getElementById("s4-canvas");
+      function renderS5Frame() {
+        const w = WORLDS[s5World], f = w.frames[s5Frame];
+        const canvas = document.getElementById("s5-canvas");
         const rect = canvas.getBoundingClientRect();
         if (rect.width > 10 && rect.height > 10) {
           const dpr = window.devicePixelRatio || 1;
@@ -954,267 +929,198 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           const ctx = canvas.getContext("2d");
           ctx.scale(dpr, dpr);
           const W = rect.width, H = rect.height;
-          ctx.fillStyle = "#05080f";
-          ctx.fillRect(0, 0, W, H);
-
+          ctx.fillStyle = "#0f172a"; ctx.fillRect(0, 0, W, H);
           const scale = Math.min((W - 24) / 18.4, (H - 24) / 14.4);
           const ox = (W - 18.4 * scale) / 2, oy = (H - 14.4 * scale) / 2;
           const wx = x => ox + (x + 9.2) * scale;
           const wy = y => oy + (7.2 - y) * scale;
 
-          // Obstacles
-          const oi = obsCache[s4World];
+          const oi = obsCache[s5World];
           ctx.imageSmoothingEnabled = false;
           ctx.drawImage(oi, wx(-9.0), wy(-7.0 + oi.height * 0.09), oi.width * 0.09 * scale, oi.height * 0.09 * scale);
 
-          // Planned path (whisper thin)
-          if (w.global_path && w.global_path.length > 1) {
-            ctx.save();
-            ctx.setLineDash([4, 4]);
-            ctx.strokeStyle = "rgba(148,163,184,0.30)";
-            ctx.lineWidth = 1.4;
-            ctx.beginPath();
-            w.global_path.forEach((p, i) => i === 0 ? ctx.moveTo(wx(p[0]), wy(p[1])) : ctx.lineTo(wx(p[0]), wy(p[1])));
-            ctx.stroke();
-            ctx.restore();
-          }
-
-          // Executed trail
-          ctx.strokeStyle = "#38bdf8";
-          ctx.lineWidth = 2.5;
-          ctx.beginPath();
-          for (let k = 0; k <= s4Frame; k++) {
+          ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2.4; ctx.beginPath();
+          for (let k = 0; k <= s5Frame; k++) {
             const fk = w.frames[k];
-            if (k === 0) ctx.moveTo(wx(fk.x), wy(fk.y));
-            else ctx.lineTo(wx(fk.x), wy(fk.y));
+            if (k === 0) ctx.moveTo(wx(fk.x), wy(fk.y)); else ctx.lineTo(wx(fk.x), wy(fk.y));
           }
           ctx.stroke();
 
-          // Goal circle
-          ctx.strokeStyle = "#34d399";
-          ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.arc(wx(w.goal[0]), wy(w.goal[1]), 0.34 * scale, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = "#10b981"; ctx.lineWidth = 2; ctx.beginPath();
+          ctx.arc(wx(w.goal[0]), wy(w.goal[1]), 0.34 * scale, 0, Math.PI * 2); ctx.stroke();
 
-          // Calm LiDAR fan (soft cyan by default; highlights saliency when toggled)
           for (let b = 0; b < 36; b++) {
-            const d = Math.min(3.5, f.lidar[b]);
-            const ang = f.th + LIDAR_ANG[b];
-            const rx = f.x + d * Math.cos(ang), ry = f.y + d * Math.sin(ang);
-            if (s4ShowXai) {
-              const s = f.sal_w[b];
-              ctx.strokeStyle = salColor(s);
-              ctx.lineWidth = 1.0 + 2.2 * s;
-            } else {
-              ctx.strokeStyle = "rgba(56, 189, 248, 0.22)";
-              ctx.lineWidth = 1;
-            }
-            ctx.beginPath(); ctx.moveTo(wx(f.x), wy(f.y)); ctx.lineTo(wx(rx), wy(ry)); ctx.stroke();
+            const d = Math.min(3.5, f.lidar[b]), ang = f.th + LIDAR_ANG[b];
+            ctx.strokeStyle = "rgba(56,189,248,0.28)"; ctx.lineWidth = 1.1; ctx.beginPath();
+            ctx.moveTo(wx(f.x), wy(f.y)); ctx.lineTo(wx(f.x + d * Math.cos(ang)), wy(f.y + d * Math.sin(ang))); ctx.stroke();
           }
-
-          // Robot
-          ctx.fillStyle = "#f1f5f9";
-          ctx.beginPath(); ctx.arc(wx(f.x), wy(f.y), Math.max(6, 0.175 * scale), 0, Math.PI * 2); ctx.fill();
-          ctx.strokeStyle = "#38bdf8";
-          ctx.lineWidth = 2.2;
-          ctx.beginPath();
-          ctx.moveTo(wx(f.x), wy(f.y));
-          ctx.lineTo(wx(f.x + 0.35 * Math.cos(f.th)), wy(f.y + 0.35 * Math.sin(f.th)));
-          ctx.stroke();
+          ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(wx(f.x), wy(f.y), Math.max(6, 0.175 * scale), 0, Math.PI * 2); ctx.fill();
         }
-
-        document.getElementById("s4-img").src = s4Cam === "chase" ? f.chase : f.iso;
-        document.getElementById("s4-caption").textContent = `t = ${f.t.toFixed(1)} s · Holgura = ${f.clr.toFixed(2)} m · ${f.dist.toFixed(1)} m recorridos`;
-        document.getElementById("s4-time").textContent = `${f.t.toFixed(1)} / ${w.meta.duration_s.toFixed(1)} s`;
-        document.getElementById("s4-slider").value = s4Frame;
-
-        document.getElementById("s4-attr-l").textContent = `LiDAR ${f.attr[0].toFixed(1)}%`;
-        document.getElementById("s4-attr-g").textContent = `Meta ${f.attr[1].toFixed(1)}%`;
-        document.getElementById("s4-attr-p").textContent = `Inercia prev_v/w ${f.attr[2].toFixed(1)}%`;
+        document.getElementById("s5-gz-img").src = s5Cam === "chase" ? f.chase : f.iso;
+        document.getElementById("s5-gz-cap").textContent = `t = ${f.t.toFixed(1)} s · Holgura = ${f.clr.toFixed(2)} m · ${f.dist.toFixed(1)} m`;
+        document.getElementById("s5-exp-stat").textContent = `${w.meta.path_length_m.toFixed(1)} m totales`;
+        document.getElementById("s5-time").textContent = `${f.t.toFixed(1)} / ${w.meta.duration_s.toFixed(1)} s`;
+        document.getElementById("s5-slider").value = s5Frame;
       }
 
-      document.getElementById("s4-slider").addEventListener("input", e => {
-        s4Frame = parseInt(e.target.value, 10);
-        renderS4Frame();
-      });
-      function setS4Play(on) {
-        s4Playing = on;
-        const btn = document.getElementById("s4-play");
-        btn.textContent = on ? "⏸ Pausar" : "▶ Reproducir";
-        if (s4Timer) { clearInterval(s4Timer); s4Timer = null; }
-        if (on) {
-          s4Timer = setInterval(() => {
-            s4Frame = (s4Frame + 1) % WORLDS[s4World].frames.length;
-            renderS4Frame();
-          }, 180);
+      document.querySelectorAll(".s5-mode").forEach(b => b.addEventListener("click", () => {
+        s5ViewMode = b.dataset.mode;
+        document.querySelectorAll(".s5-mode").forEach(el => el.classList.toggle("active", el === b));
+        const vid = document.getElementById("s5-video");
+        if (s5ViewMode === "video") {
+          document.getElementById("s5-video-view").style.display = "grid";
+          document.getElementById("s5-explorer-view").classList.remove("visible");
+          setS5Play(false);
+        } else {
+          vid.pause();
+          document.getElementById("s5-video-view").style.display = "none";
+          document.getElementById("s5-explorer-view").classList.add("visible");
+          requestAnimationFrame(() => renderS5Frame());
         }
+      }));
+      document.getElementById("s5-slider").addEventListener("input", e => { s5Frame = parseInt(e.target.value, 10); renderS5Frame(); });
+      function setS5Play(on) {
+        s5Playing = on;
+        document.getElementById("s5-play").textContent = on ? "⏸ Pausar" : "▶ Reproducir";
+        if (s5Timer) { clearInterval(s5Timer); s5Timer = null; }
+        if (on) s5Timer = setInterval(() => { s5Frame = (s5Frame + 1) % WORLDS[s5World].frames.length; renderS5Frame(); }, 180);
       }
-      document.getElementById("s4-play").addEventListener("click", () => setS4Play(!s4Playing));
-      document.getElementById("s4-chase").addEventListener("click", () => {
-        s4Cam = "chase";
-        document.getElementById("s4-chase").classList.add("active");
-        document.getElementById("s4-iso").classList.remove("active");
-        renderS4Frame();
-      });
-      document.getElementById("s4-iso").addEventListener("click", () => {
-        s4Cam = "iso";
-        document.getElementById("s4-iso").classList.add("active");
-        document.getElementById("s4-chase").classList.remove("active");
-        renderS4Frame();
-      });
-      document.getElementById("s4-toggle-xai").addEventListener("click", e => {
-        s4ShowXai = !s4ShowXai;
-        e.target.classList.toggle("active", s4ShowXai);
-        document.getElementById("s4-xai-bar").classList.toggle("visible", s4ShowXai);
-        renderS4Frame();
-      });
-      window.addEventListener("resize", () => { if (curSlide === 3) renderS4Frame(); });
+      document.getElementById("s5-play").addEventListener("click", () => setS5Play(!s5Playing));
+      document.getElementById("s5-cam-chase").addEventListener("click", () => { s5Cam = "chase"; document.getElementById("s5-cam-chase").classList.add("active"); document.getElementById("s5-cam-iso").classList.remove("active"); renderS5Frame(); });
+      document.getElementById("s5-cam-iso").addEventListener("click", () => { s5Cam = "iso"; document.getElementById("s5-cam-iso").classList.add("active"); document.getElementById("s5-cam-chase").classList.remove("active"); renderS5Frame(); });
+      window.addEventListener("resize", () => { if (cur === 4 && s5ViewMode === "explorer") renderS5Frame(); });
 
-      // ---------------- SLIDE 5: XAI FINDING ----------------
-      let s5MediaMode = "video";
-      const probes = {
+      // -------- SLIDE 6: BENCHMARK & TRAJECTORIES --------
+      const S6_CONTENT = {
+        bench: {
+          src: "figures/fig3_benchmark_comparison.png",
+          title: "Comparativa Cuantitativa frente a Nav2 (Fig. 3)",
+          bullets: [
+            ["Misma Tasa de Éxito (90%)", "La política reactiva iguala al planificador analítico global+local en escenario estocástico OOD."],
+            ["Eficiencia de Trayectoria", "0.87 frente a 0.81 de Nav2, generando rutas directas hacia el objetivo."],
+            ["Reducción Drástica de Cómputo", "Libera >94% de carga CPU al eliminar reconstrucción de costmaps y optimización DWA."]
+          ]
+        },
+        traj: {
+          src: "figures/fig4_trajectories_reconstruction.png",
+          title: "Estabilidad Cinemática y Seguridad (Fig. 4)",
+          bullets: [
+            ["Odometría Continua sin Oscilaciones", "Trayectorias suaves convergentes hacia metas en todos los cuadrantes."],
+            ["Perfil de Frenado Progresivo", "Desaceleración controlada al acercarse a objetivo respetando v ≤ 0.31 m/s."],
+            ["Envolvente de Holgura Segura", "Distancia mínima media superior siempre al umbral de emergencia de 0.22 m."]
+          ]
+        }
+      };
+      let s6Key = "bench";
+      function setS6(k) {
+        s6Key = k;
+        const c = S6_CONTENT[k];
+        document.querySelectorAll("#s6-tabs .tab-btn").forEach(b => b.classList.toggle("active", b.dataset.fig === k));
+        document.getElementById("s6-img").src = c.src;
+        document.getElementById("s6-h").textContent = c.title;
+        document.getElementById("s6-bullets").innerHTML = c.bullets.map(([t, d]) => `<li><strong>${t}</strong>${d}</li>`).join("");
+      }
+      document.querySelectorAll("#s6-tabs .tab-btn").forEach(b => b.addEventListener("click", () => setS6(b.dataset.fig)));
+      setS6("bench");
+
+      // -------- SLIDE 7: XAI CAUSAL CONFUSION --------
+      let s7MediaMode = "fig";
+      const PROBES = {
         cnn_id: { attr: SUMMARY.cnn.id_grad_w_attr, cf: SUMMARY.cnn.counterfactual },
         mlp_id: { attr: SUMMARY.mlp.id_grad_w_attr, cf: SUMMARY.mlp.counterfactual },
         cnn_ood: { attr: SUMMARY.cnn.ood_grad_w_attr, cf: SUMMARY.cnn.counterfactual },
       };
-      function selectS5Probe(key) {
-        const p = probes[key];
-        document.querySelectorAll(".s5-probe").forEach(b => b.classList.toggle("active", b.dataset.probe === key));
-        document.getElementById("s5-prev-pct").textContent = `${p.attr.prev_total_pct.toFixed(1)}%`;
-        document.getElementById("s5-lidar-pct").textContent = `${p.attr.lidar_pct.toFixed(1)}%`;
-        const dwFlip = p.cf.dw_on_prev_w_flip_rad_s;
-        const dwObs = p.cf.dw_on_front_obstacle_rad_s;
-        const maxDw = Math.max(0.85, dwFlip);
-        document.getElementById("s5-cf-flip").textContent = `${dwFlip.toFixed(3)} rad/s`;
-        document.getElementById("s5-cf-obs").textContent = `${dwObs.toFixed(3)} rad/s`;
-        document.getElementById("s5-bar-flip").style.width = `${(dwFlip / maxDw) * 100}%`;
-        document.getElementById("s5-bar-obs").style.width = `${Math.max(2, (dwObs / maxDw) * 100)}%`;
-        document.getElementById("s5-ratio").textContent = `${p.cf.causal_dominance_ratio.toFixed(1)}×`;
+      function setS7Probe(k) {
+        const p = PROBES[k];
+        document.querySelectorAll(".s7-probe").forEach(b => b.classList.toggle("active", b.dataset.p === k));
+        document.getElementById("s7-prev").textContent = `${p.attr.prev_total_pct.toFixed(1)}%`;
+        document.getElementById("s7-lidar").textContent = `${p.attr.lidar_pct.toFixed(1)}%`;
+        const dwF = p.cf.dw_on_prev_w_flip_rad_s, dwO = p.cf.dw_on_front_obstacle_rad_s;
+        const maxDw = Math.max(0.85, dwF);
+        document.getElementById("s7-flip").textContent = `${dwF.toFixed(3)} rad/s`;
+        document.getElementById("s7-obs").textContent = `${dwO.toFixed(3)} rad/s`;
+        document.getElementById("s7-bar-flip").style.width = `${(dwF / maxDw) * 100}%`;
+        document.getElementById("s7-bar-obs").style.width = `${Math.max(2, (dwO / maxDw) * 100)}%`;
+        document.getElementById("s7-ratio").textContent = `${p.cf.causal_dominance_ratio.toFixed(1)}×`;
       }
-      document.querySelectorAll(".s5-probe").forEach(b => b.addEventListener("click", () => selectS5Probe(b.dataset.probe)));
-      selectS5Probe("cnn_id");
+      document.querySelectorAll(".s7-probe").forEach(b => b.addEventListener("click", () => setS7Probe(b.dataset.p)));
+      setS7Probe("cnn_id");
 
-      document.querySelectorAll(".s5-media-tab").forEach(b => {
-        b.addEventListener("click", () => {
-          s5MediaMode = b.dataset.media;
-          document.querySelectorAll(".s5-media-tab").forEach(t => t.classList.toggle("active", t === b));
-          const vid = document.getElementById("s5-video");
-          const img = document.getElementById("s5-fig");
-          if (s5MediaMode === "video") {
-            img.style.display = "none"; vid.style.display = "block";
-            vid.play().catch(() => {});
-          } else {
-            vid.pause(); vid.style.display = "none"; img.style.display = "block";
-          }
-        });
-      });
-
-      // ---------------- SLIDE 6: QUANTITATIVE FIGURES ----------------
-      const FIGS = [
-        {
-          id: "bench", tab: "Benchmark Nav2 vs CNN", src: "figures/fig3_benchmark_comparison.png",
-          eyebrow: "Validación Experimental", title: "Velocidad 183× y Eficiencia Geométrica",
-          desc: "La política neuronal iguala la eficiencia geométrica de ruta reduciendo la latencia en CPU de 35.90 ms a sub-milisegundo.",
-          bullets: [["Eficiencia de Ruta", "0.87 en imitación frente a 0.81 del experto."], ["Latencia en CPU", "Reducción superior al 94% del coste por ciclo."]]
-        },
-        {
-          id: "conv", tab: "Entrenamiento MSE", src: "figures/fig2_training_convergence.png",
-          eyebrow: "Optimización PyTorch", title: "Convergencia 1D-CNN vs MLP",
-          desc: "Pérdida multitarea ponderada en favor del giro angular ω logrando error residual mínimo.",
-          bullets: [["MAE Velocidad Lineal", "3.1 cm/s en conjunto de validación."], ["MAE Giro Angular", "0.002 rad/s en 1D-CNN frente a 0.012 rad/s en MLP."]]
-        },
-        {
-          id: "traj", tab: "Trayectorias & Holgura", src: "figures/fig4_trajectories_reconstruction.png",
-          eyebrow: "Cinemática Cerrada", title: "Perfil Dinámico y Margen de Seguridad",
-          desc: "Las trayectorias reconstruidas mantienen distancia mínima a obstáculos siempre por encima del umbral crítico de 0.22 m.",
-          bullets: [["Aceleración Progresiva", "Frenada suave al aproximarse a cada meta."], ["Margen Seguro", "Envolvente holgada en corredores estrechos."]]
-        },
-        {
-          id: "data", tab: "Dataset Experto", src: "figures/fig1_dataset_analysis.png",
-          eyebrow: "Datos Maestros", title: "Anatomía de los 8,258 Frames Nav2",
-          desc: "Distribuciones espectrales de LiDAR 360°, metas relativas y duración de los 50 episodios sin atascos.",
-          bullets: [["Cobertura Angular", "Muestreo balanceado en pasillos y giros."], ["Filtrado Estricto", "100% de episodios válidos libres de colisión."]]
+      document.querySelectorAll(".s7-media").forEach(b => b.addEventListener("click", () => {
+        s7MediaMode = b.dataset.m;
+        document.querySelectorAll(".s7-media").forEach(el => el.classList.toggle("active", el === b));
+        const im = document.getElementById("s7-fig"), vid = document.getElementById("s7-vid");
+        if (s7MediaMode === "fig") {
+          vid.pause(); vid.style.display = "none"; im.style.display = "block";
+        } else {
+          im.style.display = "none"; vid.style.display = "block";
         }
-      ];
+      }));
 
-      const s6Tabs = document.getElementById("s6-tabs");
-      let curFig = FIGS[0];
-      function selectS6(f) {
-        curFig = f;
-        document.querySelectorAll("#s6-tabs .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.fid === f.id));
-        document.getElementById("s6-img").src = f.src;
-        document.getElementById("s6-eyebrow").textContent = f.eyebrow;
-        document.getElementById("s6-title").textContent = f.title;
-        document.getElementById("s6-desc").textContent = f.desc;
-        document.getElementById("s6-bullets").innerHTML = f.bullets.map(b => `<li><strong>${b[0]}</strong>${b[1]}</li>`).join("");
-      }
-      FIGS.forEach((f, i) => {
-        const b = document.createElement("button");
-        b.className = "seg-btn" + (i === 0 ? " active" : "");
-        b.dataset.fid = f.id;
-        b.textContent = f.tab;
-        b.addEventListener("click", () => selectS6(f));
-        s6Tabs.appendChild(b);
-      });
-      selectS6(FIGS[0]);
-
-      // ---------------- SLIDE 7: RESOURCE VAULT & LIGHTBOX ----------------
-      const lb = document.getElementById("lightbox");
-      const lbMedia = document.getElementById("lb-media");
-      function openLightbox(type, src, title) {
-        pauseAllVideosExcept(null);
+      // -------- LIGHTBOX & Q&A MODAL --------
+      const lb = document.getElementById("lightbox"), lbBody = document.getElementById("lb-body");
+      const qa = document.getElementById("qa-modal");
+      function openLB(type, src, title) {
+        pauseVideosExcept(null);
         document.getElementById("lb-title").textContent = title;
-        lbMedia.innerHTML = type === "video"
-          ? `<video controls autoplay loop playsinline src="${src}"></video>`
-          : `<img src="${src}" alt="${title}" />`;
+        lbBody.innerHTML = type === "vid" ? `<video controls autoplay loop playsinline src="${src}"></video>` : `<img src="${src}" alt="${title}" />`;
         lb.classList.add("open");
       }
-      function closeLightbox() {
-        lb.classList.remove("open");
-        lbMedia.innerHTML = "";
+      function closeModals() {
+        lb.classList.remove("open"); lbBody.innerHTML = "";
+        qa.classList.remove("open");
       }
-      document.getElementById("lb-close").addEventListener("click", closeLightbox);
-      document.getElementById("s6-img").addEventListener("click", () => openLightbox("img", curFig.src, curFig.title));
-      document.getElementById("s6-zoom-btn").addEventListener("click", () => openLightbox("img", curFig.src, curFig.title));
-      document.querySelectorAll("img[data-zoom-title]").forEach(im => {
-        im.addEventListener("click", () => openLightbox("img", im.getAttribute("src"), im.dataset.zoomTitle));
-      });
+      document.getElementById("lb-close").addEventListener("click", closeModals);
+      document.getElementById("qa-close").addEventListener("click", closeModals);
+      document.getElementById("open-qa-btn").addEventListener("click", () => qa.classList.add("open"));
 
-      const VAULT = [
-        ["video", "figures/robot_xai_neural_brain.mp4", "Vídeo · Cerebro XAI en Vivo (60 FPS)"],
-        ["video", "figures/robot_extreme_gauntlet.mp4", "Vídeo · Chicane Extrema (60 FPS)"],
-        ["video", "figures/robot_multi_scenarios_parallel.mp4", "Vídeo · 4 Mundos en Paralelo (60 FPS)"],
-        ["video", "figures/robot_navigation_warehouse.mp4", "Vídeo · Almacén Baseline (60 FPS)"],
-        ["img", "figures/fig6_xai_causal_confusion.png", "Fig. 6 · Radiografía Causal Confusion"],
-        ["img", "figures/robot_extreme_gauntlet_timelapse.png", "Lámina · Timelapse Chicane Extrema"],
-        ["img", "figures/robot_multi_scenarios_parallel.png", "Lámina · Panel 4 Mundos"],
-        ["img", "figures/robot_execution_timelapse.png", "Lámina · Filmstrip Almacén Ep. 11"],
-        ["img", "figures/fig3_benchmark_comparison.png", "Fig. 3 · Benchmark Nav2 vs CNN"],
-        ["img", "figures/fig2_training_convergence.png", "Fig. 2 · Convergencia PyTorch"],
-        ["img", "figures/fig4_trajectories_reconstruction.png", "Fig. 4 · Trayectorias & Seguridad"],
-        ["img", "figures/fig1_dataset_analysis.png", "Fig. 1 · Dataset Experto"],
-        ["arch", "architecture_showcase.html", "Diagrama Interactivo Archify ↗"]
+      document.getElementById("s4-img").addEventListener("click", () => openLB("img", S4_CONTENT[s4Key].src, S4_CONTENT[s4Key].title));
+      document.getElementById("s4-zoom").addEventListener("click", () => openLB("img", S4_CONTENT[s4Key].src, S4_CONTENT[s4Key].title));
+      document.getElementById("s6-img").addEventListener("click", () => openLB("img", S6_CONTENT[s6Key].src, S6_CONTENT[s6Key].title));
+      document.querySelectorAll("img[data-zoom]").forEach(im => im.addEventListener("click", () => openLB("img", im.getAttribute("src"), im.dataset.zoom)));
+
+      const QA_VIDS = [
+        ["figures/robot_extreme_gauntlet.mp4", "Vídeo · Chicane Extrema (60 FPS)"],
+        ["figures/robot_multi_scenarios_parallel.mp4", "Vídeo · 4 Mundos en Paralelo (60 FPS)"],
+        ["figures/robot_xai_neural_brain.mp4", "Vídeo · Auditoría XAI En Vivo (60 FPS)"],
+        ["figures/robot_navigation_warehouse.mp4", "Vídeo · Almacén Baseline Ep. 11 (60 FPS)"]
       ];
-      const vaultEl = document.getElementById("s7-vault");
-      VAULT.forEach(([t, src, label]) => {
-        const b = document.createElement("button");
-        b.className = "btn";
-        b.textContent = label;
-        b.addEventListener("click", () => {
-          if (t === "arch") window.open(src, "_blank");
-          else openLightbox(t, src, label);
-        });
-        vaultEl.appendChild(b);
+      const QA_FIGS = [
+        ["figures/fig1_dataset_analysis.png", "Fig. 1 · Dataset Experto"],
+        ["figures/fig2_training_convergence.png", "Fig. 2 · Entrenamiento MLP vs CNN"],
+        ["figures/fig3_benchmark_comparison.png", "Fig. 3 · Benchmark Nav2 vs Política"],
+        ["figures/fig4_trajectories_reconstruction.png", "Fig. 4 · Trayectorias y Holgura"],
+        ["figures/fig5_system_architecture.png", "Fig. 5 · Bloques Red Neuronal"],
+        ["figures/fig6_xai_causal_confusion.png", "Fig. 6 · Radiografía Causal Confusion"],
+        ["figures/robot_extreme_gauntlet_timelapse.png", "Lámina · Chicane Extrema 52.75 m"],
+        ["figures/robot_multi_scenarios_parallel.png", "Lámina · Panel 4 Topologías"],
+        ["figures/robot_execution_timelapse.png", "Lámina · Almacén Ep. 11"]
+      ];
+      const qv = document.getElementById("qa-videos");
+      QA_VIDS.forEach(([s, t]) => {
+        const b = document.createElement("button"); b.className = "btn"; b.textContent = t;
+        b.addEventListener("click", () => { qa.classList.remove("open"); openLB("vid", s, t); });
+        qv.appendChild(b);
+      });
+      const qf = document.getElementById("qa-figs");
+      QA_FIGS.forEach(([s, t]) => {
+        const b = document.createElement("button"); b.className = "btn"; b.textContent = t;
+        b.addEventListener("click", () => { qa.classList.remove("open"); openLB("img", s, t); });
+        qf.appendChild(b);
       });
 
-      // Global Keynote Keyboard Navigation
+      // Keyboard navigation
       window.addEventListener("keydown", e => {
-        if (e.key === "Escape") { closeLightbox(); return; }
-        if (lb.classList.contains("open")) return;
-        if (e.key === "ArrowRight") goSlide(curSlide + 1);
-        else if (e.key === "ArrowLeft") goSlide(curSlide - 1);
-        else if (e.key >= "1" && e.key <= "7") goSlide(parseInt(e.key, 10) - 1);
-        else if (e.key === " " && curSlide === 3) { e.preventDefault(); setS4Play(!s4Playing); }
+        if (e.key === "Escape") { closeModals(); return; }
+        if (lb.classList.contains("open") || qa.classList.contains("open")) return;
+        if (e.key === "ArrowRight") go(cur + 1);
+        else if (e.key === "ArrowLeft") go(cur - 1);
+        else if (e.key >= "1" && e.key <= "8") go(parseInt(e.key, 10) - 1);
+        else if (e.key.toLowerCase() === "p") document.getElementById("presenter-bar").classList.toggle("visible");
+        else if (e.key.toLowerCase() === "a") qa.classList.toggle("open");
       });
+
+      go(0);
     })();
   </script>
 </body>
@@ -1229,7 +1135,7 @@ def main() -> None:
     parsed = json.loads(STUDIO_JSON.read_text(encoding="utf-8"))
     safe_json = json.dumps(parsed, separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/")
     OUT_HTML.write_text(HTML_TEMPLATE.replace("__STUDIO_DATA_JSON__", safe_json), encoding="utf-8")
-    print(f"OK {OUT_HTML} reconstruido ({OUT_HTML.stat().st_size / 1024:.1f} KB · flujo lineal 7 diapositivas)")
+    print(f"OK {OUT_HTML} generado ({OUT_HTML.stat().st_size / 1024:.1f} KB · Presentación Académica 8 diapositivas)")
 
 
 if __name__ == "__main__":

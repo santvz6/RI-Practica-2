@@ -452,19 +452,19 @@ def generate_figure_5_architecture():
             ha="center", va="center", bbox=box_kin, fontsize=9.0, fontweight="bold", zorder=3)
 
     # Extracción de características espaciales
-    ax.text(0.285, 0.80, "Bloque Convolucional 1D\nConv1D(1→16, k=3, pad=1)\nBatchNorm1D + ReLU\nMaxPool1D(2) → Flat(288)",
+    ax.text(0.285, 0.80, "Bloque Convolucional 1D\nConv1d(1→16, k=5, s=2)\nConv1d(16→32, k=3, s=2)\nAdaptiveAvgPool(4) → 128",
             ha="center", va="center", bbox=box_conv, fontsize=9.0, fontweight="bold", zorder=3)
 
     # Concatenación multimodal
-    ax.text(0.50, 0.50, "Fusión Multimodal\nConcat(LiDAR_feat,\nGoal_feat, Kin_feat)\nDimensión = 292",
+    ax.text(0.50, 0.50, "Fusión Multimodal\nConcat(LiDAR_128,\nGoal_2, Kin_2)\nDimensión = 132",
             ha="center", va="center", bbox=box_concat, fontsize=9.0, fontweight="bold", zorder=3)
 
     # Red de Decisión / Regresión (MLP)
-    ax.text(0.70, 0.50, "Cabezal de Control\nLinear(292 → 128) + ReLU\nDropout(0.2)\nLinear(128 → 64) → 2",
+    ax.text(0.70, 0.50, "Cabezal de Control\nLinear(132 → 128) + LN\nLinear(128 → 64) + ReLU\nSigmoid(v), Tanh(ω) → 2",
             ha="center", va="center", bbox=box_mlp, fontsize=9.0, fontweight="bold", zorder=3)
 
     # Supervisor de Seguridad y Anti-Confusión Causal
-    ax.text(0.905, 0.50, "Supervisor de Seguridad\nCruising Prior (0.18 m/s)\nEmergency Brake (<0.22m)\nComando $(v_t, \\omega_t)$",
+    ax.text(0.905, 0.50, "SafetyMonitor ROS 2\nDesaceleración (< 0.30 m)\nFreno Emer. (< 0.16 m)\nComando /cmd_vel (v, ω)",
             ha="center", va="center", bbox=box_safety, fontsize=9.0, fontweight="bold", zorder=3)
 
     # Flechas conectivas
