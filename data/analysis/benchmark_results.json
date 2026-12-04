@@ -1,0 +1,93 @@
+{
+  "world": "worlds/unseen_evaluation_world.sdf",
+  "episodes": 20,
+  "controllers": {
+    "dwa_local": {
+      "controller": "DWA Local (Reactivo Cl\u00e1sico Sin A*)",
+      "episodes": 20,
+      "success_count": 18,
+      "collision_count": 0,
+      "timeout_count": 2,
+      "success_rate_pct": 90.0,
+      "collision_rate_pct": 0.0,
+      "timeout_rate_pct": 10.0,
+      "mean_path_efficiency": 0.984,
+      "mean_time_s": 15.72,
+      "mean_min_clearance_m": 0.404,
+      "mean_latency_ms": 0.2764,
+      "p95_latency_ms": 0.3197,
+      "control_hz": 3618.0
+    },
+    "cnn": {
+      "controller": "Policy1DCNN + SafetyMonitor (PyTorch CPU)",
+      "episodes": 20,
+      "success_count": 13,
+      "collision_count": 0,
+      "timeout_count": 7,
+      "success_rate_pct": 65.0,
+      "collision_rate_pct": 0.0,
+      "timeout_rate_pct": 35.0,
+      "mean_path_efficiency": 0.99,
+      "mean_time_s": 12.4,
+      "mean_min_clearance_m": 0.38,
+      "mean_latency_ms": 0.5082,
+      "p95_latency_ms": 0.5827,
+      "control_hz": 1967.9
+    },
+    "mlp": {
+      "controller": "PolicyMLP + SafetyMonitor (PyTorch CPU)",
+      "episodes": 20,
+      "success_count": 13,
+      "collision_count": 0,
+      "timeout_count": 7,
+      "success_rate_pct": 65.0,
+      "collision_rate_pct": 0.0,
+      "timeout_rate_pct": 35.0,
+      "mean_path_efficiency": 0.986,
+      "mean_time_s": 10.95,
+      "mean_min_clearance_m": 0.38,
+      "mean_latency_ms": 0.3631,
+      "p95_latency_ms": 0.4002,
+      "control_hz": 2754.0
+    }
+  },
+  "complex_worlds_limits": [
+    {
+      "key": "extreme_gauntlet",
+      "title": "1. Chicane Log\u00edstica",
+      "oracle_astar_dwa": "SUCCESS",
+      "cnn_reactive": "TIMEOUT",
+      "cnn_dist_m": 4.62,
+      "mlp_reactive": "TIMEOUT",
+      "mlp_dist_m": 7.22
+    },
+    {
+      "key": "spiral_labyrinth",
+      "title": "2. Laberinto Espiral",
+      "oracle_astar_dwa": "SUCCESS",
+      "cnn_reactive": "TIMEOUT",
+      "cnn_dist_m": 2.64,
+      "mlp_reactive": "TIMEOUT",
+      "mlp_dist_m": 15.43
+    },
+    {
+      "key": "warehouse_u_traps",
+      "title": "3. Almac\u00e9n Trampas en U",
+      "oracle_astar_dwa": "SUCCESS",
+      "cnn_reactive": "TIMEOUT",
+      "cnn_dist_m": 1.43,
+      "mlp_reactive": "TIMEOUT",
+      "mlp_dist_m": 3.11
+    },
+    {
+      "key": "asteroid_slalom",
+      "title": "4. Arrecife Asteroides OOD",
+      "oracle_astar_dwa": "SUCCESS",
+      "cnn_reactive": "TIMEOUT",
+      "cnn_dist_m": 2.14,
+      "mlp_reactive": "TIMEOUT",
+      "mlp_dist_m": 13.64
+    }
+  ],
+  "nav2_ref_latency_ms": 35.9
+}

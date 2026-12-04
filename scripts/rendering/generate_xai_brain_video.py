@@ -175,9 +175,11 @@ def _render_xai_frame(args: Tuple[int, str]):
     ax_bar.set_xlim(0, 100)
     ax_bar.set_ylim(-0.6, 2.2)
     ax_bar.set_yticks([0.2, 1.3])
-    ax_bar.set_yticklabels(["PolicyMLP\n(46% LiDAR)", "1D-CNN\n(Atajo prev_w)"], color="white", fontweight="bold", fontsize=9.0)
+    mean_lid_mlp = float(np.mean(sig["attr_mlp"][:, 0]))
+    mean_lid_cnn = float(np.mean(sig["attr_cnn"][:, 0]))
+    ax_bar.set_yticklabels([f"PolicyMLP\n({mean_lid_mlp:.0f}% LiDAR)", f"1D-CNN\n({mean_lid_cnn:.0f}% LiDAR)"], color="white", fontweight="bold", fontsize=9.0)
     ax_bar.set_xlabel("Peso Causal Instantáneo sobre Giro ω (%)", color="#ced4da", fontsize=9.2)
-    ax_bar.set_title("Causal Confusion en Vivo: LiDAR vs Atajo prev_v/w", fontweight="bold", color="#ffd32a", fontsize=10.4, pad=7)
+    ax_bar.set_title("Atribución Causal En Vivo: LiDAR vs Meta vs prev_v/w", fontweight="bold", color="#ffd32a", fontsize=10.4, pad=7)
     ax_bar.grid(True, axis="x", linestyle=":", color="#495057", alpha=0.45)
 
     for row_y, attr in [(1.3, attr_cnn), (0.2, attr_mlp)]:
@@ -187,6 +189,8 @@ def _render_xai_frame(args: Tuple[int, str]):
         ax_bar.barh([row_y], [p_p], left=[l_p + g_p], height=0.52, color="#ff4d6d", edgecolor="#0d1117")
         if l_p > 12:
             ax_bar.text(l_p / 2, row_y, f"LiDAR\n{l_p:.0f}%", ha="center", va="center", color="#0d1117", fontweight="bold", fontsize=8.5)
+        if g_p > 14:
+            ax_bar.text(l_p + g_p / 2, row_y, f"Meta\n{g_p:.0f}%", ha="center", va="center", color="#0d1117", fontweight="bold", fontsize=8.3)
         if p_p > 15:
             ax_bar.text(l_p + g_p + p_p / 2, row_y, f"prev_v/w\n{p_p:.0f}%", ha="center", va="center", color="white", fontweight="bold", fontsize=8.5)
 
@@ -222,19 +226,31 @@ def _render_xai_frame(args: Tuple[int, str]):
     ax_card.text(0.05, 0.90, "DIAGNÓSTICO FORENSE EN VIVO", color="#c77dff", fontsize=11.0, fontweight="bold")
     ax_card.axhline(0.82, color="#30363d", lw=1.2)
     ax_card.text(0.05, 0.72, f"Oráculo A*+DWA:   v={v_ora:.2f} m/s  |  ω={w_ora:+.2f} rad/s", color="#2ecc71", fontsize=9.8, fontweight="bold")
-    ax_card.text(0.05, 0.60, f"CNN-1D (0.20 ms):  v={v_cnn:.2f} m/s  |  ω={w_cnn:+.2f} rad/s", color="#00e5ff", fontsize=9.8, fontweight="bold")
-    ax_card.text(0.05, 0.48, f"MLP    (0.09 ms):  v={v_mlp:.2f} m/s  |  ω={w_mlp:+.2f} rad/s", color="#ff7b54", fontsize=9.8, fontweight="bold")
+    ax_card.text(0.05, 0.60, f"CNN-1D ({st['cnn_lat_ms']:.2f} ms):  v={v_cnn:.2f} m/s  |  ω={w_cnn:+.2f} rad/s", color="#00e5ff", fontsize=9.8, fontweight="bold")
+    ax_card.text(0.05, 0.48, f"MLP    ({st['mlp_lat_ms']:.2f} ms):  v={v_mlp:.2f} m/s  |  ω={w_mlp:+.2f} rad/s", color="#ff7b54", fontsize=9.8, fontweight="bold")
 
     ax_card.axhline(0.40, color="#30363d", lw=1.2)
     cnn_prev_pct = float(attr_cnn[2])
-    bg_al, ec_al, fg_al = ("#5c1d24", "#ff4d6d", "#ff8fa3") if cnn_prev_pct > 75.0 else ("#1a365d", "#00e5ff", "#90cdf4")
+    cnn_lid_pct = float(attr_cnn[0]) + float(attr_cnn[1])
+    if cnn_prev_pct > 50.0:
+        bg_al, ec_al, fg_al = "#5c1d24", "#ff4d6d", "#ff8fa3"
+        al_msg = (
+            f"ALERTA CAUSAL CONFUSION (prev_v/w={cnn_prev_pct:.1f}%)\n"
+            f"Ratio dominio prev_w: {st['cf_ratio']:.1f}× frente a LiDAR\n"
+            f"Defensa: SafetyMonitor + State Dropout ✓"
+        )
+    else:
+        bg_al, ec_al, fg_al = "#1b4332", "#2ecc71", "#a7f3d0"
+        al_msg = (
+            f"CAUSALIDAD CORREGIDA (LiDAR+Meta={cnn_lid_pct:.1f}%)\n"
+            f"Atajo prev_v/w reducido al {cnn_prev_pct:.1f}% (ratio {st['cf_ratio']:.2f}×)\n"
+            f"State Dropout 0.85 + Espejo L/R + SafetyMonitor ✓"
+        )
     ax_card.add_patch(patches.FancyBboxPatch((0.05, 0.08), 0.90, 0.27, boxstyle="round,pad=0.02", facecolor=bg_al, edgecolor=ec_al, lw=1.5))
     ax_card.text(
         0.50, 0.215,
-        f"ALERTA CAUSAL CONFUSION ({cnn_prev_pct:.1f}%)\n"
-        f"CNN ignora obstáculo si prev_w domina (172.3×)\n"
-        f"Mitigación: SafetyMonitor + A*/DWA Híbrido OK ✓",
-        ha="center", va="center", color=fg_al, fontweight="bold", fontsize=9.0
+        al_msg,
+        ha="center", va="center", color=fg_al, fontweight="bold", fontsize=8.8
     )
 
     if f_i < n_intro:
@@ -310,12 +326,24 @@ def main():
     th_closed = np.concatenate([th_s, [th_s[0] + 2 * np.pi]])
     polar_rmax = float(max(np.percentile(sw_m, 99), np.percentile(sw_c, 99), 0.03) * 1.15)
 
+    cnn_lat_ms, mlp_lat_ms, cf_ratio = 0.20, 0.10, 1.0
+    xai_sum_p = PROJECT_ROOT / "data" / "analysis" / "xai_telemetry_summary.json"
+    if xai_sum_p.exists():
+        import json
+        xs = json.loads(xai_sum_p.read_text(encoding="utf-8"))
+        cnn_lat_ms = float(xs["cnn"]["latency"]["p50_ms"])
+        mlp_lat_ms = float(xs["mlp"]["latency"]["p50_ms"])
+        cf_ratio = float(xs["cnn"]["counterfactual"]["causal_dominance_ratio"])
+
     state = {
         "n_intro": n_intro,
         "n_motion": n_motion,
         "duration": len(acts) * 0.1,
         "gx": float(goal[0]),
         "gy": float(goal[1]),
+        "cnn_lat_ms": cnn_lat_ms,
+        "mlp_lat_ms": mlp_lat_ms,
+        "cf_ratio": cf_ratio,
         "map_arr": map_arr,
         "obs_rgb": obs_rgb,
         "extent": extent,

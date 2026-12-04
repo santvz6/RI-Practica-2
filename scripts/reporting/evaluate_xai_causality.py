@@ -14,6 +14,7 @@ Calcula mediante autograd exacto sobre muestras reales (`expert_nav2` + 4 mundos
 
 import json
 import math
+import re
 import sys
 import time
 from pathlib import Path
@@ -36,7 +37,7 @@ from src.training.models import Policy1DCNN, PolicyMLP
 OUTPUT_FIG = PROJECT_ROOT / "docs" / "figures" / "fig6_xai_causal_confusion.png"
 STUDIO_JSON = PROJECT_ROOT / "data" / "analysis" / "studio_data.json"
 XAI_JSON = PROJECT_ROOT / "data" / "analysis" / "xai_telemetry_summary.json"
-EXPERT_NPZ = PROJECT_ROOT / "data" / "demonstrations" / "expert_nav2_20261125_150339.npz"
+EXPERT_NPZ = PROJECT_ROOT / "data" / "demonstrations" / "fair_local_dwa_nav.npz"
 CNN_CKPT = PROJECT_ROOT / "checkpoints" / "best_policy_cnn.pth"
 MLP_CKPT = PROJECT_ROOT / "checkpoints" / "best_policy_mlp.pth"
 
@@ -255,11 +256,17 @@ def generate_fig6_xai(summary: Dict):
     ax_cf.legend(loc="upper right", facecolor="#0d1117", edgecolor="#30363d", labelcolor="white", fontsize=9.2)
 
     ratio_cnn = summary["cnn"]["counterfactual"]["causal_dominance_ratio"]
+    ratio_msg = (
+        f"Ratio prev_w / Obstáculo (CNN): {ratio_cnn:.2f}× (Sin atajo ✓)\nInversión por prev_w: {summary['cnn']['counterfactual']['sign_flip_rate_pct']:.1f}%"
+        if ratio_cnn < 1.0
+        else f"Ratio atajo prev_w / Obstáculo (CNN): {ratio_cnn:.1f}×\nInversión forzada de giro: {summary['cnn']['counterfactual']['sign_flip_rate_pct']:.1f}%"
+    )
     ax_cf.text(
-        0.70, 0.56,
-        f"Ratio atajo prev_w / Obstáculo (CNN): {ratio_cnn:.1f}×\nInversión forzada de giro: {summary['cnn']['counterfactual']['sign_flip_rate_pct']:.1f}%",
-        transform=ax_cf.transAxes, ha="center", va="center", color="#ffd32a", fontweight="bold", fontsize=9.2,
-        bbox=dict(boxstyle="round,pad=0.35", fc="#0d1117", ec="#ffd32a", lw=1.2)
+        0.66, 0.56,
+        ratio_msg,
+        transform=ax_cf.transAxes, ha="center", va="center",
+        color="#2ecc71" if ratio_cnn < 1.0 else "#ffd32a", fontweight="bold", fontsize=9.2,
+        bbox=dict(boxstyle="round,pad=0.35", fc="#0d1117", ec="#2ecc71" if ratio_cnn < 1.0 else "#ffd32a", lw=1.2)
     )
 
     # (d) Latencia Real Medidas en CPU + Frecuencia de Control
@@ -403,9 +410,41 @@ def build_studio_payload(cnn_model: torch.nn.Module, summary: Dict):
             "frames": frames,
         })
 
-    payload = {"summary": summary, "worlds": worlds_data}
+    payload = {
+        "summary": summary,
+        "benchmark": summary.get("benchmark", {}),
+        "training": summary.get("training", {}),
+        "worlds": worlds_data,
+    }
     STUDIO_JSON.write_text(json.dumps(payload, separators=(",", ":")), encoding="utf-8")
     print(f"    Guardado Studio JSON: {STUDIO_JSON} ({STUDIO_JSON.stat().st_size / 1024:.1f} KB)")
+
+
+def _collect_training_stats() -> Dict:
+    """Extrae métricas reales de los logs de entrenamiento y dataset activo."""
+    stats: Dict = {"dataset_name": EXPERT_NPZ.name}
+    if EXPERT_NPZ.exists():
+        d = np.load(EXPERT_NPZ, allow_pickle=True)
+        stats["samples"] = int(len(d["observations"]))
+        stats["episodes"] = int(len(np.unique(d["episode_ids"])))
+        stats["mean_v_mps"] = round(float(np.mean(d["actions"][:, 0])), 3)
+
+    pat = r"Época \[(\d+)/\d+\] Train Loss: ([\d\.]+) \| Val Loss: ([\d\.]+) \| MAE v: ([\d\.]+) m/s \| MAE w: ([\d\.]+) rad/s"
+    for key, log_name in [("cnn", "train_cnn.log"), ("mlp", "train_mlp.log")]:
+        lp = PROJECT_ROOT / "data" / "analysis" / log_name
+        if lp.exists():
+            matches = re.findall(pat, lp.read_text(encoding="utf-8"))
+            if matches:
+                losses = [float(m[2]) for m in matches]
+                best_i = int(np.argmin(losses))
+                stats[key] = {
+                    "epochs_ran": int(matches[-1][0]),
+                    "best_epoch": int(matches[best_i][0]),
+                    "min_val_loss": float(losses[best_i]),
+                    "min_mae_v": float(min(float(m[3]) for m in matches)),
+                    "min_mae_w": float(min(float(m[4]) for m in matches)),
+                }
+    return stats
 
 
 def main():
@@ -425,9 +464,14 @@ def main():
     sal_mlp_id = compute_exact_saliency(mlp_model, obs_id)
     sal_cnn_ood = compute_exact_saliency(cnn_model, obs_ood)
 
+    bench_path = PROJECT_ROOT / "data" / "analysis" / "benchmark_results.json"
+    bench_data = json.loads(bench_path.read_text(encoding="utf-8")) if bench_path.exists() else {}
+
     summary = {
         "dataset_id_samples": int(len(obs_id)),
         "dataset_ood_samples": int(len(obs_ood)),
+        "training": _collect_training_stats(),
+        "benchmark": bench_data,
         "cnn": {
             "id_grad_w_attr": summarize_attribution(sal_cnn_id["grad_w"]),
             "id_grad_v_attr": summarize_attribution(sal_cnn_id["grad_v"]),

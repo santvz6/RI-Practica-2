@@ -122,3 +122,34 @@ def test_quick_training_and_evaluation():
         assert metrics["mae_v"] < 0.3
     finally:
         shutil.rmtree(temp_dir)
+
+
+def test_dataset_mirror_and_causal_dropout():
+    from src.training.dataset import MIRROR_LIDAR_INDICES
+
+    obs = np.zeros((1, 40), dtype=np.float32)
+    obs[0, :36] = np.linspace(0.1, 0.9, 36)
+    obs[0, 36] = 0.4
+    obs[0, 37] = 0.5
+    obs[0, 38] = 0.25
+    obs[0, 39] = -0.35
+    acts = np.array([[0.22, 0.45]], dtype=np.float32)
+    eps = np.array([1], dtype=np.int32)
+
+    ds_drop = DemonstrationDataset(obs, acts, eps, state_dropout_prob=1.0, mirror_augment=False)
+    o_d, a_d = ds_drop[0]
+    assert o_d[38].item() == 0.0 and o_d[39].item() == 0.0
+    assert a_d[1].item() == pytest.approx(0.45)
+
+    # Verificar transformacion espejo exacta al activarse
+    torch.manual_seed(0)
+    ds_mir = DemonstrationDataset(obs, acts, eps, state_dropout_prob=0.0, mirror_augment=True)
+    saw_mirrored = False
+    for _ in range(25):
+        o_m, a_m = ds_mir[0]
+        if o_m[37].item() < 0.0:
+            saw_mirrored = True
+            assert np.allclose(o_m[:36].numpy(), obs[0, MIRROR_LIDAR_INDICES])
+            assert a_m[1].item() == pytest.approx(-0.45)
+            break
+    assert saw_mirrored

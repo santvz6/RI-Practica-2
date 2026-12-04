@@ -92,3 +92,19 @@ def test_run_benchmark_execution():
         assert world_path.exists()
     finally:
         shutil.rmtree(temp_dir)
+
+
+def test_fast_raycaster_and_local_dwa_clearance():
+    import numpy as np
+    from src.benchmark.closed_loop_sim import cast_lidar_360_fast, local_dwa_action, world_obstacles_to_primitives
+    from src.benchmark.extreme_world import cast_lidar_360
+
+    boxes, cyls = world_obstacles_to_primitives([(0.95, 0.0, 0.35, "cylinder")], world_size=(8.0, 8.0))
+    ref = cast_lidar_360(0.0, 0.0, 0.0, boxes, cyls)
+    fast = cast_lidar_360_fast(0.0, 0.0, 0.0, boxes, cyls)
+    assert np.max(np.abs(ref - fast)) < 1e-4
+
+    v, w = local_dwa_action(fast, 0.0, 0.0, 0.0, 3.0, 0.0, 0.25, 0.0)
+    assert 0.0 <= v <= 0.31
+    assert abs(w) <= 1.0
+    assert abs(w) > 0.05  # Debe girar para esquivar el cilindro frontal en (0.95, 0)

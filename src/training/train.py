@@ -198,6 +198,9 @@ def main():
     parser.add_argument("--batch-size", type=int, default=64, help="Tamaño de lote (defecto: 64)")
     parser.add_argument("--lr", type=float, default=1e-3, help="Tasa de aprendizaje (defecto: 0.001)")
     parser.add_argument("--model", type=str, choices=["mlp", "cnn"], default="mlp", help="Arquitectura (mlp o cnn)")
+    parser.add_argument("--output", type=str, default=None, help="Nombre de archivo de salida en checkpoints/")
+    parser.add_argument("--no-mirror", action="store_true", help="Desactivar aumentación espejo izquierda-derecha")
+    parser.add_argument("--state-dropout", type=float, default=0.85, help="Dropout causal en v_prev/w_prev (defecto: 0.85)")
     args = parser.parse_args()
 
     files = args.data
@@ -207,9 +210,24 @@ def main():
             print("Error: No se encontraron datasets en 'data/demonstrations/'.")
             sys.exit(1)
 
+    model_filename = args.output or f"best_policy_{args.model}.pth"
     print(f"Cargando datasets: {files}")
-    cfg = TrainingConfig(epochs=args.epochs, batch_size=args.batch_size, learning_rate=args.lr)
-    train_ds, val_ds, _ = load_and_split_datasets(files, val_ratio=cfg.val_ratio, test_ratio=cfg.test_ratio)
+    cfg = TrainingConfig(
+        epochs=args.epochs,
+        batch_size=args.batch_size,
+        learning_rate=args.lr,
+        model_filename=model_filename,
+        mirror_augment=not args.no_mirror,
+        state_dropout_prob=args.state_dropout,
+    )
+    train_ds, val_ds, _ = load_and_split_datasets(
+        files,
+        val_ratio=cfg.val_ratio,
+        test_ratio=cfg.test_ratio,
+        noise_std=cfg.noise_std,
+        mirror_augment=cfg.mirror_augment,
+        state_dropout_prob=cfg.state_dropout_prob,
+    )
 
     train_policy(train_ds, val_ds, config=cfg, model_type=args.model)
 

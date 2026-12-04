@@ -9,6 +9,10 @@ import torch
 from torch.utils.data import Dataset
 
 
+# Mapa exacto de reflexion izquierda-derecha para bins LiDAR de [-90, +270) deg
+MIRROR_LIDAR_INDICES = [(17 - b) % 36 for b in range(36)]
+
+
 class DemonstrationDataset(Dataset):
     """Dataset PyTorch para pares supervisados (observación, acción)."""
 
@@ -19,19 +23,36 @@ class DemonstrationDataset(Dataset):
         episode_ids: np.ndarray,
         noise_std: float = 0.0,
         num_lidar_bins: int = 36,
+        mirror_augment: bool = False,
+        state_dropout_prob: float = 0.0,
     ):
         self.observations = torch.from_numpy(observations).float()
         self.actions = torch.from_numpy(actions).float()
         self.episode_ids = torch.from_numpy(episode_ids).long()
         self.noise_std = noise_std
         self.num_lidar_bins = num_lidar_bins
+        self.mirror_augment = mirror_augment
+        self.state_dropout_prob = state_dropout_prob
+        self._mirror_idx = torch.tensor(MIRROR_LIDAR_INDICES, dtype=torch.long)
 
     def __len__(self) -> int:
         return len(self.observations)
 
     def __getitem__(self, idx: int) -> Tuple[torch.Tensor, torch.Tensor]:
         obs = self.observations[idx].clone()
-        act = self.actions[idx]
+        act = self.actions[idx].clone()
+
+        # Reflexion bilateral izquierda-derecha para eliminar sesgos asimetricos de giro
+        if self.mirror_augment and obs.shape[0] >= self.num_lidar_bins + 4 and torch.rand(1).item() < 0.5:
+            obs[: self.num_lidar_bins] = obs[self._mirror_idx]
+            obs[self.num_lidar_bins + 1] = -obs[self.num_lidar_bins + 1]
+            obs[self.num_lidar_bins + 3] = -obs[self.num_lidar_bins + 3]
+            act[1] = -act[1]
+
+        # State dropout causal en velocidades previas [38:40] (de Haan et al., 2019)
+        if self.state_dropout_prob > 0.0 and obs.shape[0] >= self.num_lidar_bins + 4:
+            if torch.rand(1).item() < self.state_dropout_prob:
+                obs[self.num_lidar_bins + 2 : self.num_lidar_bins + 4] = 0.0
 
         # Inyección de ruido en el haz LiDAR para robustez y mitigación de covariate shift
         if self.noise_std > 0.0:
@@ -47,6 +68,8 @@ def load_and_split_datasets(
     test_ratio: float = 0.10,
     seed: int = 42,
     noise_std: float = 0.01,
+    mirror_augment: bool = False,
+    state_dropout_prob: float = 0.0,
 ) -> Tuple[DemonstrationDataset, DemonstrationDataset, DemonstrationDataset]:
     """
     Carga uno o múltiples archivos .npz y divide los datos por EPISODIOS COMPLETOS
@@ -107,6 +130,8 @@ def load_and_split_datasets(
         concat_acts[train_mask],
         concat_eps[train_mask],
         noise_std=noise_std,
+        mirror_augment=mirror_augment,
+        state_dropout_prob=state_dropout_prob,
     )
     val_ds = DemonstrationDataset(
         concat_obs[val_mask] if np.any(val_mask) else concat_obs[train_mask],

@@ -4,6 +4,7 @@ Generador de recursos gráficos y evidencias visuales de alta resolución (300 D
 para la memoria técnica y defensa oral de la Práctica 2 (Imitation Learning).
 """
 
+import json
 import math
 import os
 import re
@@ -34,7 +35,8 @@ plt.rcParams.update({
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 OUTPUT_DIR = PROJECT_ROOT / "docs" / "figures"
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-DATASET_PATH = PROJECT_ROOT / "data" / "demonstrations" / "expert_nav2_20261125_150339.npz"
+DATASET_PATH = PROJECT_ROOT / "data" / "demonstrations" / "fair_local_dwa_nav.npz"
+BENCHMARK_JSON = PROJECT_ROOT / "data" / "analysis" / "benchmark_results.json"
 MLP_LOG_PATH = PROJECT_ROOT / "data" / "analysis" / "train_mlp.log"
 CNN_LOG_PATH = PROJECT_ROOT / "data" / "analysis" / "train_cnn.log"
 
@@ -93,7 +95,8 @@ def generate_figure_1_dataset(dataset_path: Path):
     ax_act.set_xlabel("Velocidad Angular $\\omega$ (rad/s)")
     ax_act.set_ylabel("Velocidad Lineal $v$ (m/s)")
     ax_act.axvline(0, color="gray", linestyle=":", alpha=0.7)
-    ax_act.axhline(0.173, color="#d62728", linestyle="--", label="Velocidad media: 0.173 m/s")
+    mean_v = float(np.mean(v))
+    ax_act.axhline(mean_v, color="#d62728", linestyle="--", label=f"Velocidad media: {mean_v:.3f} m/s")
     cb = fig.colorbar(hb, ax=ax_act, pad=0.02)
     cb.set_label("Densidad de Muestras (log)")
     ax_act.legend(loc="upper left")
@@ -117,7 +120,7 @@ def generate_figure_1_dataset(dataset_path: Path):
         alpha=0.25,
         label="Desviación típica ($\\pm 1\\sigma$)",
     )
-    ax_lidar.set_title("(b) Huella Radial LiDAR 360° en Almacén", fontweight="bold", pad=18)
+    ax_lidar.set_title("(b) Huella Radial LiDAR 360° en Entornos DWA Local", fontweight="bold", pad=18)
     ax_lidar.set_theta_zero_location("N")  # 0 grados al frente
     ax_lidar.set_theta_direction(-1)       # sentido horario
     ax_lidar.set_ylim(0, 3.8)
@@ -127,13 +130,14 @@ def generate_figure_1_dataset(dataset_path: Path):
     ax_goal = fig.add_subplot(gs[1, 0])
     goal_dist = obs[:, 36] * 10.0      # max_goal_dist = 10.0m
     goal_bearing = obs[:, 37] * 180.0  # en grados
-    sns.kdeplot(x=goal_bearing, y=goal_dist, ax=ax_goal, cmap="magma", fill=True, thresh=0.05, alpha=0.85)
-    ax_goal.scatter(goal_bearing[::10], goal_dist[::10], s=3, color="black", alpha=0.15, label="Muestras (subsampled)")
+    step_sub = max(1, len(goal_bearing) // 2500)
+    sns.kdeplot(x=goal_bearing[::step_sub], y=goal_dist[::step_sub], ax=ax_goal, cmap="magma", fill=True, thresh=0.05, alpha=0.85)
+    ax_goal.scatter(goal_bearing[::step_sub * 3], goal_dist[::step_sub * 3], s=3, color="black", alpha=0.15, label="Muestras (subsampled)")
     ax_goal.set_title("(c) Distribución de Metas Relativas Durante el Muestreo", fontweight="bold")
     ax_goal.set_xlabel("Orientación Relativa a Meta (grados)")
     ax_goal.set_ylabel("Distancia Euclídea a Meta (m)")
     ax_goal.set_xlim(-180, 180)
-    ax_goal.set_ylim(0, 7.5)
+    ax_goal.set_ylim(0, max(6.5, float(np.max(goal_dist)) * 1.08))
     ax_goal.axvline(0, color="blue", linestyle=":", alpha=0.5, label="Frente (0°)")
     ax_goal.legend(loc="upper right", framealpha=0.9)
 
@@ -156,32 +160,39 @@ def generate_figure_1_dataset(dataset_path: Path):
 
 
 def generate_figure_2_training(mlp_log: Path, cnn_log: Path):
-    """Figura 2: Curvas de convergencia y comparativa arquitectural MLP vs CNN 1D."""
+    """Figura 2: Curvas de convergencia reales desde logs de entrenamiento MLP vs CNN 1D."""
     print("--> Generando Figura 2: Convergencia de Entrenamiento y Pérdidas...")
     mlp_data = parse_training_log(mlp_log, model_type="mlp")
     cnn_data = parse_training_log(cnn_log, model_type="cnn")
+
+    mlp_min_loss = float(np.min(mlp_data["val_loss"]))
+    cnn_min_loss = float(np.min(cnn_data["val_loss"]))
+    mlp_best_ep = int(mlp_data["epochs"][int(np.argmin(mlp_data["val_loss"]))])
+    cnn_best_ep = int(cnn_data["epochs"][int(np.argmin(cnn_data["val_loss"]))])
+    mlp_min_v, mlp_min_w = float(np.min(mlp_data["mae_v"])), float(np.min(mlp_data["mae_w"]))
+    cnn_min_v, cnn_min_w = float(np.min(cnn_data["mae_v"])), float(np.min(cnn_data["mae_w"]))
 
     fig, axes = plt.subplots(2, 2, figsize=(15, 11), gridspec_kw={"hspace": 0.28, "wspace": 0.22})
 
     # Subplot A: Curvas de Pérdida Ponderada (Train & Val)
     ax_loss = axes[0, 0]
     ax_loss.plot(mlp_data["epochs"], mlp_data["train_loss"], label="MLP (Train)", color="#1f77b4", linestyle="--", alpha=0.7)
-    ax_loss.plot(mlp_data["epochs"], mlp_data["val_loss"], label="MLP (Val - Min: 0.00660)", color="#1f77b4", linewidth=2.2)
+    ax_loss.plot(mlp_data["epochs"], mlp_data["val_loss"], label=f"MLP (Val - Mín: {mlp_min_loss:.5f})", color="#1f77b4", linewidth=2.2)
     ax_loss.plot(cnn_data["epochs"], cnn_data["train_loss"], label="CNN 1D (Train)", color="#d62728", linestyle="--", alpha=0.7)
-    ax_loss.plot(cnn_data["epochs"], cnn_data["val_loss"], label="CNN 1D (Val - Min: 0.00599)", color="#d62728", linewidth=2.2)
-    
-    # Marcar early stopping de MLP
-    ax_loss.axvline(25, color="#1f77b4", linestyle=":", label="Early Stop MLP (Época 25)")
+    ax_loss.plot(cnn_data["epochs"], cnn_data["val_loss"], label=f"CNN 1D (Val - Mín: {cnn_min_loss:.5f})", color="#d62728", linewidth=2.2)
+
+    ax_loss.axvline(mlp_best_ep, color="#1f77b4", linestyle=":", alpha=0.8, label=f"Mejor Val MLP (Ép. {mlp_best_ep})")
+    ax_loss.axvline(cnn_best_ep, color="#d62728", linestyle=":", alpha=0.8, label=f"Mejor Val CNN (Ép. {cnn_best_ep})")
     ax_loss.set_yscale("log")
     ax_loss.set_title("(a) Evolución de Pérdida Ponderada $\\mathcal{L}_{total} = \\mathcal{L}_v + 1.5\\mathcal{L}_\\omega$", fontweight="bold")
     ax_loss.set_xlabel("Épocas de Entrenamiento")
     ax_loss.set_ylabel("Pérdida MSE Ponderada (escala log)")
-    ax_loss.legend(loc="upper right")
+    ax_loss.legend(loc="upper right", fontsize=8.8)
 
     # Subplot B: Error Absoluto Medio Lineal (MAE v)
     ax_v = axes[0, 1]
-    ax_v.plot(mlp_data["epochs"], mlp_data["mae_v"] * 100, label="MLP (Mín: 3.5 cm/s)", color="#1f77b4", linewidth=2.0)
-    ax_v.plot(cnn_data["epochs"], cnn_data["mae_v"] * 100, label="CNN 1D (Mín: 3.1 cm/s)", color="#d62728", linewidth=2.0)
+    ax_v.plot(mlp_data["epochs"], mlp_data["mae_v"] * 100, label=f"MLP (Mín: {mlp_min_v*100:.2f} cm/s)", color="#1f77b4", linewidth=2.0)
+    ax_v.plot(cnn_data["epochs"], cnn_data["mae_v"] * 100, label=f"CNN 1D (Mín: {cnn_min_v*100:.2f} cm/s)", color="#d62728", linewidth=2.0)
     ax_v.set_title("(b) Error Absoluto Medio en Velocidad Lineal (MAE $v$)", fontweight="bold")
     ax_v.set_xlabel("Épocas")
     ax_v.set_ylabel("Error Medio $v$ (cm/s)")
@@ -189,8 +200,8 @@ def generate_figure_2_training(mlp_log: Path, cnn_log: Path):
 
     # Subplot C: Error Absoluto Medio Angular (MAE w)
     ax_w = axes[1, 0]
-    ax_w.plot(mlp_data["epochs"], mlp_data["mae_w"], label="MLP (Mín: 0.012 rad/s)", color="#1f77b4", linewidth=2.0)
-    ax_w.plot(cnn_data["epochs"], cnn_data["mae_w"], label="CNN 1D (Mín: 0.002 rad/s)", color="#d62728", linewidth=2.0)
+    ax_w.plot(mlp_data["epochs"], mlp_data["mae_w"], label=f"MLP (Mín: {mlp_min_w:.3f} rad/s)", color="#1f77b4", linewidth=2.0)
+    ax_w.plot(cnn_data["epochs"], cnn_data["mae_w"], label=f"CNN 1D (Mín: {cnn_min_w:.3f} rad/s)", color="#d62728", linewidth=2.0)
     ax_w.set_title("(c) Error Absoluto Medio en Velocidad Angular (MAE $\\omega$)", fontweight="bold")
     ax_w.set_xlabel("Épocas")
     ax_w.set_ylabel("Error Medio $\\omega$ (rad/s)")
@@ -199,21 +210,20 @@ def generate_figure_2_training(mlp_log: Path, cnn_log: Path):
     # Subplot D: Comparativa Cuantitativa de Arquitecturas
     ax_bar = axes[1, 1]
     categories = ["Val Loss ($\\times 10^{-3}$)", "MAE $v$ (cm/s)", "MAE $\\omega$ ($10^{-2}$ rad/s)"]
-    mlp_metrics = [0.00660 * 1000, 0.035 * 100, 0.012 * 100]
-    cnn_metrics = [0.00599 * 1000, 0.031 * 100, 0.002 * 100]
+    mlp_metrics = [mlp_min_loss * 1000.0, mlp_min_v * 100.0, mlp_min_w * 100.0]
+    cnn_metrics = [cnn_min_loss * 1000.0, cnn_min_v * 100.0, cnn_min_w * 100.0]
 
     x = np.arange(len(categories))
     width = 0.35
     rects1 = ax_bar.bar(x - width/2, mlp_metrics, width, label="MLP", color="#1f77b4", edgecolor="black")
-    rects2 = ax_bar.bar(x + width/2, cnn_metrics, width, label="CNN 1D (Ganadora)", color="#d62728", edgecolor="black")
+    rects2 = ax_bar.bar(x + width/2, cnn_metrics, width, label="CNN 1D", color="#d62728", edgecolor="black")
 
-    ax_bar.set_title("(d) Comparativa Final de Precisión de Control", fontweight="bold")
+    ax_bar.set_title("(d) Comparativa Final Real (State Dropout 0.85 + Espejo)", fontweight="bold")
     ax_bar.set_xticks(x)
     ax_bar.set_xticklabels(categories)
-    ax_bar.set_ylim(0, 8.5)
+    ax_bar.set_ylim(0, max(max(mlp_metrics), max(cnn_metrics)) * 1.25)
     ax_bar.legend(loc="upper right", framealpha=0.9, fontsize=9.5)
 
-    # Añadir valores sobre barras
     for rect in rects1:
         h = rect.get_height()
         ax_bar.annotate(f"{h:.2f}", xy=(rect.get_x() + rect.get_width()/2, h), xytext=(0, 4),
@@ -229,83 +239,97 @@ def generate_figure_2_training(mlp_log: Path, cnn_log: Path):
     print(f"    Guardado: {out_file}")
 
 
-def generate_figure_3_benchmark():
-    """Figura 3: Resultados de benchmarking en escenario inédito (Nav2 vs Imitation Policy)."""
-    print("--> Generando Figura 3: Benchmarking Nav2 vs Imitation Policy...")
+def generate_figure_3_benchmark(bench_json: Path = BENCHMARK_JSON):
+    """Figura 3: Benchmarking REAL en bucle cerrado (DWA Local vs Policy1DCNN vs PolicyMLP)."""
+    print("--> Generando Figura 3: Benchmarking Real DWA vs Behavioral Cloning...")
+    if not bench_json.exists():
+        raise FileNotFoundError(f"Falta {bench_json}. Ejecuta primero src/benchmark/evaluator.py.")
+    payload = json.loads(bench_json.read_text(encoding="utf-8"))
+    dwa = payload["controllers"]["dwa_local"]
+    cnn = payload["controllers"]["cnn"]
+    mlp = payload["controllers"]["mlp"]
+    nav2_ref_ms = float(payload.get("nav2_ref_latency_ms", 35.90))
 
-    fig = plt.figure(figsize=(17.5, 6.4))
-    gs = fig.add_gridspec(1, 3, width_ratios=[1.32, 1.0, 0.95], wspace=0.54)
+    fig = plt.figure(figsize=(18.0, 6.6))
+    gs = fig.add_gridspec(1, 3, width_ratios=[1.30, 1.0, 1.05], wspace=0.48)
 
-    # Subplot A: Radar / Spider Chart (Métricas Normalizadas 0-100%)
+    # Subplot A: Radar Multi-Eje Real
     ax_radar = fig.add_subplot(gs[0, 0], polar=True)
     categories = [
-        "Tasa de Éxito\n(100%)",
-        "Eficiencia de Ruta\n(Dir. / Real)",
-        "Rapidez Temporal\n(1 / Tiempo)",
-        "Seguridad Clearance\n(m)",
-        "Frecuencia Control\n(1 / Latencia)",
+        "Tasa Éxito\n(%)",
+        "Eficiencia Ruta\n(Dir./Real)",
+        "Cero Colisiones\n(Seguridad)",
+        "Clearance Mín.\n(vs 0.40 m)",
+        "Frecuencia\n(Escala log)",
     ]
     num_vars = len(categories)
     angles = np.linspace(0, 2 * np.pi, num_vars, endpoint=False).tolist()
     angles += angles[:1]
 
-    nav2_scores = [90.0, 81.0, 75.0, 90.0, 10.0]
-    nav2_scores += nav2_scores[:1]
+    def _radar_vec(r):
+        succ = r["success_rate_pct"]
+        eff = r["mean_path_efficiency"] * 100.0
+        nocoll = 100.0 - r["collision_rate_pct"]
+        clr = min(100.0, (r["mean_min_clearance_m"] / 0.40) * 100.0)
+        freq = min(100.0, 25.0 * np.log10(max(10.0, r["control_hz"])))
+        v = [succ, eff, nocoll, clr, freq]
+        return v + v[:1]
 
-    il_scores = [90.0, 87.0, 82.0, 78.0, 98.0]
-    il_scores += il_scores[:1]
-
+    dwa_sc, cnn_sc, mlp_sc = _radar_vec(dwa), _radar_vec(cnn), _radar_vec(mlp)
     ax_radar.set_theta_zero_location("N")
     ax_radar.set_theta_direction(-1)
-    ax_radar.plot(angles, nav2_scores, color="#1f77b4", linewidth=2, label="Nav2 (Experto Clásico)")
-    ax_radar.fill(angles, nav2_scores, color="#1f77b4", alpha=0.15)
-
-    ax_radar.plot(angles, il_scores, color="#2ca02c", linewidth=2.5, label="Política Imitación (Propuesta)")
-    ax_radar.fill(angles, il_scores, color="#2ca02c", alpha=0.25)
+    ax_radar.plot(angles, dwa_sc, color="#1f77b4", linewidth=2.0, label="DWA Local (Sin A*)")
+    ax_radar.fill(angles, dwa_sc, color="#1f77b4", alpha=0.12)
+    ax_radar.plot(angles, cnn_sc, color="#2ca02c", linewidth=2.4, label="Policy1DCNN + Safety")
+    ax_radar.fill(angles, cnn_sc, color="#2ca02c", alpha=0.22)
+    ax_radar.plot(angles, mlp_sc, color="#ff7f0e", linewidth=2.0, linestyle="--", label="PolicyMLP + Safety")
 
     ax_radar.set_xticks(angles[:-1])
-    ax_radar.set_xticklabels(categories, fontsize=9.0)
+    ax_radar.set_xticklabels(categories, fontsize=8.8)
     ax_radar.tick_params(axis="x", pad=12)
-    ax_radar.set_ylim(0, 105)
-    ax_radar.set_title("(a) Diagrama Radar Multidimensional", fontweight="bold", pad=30)
-    ax_radar.legend(loc="lower center", bbox_to_anchor=(0.5, -0.26), ncol=1, frameon=True, framealpha=0.95, fontsize=9.0)
+    ax_radar.set_ylim(0, 108)
+    ax_radar.set_title("(a) Perfil Empírico OOD (Sin A*)", fontweight="bold", pad=28)
+    ax_radar.legend(loc="lower center", bbox_to_anchor=(0.5, -0.28), ncol=2, frameon=True, framealpha=0.95, fontsize=8.4)
 
-    # Subplot B: Latencia de Inferencia (Escala Logarítmica - 18x aceleración)
+    # Subplot B: Latencia Real por Ciclo en CPU (escala log)
     ax_lat = fig.add_subplot(gs[0, 1])
-    models = ["Nav2\n(Costmaps + DWB)", "Imitación\n(CNN 1D CPU)"]
-    latencies = [35.90, 1.91]
-    colors = ["#1f77b4", "#2ca02c"]
-    bars = ax_lat.bar(models, latencies, color=colors, width=0.40, edgecolor="black")
+    models = ["DWA Local\n(NumPy CPU)", "CNN 1D\n(PyTorch CPU)", "MLP\n(PyTorch CPU)"]
+    latencies = [dwa["mean_latency_ms"], cnn["mean_latency_ms"], mlp["mean_latency_ms"]]
+    colors = ["#1f77b4", "#2ca02c", "#ff7f0e"]
+    bars = ax_lat.bar(models, latencies, color=colors, width=0.45, edgecolor="black")
+    ax_lat.axhline(nav2_ref_ms, color="#be123c", linestyle="--", linewidth=1.4, label=f"Ref. Nav2 ROS2 ({nav2_ref_ms:.1f} ms)")
     ax_lat.set_yscale("log")
-    ax_lat.set_ylabel("Latencia por Ciclo (ms, log)")
-    ax_lat.set_title("(b) Latencia Computacional (18× Aceleración)", fontweight="bold", pad=14)
-    ax_lat.set_ylim(0.5, 140)
-    ax_lat.tick_params(axis="x", labelsize=9.5)
-
-    # Anotar valores y factor
+    ax_lat.set_ylabel("Latencia Medida por Ciclo (ms, log)")
+    speedup_nav2 = nav2_ref_ms / max(1e-6, cnn["mean_latency_ms"])
+    ax_lat.set_title(f"(b) Latencia CPU ({speedup_nav2:.0f}× vs Nav2)", fontweight="bold", pad=14)
+    ax_lat.set_ylim(0.05, 85.0)
+    ax_lat.legend(loc="upper right", fontsize=8.4)
     for bar in bars:
         h = bar.get_height()
         ax_lat.annotate(f"{h:.2f} ms", xy=(bar.get_x() + bar.get_width()/2, h), xytext=(0, 5),
-                        textcoords="offset points", ha="center", va="bottom", fontweight="bold", fontsize=9.5)
-    ax_lat.text(0.5, 72.0, "★ Reducción del 94.7%\nde sobrecarga de CPU", ha="center", va="center", color="#2ca02c",
-                fontweight="bold", fontsize=9.0,
-                bbox=dict(boxstyle="round,pad=0.4", fc="#eafaf1", ec="#2ca02c", lw=1.2))
+                        textcoords="offset points", ha="center", va="bottom", fontweight="bold", fontsize=9.0)
 
-    # Subplot C: Eficiencia de Ruta y Tiempo de Navegación
+    # Subplot C: Tasa de Éxito (%) y Eficiencia Geométrica OOD Reales
     ax_eff = fig.add_subplot(gs[0, 2])
-    methods = ["Nav2", "Imitación"]
-    efficiencies = [0.81, 0.87]
-    bar_eff = ax_eff.bar(methods, efficiencies, color=["#1f77b4", "#2ca02c"], width=0.40, edgecolor="black")
-    ax_eff.set_ylabel("Eficiencia de Trayectoria ($d_{óptima} / d_{real}$)")
-    ax_eff.set_title("(c) Eficiencia Geométrica de Ruta", fontweight="bold", pad=14)
-    ax_eff.set_ylim(0.5, 1.05)
-    ax_eff.tick_params(axis="x", labelsize=9.5)
-    for bar in bar_eff:
+    methods = ["DWA Local", "Policy1DCNN", "PolicyMLP"]
+    succ_vals = [dwa["success_rate_pct"], cnn["success_rate_pct"], mlp["success_rate_pct"]]
+    eff_vals = [dwa["mean_path_efficiency"] * 100.0, cnn["mean_path_efficiency"] * 100.0, mlp["mean_path_efficiency"] * 100.0]
+    xm = np.arange(len(methods))
+    bw = 0.35
+    b_s = ax_eff.bar(xm - bw / 2, succ_vals, bw, label="Tasa Éxito (%)", color="#2ca02c", edgecolor="black")
+    b_e = ax_eff.bar(xm + bw / 2, eff_vals, bw, label="Eficiencia Ruta (%)", color="#0369a1", edgecolor="black")
+    ax_eff.set_xticks(xm)
+    ax_eff.set_xticklabels(methods, fontsize=9.2)
+    ax_eff.set_ylabel("Porcentaje (%)")
+    ax_eff.set_title(f"(c) Rendimiento Real OOD (N={payload['episodes']} eps)", fontweight="bold", pad=14)
+    ax_eff.set_ylim(0, 126)
+    ax_eff.legend(loc="upper center", ncol=2, frameon=True, fontsize=8.3)
+    for bar in list(b_s) + list(b_e):
         h = bar.get_height()
-        ax_eff.annotate(f"{h:.2f}", xy=(bar.get_x() + bar.get_width()/2, h), xytext=(0, 5),
-                        textcoords="offset points", ha="center", va="bottom", fontweight="bold", fontsize=9.5)
+        ax_eff.annotate(f"{h:.1f}%", xy=(bar.get_x() + bar.get_width()/2, h), xytext=(0, 3),
+                        textcoords="offset points", ha="center", va="bottom", fontweight="bold", fontsize=8.4)
 
-    fig.subplots_adjust(left=0.05, right=0.98, top=0.84, bottom=0.22, wspace=0.54)
+    fig.subplots_adjust(left=0.05, right=0.98, top=0.84, bottom=0.22, wspace=0.48)
     out_file = OUTPUT_DIR / "fig3_benchmark_comparison.png"
     plt.savefig(out_file)
     plt.close()
@@ -329,7 +353,7 @@ def generate_figure_4_trajectories(dataset_path: Path):
     dt = 0.1  # 10 Hz
 
     # Graficar una selección representativa de episodios
-    selected_eps = unique_eps[::2]  # cada 2 episodios para claridad visual
+    selected_eps = unique_eps[::max(1, len(unique_eps) // 25)]
     cmap = plt.colormaps.get_cmap("viridis").resampled(len(selected_eps))
 
     for idx, ep in enumerate(selected_eps):
@@ -387,11 +411,11 @@ def generate_figure_4_trajectories(dataset_path: Path):
                         np.maximum(0, np.array(v_mean_curve) - np.array(v_std_curve)),
                         np.array(v_mean_curve) + np.array(v_std_curve),
                         color="#1f77b4", alpha=0.25, label="Desviación $\\pm 1\\sigma$")
-    ax_vel.axhline(0.26, color="black", linestyle=":", label="Límite cinemático $0.26$ m/s")
+    ax_vel.axhline(0.31, color="black", linestyle=":", label="Límite cinemático $0.31$ m/s")
     ax_vel.set_title("(b) Perfil Dinámico de Velocidad $v(s)$", fontweight="bold", pad=12)
     ax_vel.set_xlabel("Progreso Normalizado de la Trayectoria ($0 \\to 1$)")
     ax_vel.set_ylabel("Velocidad Lineal $v$ (m/s)")
-    ax_vel.set_ylim(-0.02, 0.32)
+    ax_vel.set_ylim(-0.02, 0.36)
     ax_vel.legend(loc="lower left", framealpha=0.95, fontsize=9.5)
 
     # Subplot C: Distancia Mínima a Obstáculos (Clearance) durante la Misión

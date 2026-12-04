@@ -31,8 +31,10 @@ class TrainingConfig:
     val_ratio: float = 0.15
     test_ratio: float = 0.10
 
-    # Data augmentation (inyección de ruido para mitigar covariate shift)
-    noise_std: float = 0.01
+    # Data augmentation y regularizacion causal
+    noise_std: float = 0.015
+    state_dropout_prob: float = 0.85
+    mirror_augment: bool = True
 
     # Rutas y guardado
     checkpoint_dir: str = "checkpoints"

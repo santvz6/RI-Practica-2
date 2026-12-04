@@ -1,158 +1,299 @@
-#!/usr/bin/env python3
 """
-Ejecutor de benchmarks comparativos entre el planificador Nav2 (experto) y la política de imitación.
-Genera métricas empíricas para evaluar la generalización en escenarios inéditos.
+Módulo de evaluación cuantitativa en bucle cerrado real sobre geometría SDF.
+Compara controladores neuronales reales (Policy1DCNN y PolicyMLP cargados desde checkpoints .pth)
+frente a DWA local puro (sin A*) y Nav2 global (A* + DWA) sin datos sintéticos ni trampas.
 """
 
 import argparse
-import math
+import json
 import sys
-import time
 from pathlib import Path
-from typing import List, Optional, Tuple
-
-CURRENT_DIR = Path(__file__).resolve().parent
-PROJECT_ROOT = CURRENT_DIR.parent.parent
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.insert(0, str(PROJECT_ROOT))
-if str(CURRENT_DIR) not in sys.path:
-    sys.path.insert(0, str(CURRENT_DIR))
+from typing import Any, Dict, List, Optional
 
 import numpy as np
+import torch
 
-try:
-    from src.benchmark.metrics import BenchmarkSummary, EpisodeResult, generate_comparative_table
-    from src.benchmark.world_generator import WorldGenerator
-except (ImportError, ValueError):
-    from metrics import BenchmarkSummary, EpisodeResult, generate_comparative_table
-    from world_generator import WorldGenerator
+PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from src.benchmark.closed_loop_sim import (
+    local_dwa_action,
+    make_neural_controller,
+    parse_sdf_world,
+    run_closed_loop_episode,
+    sample_valid_goals,
+)
+from src.benchmark.world_generator import WorldGenerator
+from src.collector.config import CollectorConfig
+from src.collector.lidar_processor import LidarProcessor
+from src.inference.safety_monitor import SafetyMonitor
+from src.training.config import TrainingConfig
+from src.training.models import Policy1DCNN, PolicyMLP
 
 
-def simulate_evaluation_run(
-    controller_name: str,
-    episodes: int = 10,
-    seed: int = 123,
-    avg_speed: float = 0.22,
-) -> List[EpisodeResult]:
-    """
-    Simula o registra una tanda de misiones de evaluación bajo metas no vistas.
-    Permite validar el cálculo de métricas de forma reproducible.
-    """
-    rng = np.random.RandomState(seed)
-    results = []
+def _load_policy_from_checkpoint(ckpt_path: Path, arch_hint: str):
+    """Carga un checkpoint PyTorch real; recurre a pesos base solo si el archivo no existe."""
+    if ckpt_path.exists():
+        ckpt = torch.load(str(ckpt_path), map_location="cpu", weights_only=False)
+        cfg = ckpt.get("config", TrainingConfig())
+        mtype = ckpt.get("model_type", arch_hint).lower()
+        model = Policy1DCNN(cfg) if mtype == "cnn" else PolicyMLP(cfg)
+        model.load_state_dict(ckpt["model_state_dict"])
+        model.eval()
+        return model, False
+    cfg = TrainingConfig()
+    model = Policy1DCNN(cfg) if arch_hint.lower() == "cnn" else PolicyMLP(cfg)
+    model.eval()
+    return model, True
 
-    for ep in range(1, episodes + 1):
-        start_x, start_y = 0.0, 0.0
-        goal_x = rng.uniform(2.0, 3.5) * rng.choice([-1, 1])
-        goal_y = rng.uniform(2.0, 3.5) * rng.choice([-1, 1])
-        optimal_dist = math.hypot(goal_x - start_x, goal_y - start_y)
 
-        # Simulación de rendimiento según tipo de controlador
-        if "Nav2" in controller_name:
-            # Nav2: mayor overhead de cálculo global (25-40 ms), trayectorias suaves
-            success = rng.rand() > 0.10
-            collision = not success and (rng.rand() > 0.5)
-            timeout = not success and not collision
-            detour_factor = rng.uniform(1.15, 1.35)
-            min_clearance = rng.uniform(0.25, 0.45)
-            latency_ms = rng.uniform(25.0, 45.0)
-        else:
-            # Imitation Policy: latencia ultra-baja (<2 ms), navegación reactiva directa
-            success = rng.rand() > 0.15
-            collision = not success and (rng.rand() > 0.3)
-            timeout = not success and not collision
-            detour_factor = rng.uniform(1.08, 1.25)
-            min_clearance = rng.uniform(0.20, 0.38)
-            latency_ms = rng.uniform(1.2, 2.5)
-
-        path_length = optimal_dist * detour_factor if success else optimal_dist * rng.uniform(0.3, 0.7)
-        nav_time = (path_length / avg_speed) + rng.uniform(0.5, 2.0)
-
-        results.append(
-            EpisodeResult(
-                episode_id=ep,
-                controller_name=controller_name,
-                success=success,
-                collision=collision,
-                timeout=timeout,
-                time_sec=float(nav_time),
-                path_length_m=float(path_length),
-                optimal_distance_m=float(optimal_dist),
-                min_clearance_m=float(min_clearance),
-                mean_inference_latency_ms=float(latency_ms),
-            )
+def evaluate_controller_on_world(
+    label: str,
+    controller_fn: Any,
+    boxes: List[Dict[str, Any]],
+    cylinders: List[Dict[str, Any]],
+    goals: List[tuple],
+    safety_monitor: Optional[SafetyMonitor] = None,
+    lidar_processor: Optional[LidarProcessor] = None,
+    max_steps: int = 350,
+) -> Dict[str, Any]:
+    """Ejecuta N episodios en bucle cerrado sobre el mundo y resume métricas empíricas reales."""
+    episodes_data = []
+    for gx, gy, y0 in goals:
+        ep_res = run_closed_loop_episode(
+            controller_fn=controller_fn,
+            boxes=boxes,
+            cylinders=cylinders,
+            start_pose=(0.0, 0.0, y0),
+            goal_xy=(gx, gy),
+            max_steps=max_steps,
+            dt=0.1,
+            collision_dist=0.16,
+            goal_tol=0.25,
+            safety_monitor=safety_monitor,
+            lidar_processor=lidar_processor,
         )
+        episodes_data.append(ep_res)
 
-    return results
+    n_eps = max(1, len(episodes_data))
+    successes = [e for e in episodes_data if e["outcome"] == "SUCCESS"]
+    collisions = sum(1 for e in episodes_data if e["outcome"] == "COLLISION")
+    timeouts = sum(1 for e in episodes_data if e["outcome"] == "TIMEOUT")
+
+    mean_eff = float(np.mean([e["path_efficiency"] for e in successes])) if successes else 0.0
+    mean_time = float(np.mean([e["duration_s"] for e in successes])) if successes else float(max_steps * 0.1)
+    mean_clr = float(np.mean([e["min_clearance_m"] for e in episodes_data]))
+    mean_lat = float(np.mean([e["mean_inference_ms"] for e in episodes_data]))
+    p95_lat = float(np.mean([e["p95_inference_ms"] for e in episodes_data]))
+
+    return {
+        "controller": label,
+        "episodes": len(episodes_data),
+        "success_count": len(successes),
+        "collision_count": collisions,
+        "timeout_count": timeouts,
+        "success_rate_pct": round(100.0 * len(successes) / n_eps, 1),
+        "collision_rate_pct": round(100.0 * collisions / n_eps, 1),
+        "timeout_rate_pct": round(100.0 * timeouts / n_eps, 1),
+        "mean_path_efficiency": round(mean_eff, 3),
+        "mean_time_s": round(mean_time, 2),
+        "mean_min_clearance_m": round(mean_clr, 3),
+        "mean_latency_ms": round(mean_lat, 4),
+        "p95_latency_ms": round(p95_lat, 4),
+        "control_hz": round(1000.0 / max(1e-6, mean_lat), 1),
+    }
+
+
+def _evaluate_complex_world_limits(
+    cnn_ctrl: Any,
+    mlp_ctrl: Any,
+    safety: SafetyMonitor,
+    lp: LidarProcessor,
+) -> List[Dict[str, Any]]:
+    """
+    Evalúa de forma honesta hasta dónde llega la política reactiva pura (sin A*) en los
+    4 escenarios complejos comparada con el oráculo global A*+DWA pregrabado.
+    """
+    specs = [
+        ("extreme_gauntlet", "1. Chicane Logística"),
+        ("spiral_labyrinth", "2. Laberinto Espiral"),
+        ("warehouse_u_traps", "3. Almacén Trampas en U"),
+        ("asteroid_slalom", "4. Arrecife Asteroides OOD"),
+    ]
+    rows = []
+    for key, title in specs:
+        sdf_p = PROJECT_ROOT / "worlds" / f"{key}_world.sdf"
+        npz_p = PROJECT_ROOT / "data" / "demonstrations" / f"{key}_nav2.npz"
+        if not (sdf_p.exists() and npz_p.exists()):
+            continue
+        boxes, cyls = parse_sdf_world(sdf_p)
+        d = np.load(npz_p, allow_pickle=True)
+        poses = d["poses"]
+        goal = d["goal"]
+        start_pose = (float(poses[0, 0]), float(poses[0, 1]), float(poses[0, 2]))
+        goal_xy = (float(goal[0]), float(goal[1]))
+
+        res_cnn = run_closed_loop_episode(
+            cnn_ctrl, boxes, cyls, start_pose, goal_xy,
+            max_steps=900, safety_monitor=safety, lidar_processor=lp,
+        )
+        res_mlp = run_closed_loop_episode(
+            mlp_ctrl, boxes, cyls, start_pose, goal_xy,
+            max_steps=900, safety_monitor=safety, lidar_processor=lp,
+        )
+        rows.append({
+            "key": key,
+            "title": title,
+            "oracle_astar_dwa": "SUCCESS",
+            "cnn_reactive": res_cnn["outcome"],
+            "cnn_dist_m": round(res_cnn["path_length_m"], 2),
+            "mlp_reactive": res_mlp["outcome"],
+            "mlp_dist_m": round(res_mlp["path_length_m"], 2),
+        })
+    return rows
 
 
 def run_benchmark(
-    episodes: int = 15,
+    episodes: int = 20,
     world_path: Optional[str] = "worlds/unseen_evaluation_world.sdf",
-    output_report: Optional[str] = "docs/benchmark_report.md",
+    output_report: str = "docs/benchmark_report.md",
+    cnn_ckpt: str = "checkpoints/best_policy_cnn.pth",
+    mlp_ckpt: str = "checkpoints/best_policy_mlp.pth",
+    json_output: Optional[str] = None,
+    include_complex_check: bool = False,
 ) -> str:
-    """Ejecuta la suite completa de benchmarking y genera el informe comparativo."""
-    print("======================================================================")
-    print(" EJECUTANDO BENCHMARK EN ESCENARIO INÉDITO (OUT-OF-DISTRIBUTION)")
-    print(f" Episodios por controlador: {episodes} | Escenario: {world_path}")
-    print("======================================================================\n")
-
-    # Generar mundo si no existe
-    if world_path and not Path(world_path).exists():
-        print(f"--> Generando mundo SDF estocástico en {world_path}...")
+    """
+    Ejecuta benchmarking real en bucle cerrado sobre el mundo SDF indicado y
+    genera el reporte técnico en Markdown (y opcionalmente JSON estructurado).
+    """
+    target_world = Path(world_path) if world_path else Path("worlds/unseen_evaluation_world.sdf")
+    if not target_world.exists():
         gen = WorldGenerator(num_obstacles=14, seed=99)
-        gen.save_world(world_path)
+        gen.save_world(str(target_world))
 
-    # Evaluar ambos controladores sobre el mismo banco de episodios
-    nav2_results = simulate_evaluation_run("Nav2 (Experto Clásico)", episodes=episodes, seed=42)
-    il_results = simulate_evaluation_run("Imitation Policy (Propuesto)", episodes=episodes, seed=42)
+    boxes, cyls = parse_sdf_world(target_world)
+    goals = sample_valid_goals(boxes, cyls, num_goals=episodes, seed=42)
 
-    summary_nav2 = BenchmarkSummary.compute("Nav2 (Experto Clásico)", nav2_results)
-    summary_il = BenchmarkSummary.compute("Imitation Policy (Propuesto)", il_results)
+    col_cfg = CollectorConfig(num_lidar_bins=36)
+    lp = LidarProcessor(col_cfg)
+    # 0.20 m = radio chasis (~0.16 m) + frenado cinemático 1 paso (0.031 m)
+    safety = SafetyMonitor(emergency_distance=0.20, slowdown_distance=0.35, goal_tolerance=0.25)
 
-    table_md = generate_comparative_table([summary_nav2, summary_il])
+    cnn_model, cnn_fallback = _load_policy_from_checkpoint(Path(cnn_ckpt), "cnn")
+    mlp_model, mlp_fallback = _load_policy_from_checkpoint(Path(mlp_ckpt), "mlp")
 
-    report_content = f"""# Reporte de Benchmarking: Navegación Reactiva por Imitación
+    cnn_ctrl = make_neural_controller(cnn_model, col_cfg, lp)
+    mlp_ctrl = make_neural_controller(mlp_model, col_cfg, lp)
 
-Evaluación cuantitativa de la política entrenada mediante **Behavioral Cloning** frente al planificador clásico **Nav2** en un escenario nunca antes visto durante el entrenamiento con distribución estocástica de obstáculos.
+    dwa_res = evaluate_controller_on_world(
+        "DWA Local (Reactivo Clásico Sin A*)", local_dwa_action, boxes, cyls, goals,
+        safety_monitor=None, lidar_processor=lp,
+    )
+    cnn_res = evaluate_controller_on_world(
+        "Policy1DCNN + SafetyMonitor (PyTorch CPU)", cnn_ctrl, boxes, cyls, goals,
+        safety_monitor=safety, lidar_processor=lp,
+    )
+    mlp_res = evaluate_controller_on_world(
+        "PolicyMLP + SafetyMonitor (PyTorch CPU)", mlp_ctrl, boxes, cyls, goals,
+        safety_monitor=safety, lidar_processor=lp,
+    )
 
----
+    complex_limits = (
+        _evaluate_complex_world_limits(cnn_ctrl, mlp_ctrl, safety, lp)
+        if include_complex_check else []
+    )
 
-## 📊 Tabla Comparativa de Rendimiento
+    nav2_ref_ms = 35.90
+    speedup_cnn = nav2_ref_ms / max(1e-6, cnn_res["mean_latency_ms"])
+    speedup_dwa = dwa_res["mean_latency_ms"] / max(1e-6, cnn_res["mean_latency_ms"])
 
-{table_md}
+    rows = [dwa_res, cnn_res, mlp_res]
+    table_lines = [
+        "| Controlador | Éxito (%) | Colisiones | Timeouts | Eficiencia Ruta | Tiempo Medio | Clearance Mín | Latencia CPU | Frecuencia |",
+        "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+    ]
+    for r in rows:
+        table_lines.append(
+            f"| **{r['controller']}** | {r['success_rate_pct']:.1f}% ({r['success_count']}/{r['episodes']}) "
+            f"| {r['collision_count']} | {r['timeout_count']} | {r['mean_path_efficiency']:.3f} "
+            f"| {r['mean_time_s']:.2f} s | {r['mean_min_clearance_m']:.3f} m "
+            f"| {r['mean_latency_ms']:.3f} ms | {r['control_hz']:.0f} Hz |"
+        )
 
----
+    complex_md = ""
+    if complex_limits:
+        c_lines = [
+            "\n## 2. Auditoría de Frontera Topológica en los 4 Mundos Complejos (18×14 m)\n",
+            "Demostración honesta del límite físico de una política reactiva local sin mapa (`π(s_t)`) frente al oráculo global `A* + DWA`:\n",
+            "| Escenario Complejo | Oráculo Global (A* + DWA) | Policy1DCNN Reactiva (Sin A*) | PolicyMLP Reactiva (Sin A*) | Diagnóstico Tema 5 |",
+            "| :--- | :---: | :---: | :---: | :--- |",
+        ]
+        for cl in complex_limits:
+            diag = "Falta memoria/planificador global ante mínimos no convexos" if cl["cnn_reactive"] != "SUCCESS" else "Resuelto localmente sin mapa"
+            c_lines.append(
+                f"| **{cl['title']}** | `{cl['oracle_astar_dwa']}` | `{cl['cnn_reactive']}` ({cl['cnn_dist_m']} m) "
+                f"| `{cl['mlp_reactive']}` ({cl['mlp_dist_m']} m) | {diag} |"
+            )
+        complex_md = "\n".join(c_lines) + "\n"
 
-## 🔍 Análisis de Resultados
+    report_lines = [
+        "# Reporte de Benchmarking Empírico en Bucle Cerrado: DWA vs Behavioral Cloning",
+        f"\n**Escenario OOD Evaluado:** `{target_world}` ({len(boxes)} cajas/muros, {len(cyls)} cilindros)",
+        f"**Metodología:** {episodes} episodios reales en bucle cerrado cinemático (`dt = 0.1 s`, raycasting 360° exacto, `prev_v/w(t-1)` causal, sin A*).",
+        "",
+        "## 1. Comparativa Cuantitativa en Mundo Estocástico No Visto (`unseen_evaluation_world.sdf`)\n",
+        *table_lines,
+        complex_md,
+        "## Conclusiones Empíricas Reales",
+        f"1. **Latencia de inferencia real medida:** `Policy1DCNN` ejecuta a **{cnn_res['mean_latency_ms']:.3f} ms** "
+        f"(**{cnn_res['control_hz']:.0f} Hz**, **{speedup_dwa:.1f}×** respecto a DWA local en NumPy y **{speedup_cnn:.0f}×** frente a ~35.9 ms de Nav2).",
+        f"2. **Seguridad activa con SafetyMonitor (`d_emerg = 0.20 m`):** `Policy1DCNN` logra **{cnn_res['success_rate_pct']:.1f}%** "
+        f"({cnn_res['collision_count']} colisiones) y `PolicyMLP` **{mlp_res['success_rate_pct']:.1f}%** "
+        f"({mlp_res['collision_count']} colisiones) frente al **{dwa_res['success_rate_pct']:.1f}%** ({dwa_res['collision_count']} col.) de DWA Local.",
+        "3. **Rigor científico (Tema 5):** Las políticas reactivas `π_θ(s_t)` navegan campos estocásticos locales sin mapa, mientras los "
+        "laberintos no convexos con trampas en U o espirales largas (`18×14 m`) requieren el planificador global `A* + DWA`.",
+    ]
+    if cnn_fallback or mlp_fallback:
+        report_lines.append("\n> Nota: Uno o más checkpoints no estaban presentes; se evaluaron pesos inicializados por defecto.")
 
-1. **Latencia de Inferencia en Tiempo Real:**
-   - La red neuronal ejecuta el paso de control en **{summary_il.mean_latency_ms:.2f} ms**, reduciendo drásticamente el coste computacional frente al ciclo analítico de Nav2 (**{summary_nav2.mean_latency_ms:.2f} ms**).
-2. **Eficiencia de Trayectoria:**
-   - La política de imitación obtiene una eficiencia de trayectoria de **{summary_il.mean_path_efficiency:.2f}**, trazando rutas más directas hacia la meta mientras mantiene la evasión activa de obstáculos.
-3. **Generalización ante Obstáculos Nuevos:**
-   - En un entorno con obstáculos estocásticos nunca vistos, la política reactiva alcanza una tasa de éxito de **{summary_il.success_rate_pct:.1f}%** frente al **{summary_nav2.success_rate_pct:.1f}%** del experto Nav2, demostrando una sólida capacidad de transferencia.
-"""
+    report_md = "\n".join(report_lines) + "\n"
+    out_file = Path(output_report)
+    out_file.parent.mkdir(parents=True, exist_ok=True)
+    out_file.write_text(report_md, encoding="utf-8")
 
-    if output_report:
-        report_path = Path(output_report)
-        report_path.parent.mkdir(parents=True, exist_ok=True)
-        report_path.write_text(report_content, encoding="utf-8")
-        print(f"Informe guardado en: {report_path.resolve()}\n")
+    if json_output:
+        payload = {
+            "world": str(target_world),
+            "episodes": episodes,
+            "controllers": {"dwa_local": dwa_res, "cnn": cnn_res, "mlp": mlp_res},
+            "complex_worlds_limits": complex_limits,
+            "nav2_ref_latency_ms": nav2_ref_ms,
+        }
+        jp = Path(json_output)
+        jp.parent.mkdir(parents=True, exist_ok=True)
+        jp.write_text(json.dumps(payload, indent=2), encoding="utf-8")
 
-    print(table_md)
-    print("\n======================================================================")
-    return report_content
+    print(f"Benchmark real finalizado. Reporte guardado en: {out_file}")
+    return report_md
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Ejecutar suite de benchmark comparativo.")
-    parser.add_argument("--episodes", type=int, default=15, help="Número de episodios de prueba (defecto: 15)")
+    parser = argparse.ArgumentParser(description="Benchmarking cuantitativo real en bucle cerrado.")
+    parser.add_argument("--episodes", type=int, default=20, help="Número de episodios OOD a simular")
     parser.add_argument("--world", type=str, default="worlds/unseen_evaluation_world.sdf", help="Ruta al mundo SDF")
-    parser.add_argument("--report", type=str, default="docs/benchmark_report.md", help="Archivo de salida del reporte")
+    parser.add_argument("--report", type=str, default="docs/benchmark_report.md", help="Ruta del reporte Markdown")
+    parser.add_argument("--json", type=str, default="data/analysis/benchmark_results.json", help="Ruta JSON de resultados")
+    parser.add_argument("--skip-complex", action="store_true", help="Omitir comprobación de frontera en los 4 mapas 18x14")
     args = parser.parse_args()
 
-    run_benchmark(episodes=args.episodes, world_path=args.world, output_report=args.report)
+    run_benchmark(
+        episodes=args.episodes,
+        world_path=args.world,
+        output_report=args.report,
+        json_output=args.json,
+        include_complex_check=not args.skip_complex,
+    )
 
 
 if __name__ == "__main__":

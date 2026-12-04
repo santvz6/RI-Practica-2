@@ -91,6 +91,10 @@ class AutoRecorderNode(Node):
         self._latest_odom: Optional[Odometry] = None
         self._latest_cmd_vel: Optional[Twist] = None
 
+        # Accion previa ejecutada (t-1) para evitar fuga temporal con cmd_vel(t)
+        self._prev_executed_v: float = 0.0
+        self._prev_executed_w: float = 0.0
+
         # Variables del episodio en curso
         self._current_goal: Optional[Tuple[float, float]] = None
         self._episode_active = False
@@ -195,23 +199,26 @@ class AutoRecorderNode(Node):
         # 4. Procesar LiDAR
         lidar_feat = self.lidar_processor.process(raw_ranges)
 
-        # 5. Obtener acción ejecutada por el experto Nav2
-        v = self._latest_cmd_vel.linear.x if self._latest_cmd_vel else 0.0
-        w = self._latest_cmd_vel.angular.z if self._latest_cmd_vel else 0.0
+        # 5. Obtener acción objetivo ejecutada por el experto Nav2 en instante t
+        target_v = self._latest_cmd_vel.linear.x if self._latest_cmd_vel else 0.0
+        target_w = self._latest_cmd_vel.angular.z if self._latest_cmd_vel else 0.0
 
-        # 6. Construir vector de observación s_t
+        # 6. Construir vector de observación s_t usando velocidad previa (t-1), nunca el target actual
         obs_vec = build_observation_vector(
             lidar_features=lidar_feat,
             distance_norm=d_norm,
             bearing_norm=b_norm,
-            linear_vel=v,
-            angular_vel=w,
+            linear_vel=self._prev_executed_v,
+            angular_vel=self._prev_executed_w,
             max_linear_vel=self.config.max_linear_vel,
             max_angular_vel=self.config.max_angular_vel,
         )
 
-        action_vec = [v, w]
+        action_vec = [target_v, target_w]
         current_time = self.get_clock().now().nanoseconds * 1e-9
+
+        self._prev_executed_v = float(target_v)
+        self._prev_executed_w = float(target_w)
 
         # 7. Registrar en el buffer
         self.dataset_writer.add_step(obs_vec, action_vec, current_time)
@@ -249,6 +256,8 @@ class AutoRecorderNode(Node):
                 break
 
         self._current_goal = (gx, gy)
+        self._prev_executed_v = 0.0
+        self._prev_executed_w = 0.0
         self.dataset_writer.start_episode()
         self._episode_active = True
         self._episode_start_time = time.time()
@@ -297,6 +306,8 @@ class AutoRecorderNode(Node):
 
         self._episode_active = False
         self._current_goal = None
+        self._prev_executed_v = 0.0
+        self._prev_executed_w = 0.0
 
     def _abort_current_episode(self, reason: str):
         if self._current_goal_handle and self._current_goal_handle.status == GoalStatus.STATUS_EXECUTING:
@@ -305,6 +316,8 @@ class AutoRecorderNode(Node):
         self.dataset_writer.end_episode(success=False, reason=reason)
         self._episode_active = False
         self._current_goal = None
+        self._prev_executed_v = 0.0
+        self._prev_executed_w = 0.0
 
     def _finish_collection(self):
         self.get_logger().info("==================================================")

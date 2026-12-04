@@ -96,7 +96,7 @@ class PolicyNavigatorNode(Node):
         # 1. Cargar modelo neuronal entrenado
         self.model, self.model_type, self.train_cfg = self._load_model(model_path)
         self.lidar_processor = LidarProcessor(CollectorConfig(num_lidar_bins=36))
-        self.safety_monitor = SafetyMonitor(goal_tolerance=goal_tolerance)
+        self.safety_monitor = SafetyMonitor(emergency_distance=0.20, slowdown_distance=0.35, goal_tolerance=goal_tolerance)
 
         # 2. Estado interno
         self._latest_scan: Optional[LaserScan] = None
@@ -202,12 +202,6 @@ class PolicyNavigatorNode(Node):
             goal_y=gy,
             max_goal_dist=10.0,
         )
-
-        # Mitigación de Causal Confusion (de Haan et al., 2019):
-        # Si el robot está detenido y la meta está a distancia, inyectar velocidad previa
-        # nominal para romper inercia de reposo
-        if self._goal_active and dist_m > self.goal_tolerance and curr_v < 0.08:
-            curr_v = 0.18
 
         # 3. Procesar escaneo LiDAR
         raw_ranges = list(self._latest_scan.ranges)
