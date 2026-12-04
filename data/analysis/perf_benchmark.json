@@ -1,0 +1,185 @@
+{
+  "cnn": {
+    "model": "best_policy_cnn.pth",
+    "arch": "Policy1DCNN",
+    "fallback": false,
+    "unseen_world": {
+      "controller": "cnn",
+      "episodes": 20,
+      "success_count": 20,
+      "collision_count": 0,
+      "timeout_count": 0,
+      "success_rate_pct": 100.0,
+      "collision_rate_pct": 0.0,
+      "timeout_rate_pct": 0.0,
+      "mean_path_efficiency": 0.968,
+      "mean_time_s": 13.22,
+      "mean_min_clearance_m": 0.44,
+      "mean_latency_ms": 0.5622,
+      "p95_latency_ms": 0.664,
+      "control_hz": 1778.7
+    },
+    "extra_unseen": {
+      "episodes": 20,
+      "success_count": 20,
+      "success_rate_pct": 100.0,
+      "collision_count": 0
+    },
+    "complex_worlds": {
+      "asteroid_slalom": {
+        "outcome": "TIMEOUT",
+        "path_length_m": 43.01,
+        "steps": 1800,
+        "budget": 1800,
+        "direct_dist_m": 15.01,
+        "efficiency": 0.0
+      },
+      "warehouse_u_traps": {
+        "outcome": "TIMEOUT",
+        "path_length_m": 37.01,
+        "steps": 1800,
+        "budget": 1800,
+        "direct_dist_m": 12.34,
+        "efficiency": 0.0
+      },
+      "extreme_gauntlet": {
+        "outcome": "TIMEOUT",
+        "path_length_m": 38.14,
+        "steps": 2400,
+        "budget": 2400,
+        "direct_dist_m": 18.53,
+        "efficiency": 0.0
+      },
+      "spiral_labyrinth": {
+        "outcome": "TIMEOUT",
+        "path_length_m": 46.25,
+        "steps": 3000,
+        "budget": 3000,
+        "direct_dist_m": 10.1,
+        "efficiency": 0.0
+      }
+    }
+  },
+  "mlp": {
+    "model": "best_policy_mlp.pth",
+    "arch": "PolicyMLP",
+    "fallback": false,
+    "unseen_world": {
+      "controller": "mlp",
+      "episodes": 20,
+      "success_count": 18,
+      "collision_count": 0,
+      "timeout_count": 2,
+      "success_rate_pct": 90.0,
+      "collision_rate_pct": 0.0,
+      "timeout_rate_pct": 10.0,
+      "mean_path_efficiency": 0.952,
+      "mean_time_s": 12.69,
+      "mean_min_clearance_m": 0.454,
+      "mean_latency_ms": 0.3672,
+      "p95_latency_ms": 0.403,
+      "control_hz": 2723.0
+    },
+    "extra_unseen": {
+      "episodes": 20,
+      "success_count": 20,
+      "success_rate_pct": 100.0,
+      "collision_count": 0
+    },
+    "complex_worlds": {
+      "asteroid_slalom": {
+        "outcome": "TIMEOUT",
+        "path_length_m": 34.72,
+        "steps": 1800,
+        "budget": 1800,
+        "direct_dist_m": 15.01,
+        "efficiency": 0.0
+      },
+      "warehouse_u_traps": {
+        "outcome": "TIMEOUT",
+        "path_length_m": 11.45,
+        "steps": 1800,
+        "budget": 1800,
+        "direct_dist_m": 12.34,
+        "efficiency": 0.0
+      },
+      "extreme_gauntlet": {
+        "outcome": "TIMEOUT",
+        "path_length_m": 21.29,
+        "steps": 2400,
+        "budget": 2400,
+        "direct_dist_m": 18.53,
+        "efficiency": 0.0
+      },
+      "spiral_labyrinth": {
+        "outcome": "TIMEOUT",
+        "path_length_m": 48.95,
+        "steps": 3000,
+        "budget": 3000,
+        "direct_dist_m": 10.1,
+        "efficiency": 0.0
+      }
+    }
+  },
+  "gru": {
+    "model": "best_policy_gru.pth",
+    "arch": "PolicyGRU",
+    "fallback": false,
+    "unseen_world": {
+      "controller": "gru",
+      "episodes": 20,
+      "success_count": 18,
+      "collision_count": 0,
+      "timeout_count": 2,
+      "success_rate_pct": 90.0,
+      "collision_rate_pct": 0.0,
+      "timeout_rate_pct": 10.0,
+      "mean_path_efficiency": 0.975,
+      "mean_time_s": 12.24,
+      "mean_min_clearance_m": 0.45,
+      "mean_latency_ms": 0.7512,
+      "p95_latency_ms": 0.8901,
+      "control_hz": 1331.2
+    },
+    "extra_unseen": {
+      "episodes": 20,
+      "success_count": 19,
+      "success_rate_pct": 95.0,
+      "collision_count": 0
+    },
+    "complex_worlds": {
+      "asteroid_slalom": {
+        "outcome": "TIMEOUT",
+        "path_length_m": 35.85,
+        "steps": 1800,
+        "budget": 1800,
+        "direct_dist_m": 15.01,
+        "efficiency": 0.0
+      },
+      "warehouse_u_traps": {
+        "outcome": "TIMEOUT",
+        "path_length_m": 30.53,
+        "steps": 1800,
+        "budget": 1800,
+        "direct_dist_m": 12.34,
+        "efficiency": 0.0
+      },
+      "extreme_gauntlet": {
+        "outcome": "TIMEOUT",
+        "path_length_m": 48.08,
+        "steps": 2400,
+        "budget": 2400,
+        "direct_dist_m": 18.53,
+        "efficiency": 0.0
+      },
+      "spiral_labyrinth": {
+        "outcome": "TIMEOUT",
+        "path_length_m": 55.16,
+        "steps": 3000,
+        "budget": 3000,
+        "direct_dist_m": 10.1,
+        "efficiency": 0.0
+      }
+    }
+  }
+}

@@ -83,7 +83,7 @@ def _simulate_il_unseen_tour() -> Dict:
                 ok = True
                 break
             cv, cw = ctrl(raw, srx, sry, srth, gx, gy, spv, spw)
-            filt, status = safety.filter_action(np.array([cv, cw], dtype=np.float32), min_d, dist_m)
+            filt, status = safety.filter_action(np.array([cv, cw], dtype=np.float32), min_d, dist_m, raw_lidar=raw)
             if status == "GOAL_REACHED":
                 seg_v.append(0.0); seg_w.append(0.0)
                 ok = True
@@ -108,8 +108,31 @@ def _simulate_il_unseen_tour() -> Dict:
     }
 
 
+def _rollout_utrap_policy(ckpt_name: str, arch: str, boxes, cyls, ora_poses, gx: float, gy: float, max_steps: int, col_cfg, lp):
+    safety = SafetyMonitor(emergency_distance=0.20, slowdown_distance=0.35, goal_tolerance=0.25)
+    model, _ = _load_policy_from_checkpoint(PROJECT_ROOT / "checkpoints" / ckpt_name, arch)
+    ctrl = make_neural_controller(model, col_cfg, lp)
+    ctrl.reset(); safety.reset()
+    rx, ry, rth = float(ora_poses[0, 0]), float(ora_poses[0, 1]), float(ora_poses[0, 2])
+    pv, pw = 0.0, 0.0
+    px, py = [], []
+    for _ in range(max_steps):
+        raw = cast_lidar_360_fast(rx, ry, rth, boxes, cyls)
+        min_d = lp.get_min_distance(raw)
+        px.append(rx); py.append(ry)
+        if min_d < 0.16 or math.hypot(gx - rx, gy - ry) <= 0.25:
+            break
+        cv, cw = ctrl(raw, rx, ry, rth, gx, gy, pv, pw)
+        filt, _ = safety.filter_action(np.array([cv, cw], dtype=np.float32), min_d, math.hypot(gx - rx, gy - ry), raw_lidar=raw)
+        pv, pw = float(filt[0]), float(filt[1])
+        rth = normalize_angle(rth + pw * 0.1)
+        rx += pv * math.cos(rth) * 0.1
+        ry += pv * math.sin(rth) * 0.1
+    return np.array(px), np.array(py)
+
+
 def _simulate_utrap_contrast() -> Dict:
-    """Simula Política Reactiva (sin A*) frente a la ruta real del Oráculo A*+DWA en Trampa en U."""
+    """Simula Políticas Sin Mapa (CNN Reactiva y GRU con Memoria) frente al Oráculo A*+DWA en Trampa en U."""
     sdf_p = PROJECT_ROOT / "worlds" / "warehouse_u_traps_world.sdf"
     npz_p = PROJECT_ROOT / "data" / "demonstrations" / "warehouse_u_traps_nav2.npz"
     boxes, cyls = parse_sdf_world(sdf_p)
@@ -120,31 +143,15 @@ def _simulate_utrap_contrast() -> Dict:
 
     col_cfg = CollectorConfig(num_lidar_bins=36)
     lp = LidarProcessor(col_cfg)
-    safety = SafetyMonitor(emergency_distance=0.20, slowdown_distance=0.35, goal_tolerance=0.25)
-    cnn_m, _ = _load_policy_from_checkpoint(PROJECT_ROOT / "checkpoints" / "best_policy_cnn.pth", "cnn")
-    ctrl = make_neural_controller(cnn_m, col_cfg, lp)
-
-    rx, ry, rth = float(ora_poses[0, 0]), float(ora_poses[0, 1]), float(ora_poses[0, 2])
-    pv, pw = 0.0, 0.0
-    bc_x, bc_y, bc_th, bc_lid = [], [], [], []
-    for _ in range(180):
-        raw = cast_lidar_360_fast(rx, ry, rth, boxes, cyls)
-        min_d = lp.get_min_distance(raw)
-        bc_x.append(rx); bc_y.append(ry); bc_th.append(rth); bc_lid.append(np.minimum(raw, 3.5))
-        if min_d < 0.16 or math.hypot(gx - rx, gy - ry) <= 0.25:
-            break
-        cv, cw = ctrl(raw, rx, ry, rth, gx, gy, pv, pw)
-        filt, _ = safety.filter_action(np.array([cv, cw], dtype=np.float32), min_d, math.hypot(gx - rx, gy - ry))
-        pv, pw = float(filt[0]), float(filt[1])
-        rth = normalize_angle(rth + pw * 0.1)
-        rx += pv * math.cos(rth) * 0.1
-        ry += pv * math.sin(rth) * 0.1
+    bc_x, bc_y = _rollout_utrap_policy("best_policy_cnn.pth", "cnn", boxes, cyls, ora_poses, gx, gy, 320, col_cfg, lp)
+    gru_x, gru_y = _rollout_utrap_policy("best_policy_gru.pth", "gru", boxes, cyls, ora_poses, gx, gy, 1100, col_cfg, lp)
 
     return {
         "boxes": boxes, "cyls": cyls,
         "goal": (gx, gy),
         "ora_x": ora_poses[:, 0], "ora_y": ora_poses[:, 1], "ora_th": ora_poses[:, 2],
-        "bc_x": np.array(bc_x), "bc_y": np.array(bc_y), "bc_th": np.array(bc_th),
+        "bc_x": bc_x, "bc_y": bc_y,
+        "gru_x": gru_x, "gru_y": gru_y,
     }
 
 
@@ -202,23 +209,26 @@ def _render_il_frame(args: Tuple[int, str]):
     ax_l.tick_params(colors="#8b949e", labelsize=8.5)
     ax_l.legend(loc="upper left", facecolor="#0d1117", edgecolor="#30363d", labelcolor="white", fontsize=9.0)
 
-    # Right: Honest U-Trap limit comparison (Oracle A*+DWA vs Pure Reactive BC)
+    # Right: Honest U-Trap limit comparison (Oracle A*+DWA vs Reactive CNN vs Recurrent GRU)
     ut = st["utrap"]
     o_i = min(len(ut["ora_x"]) - 1, int(round(prog * (len(ut["ora_x"]) - 1))))
     b_i = min(len(ut["bc_x"]) - 1, int(round(prog * (len(ut["bc_x"]) - 1))))
+    g_i = min(len(ut["gru_x"]) - 1, int(round(prog * (len(ut["gru_x"]) - 1))))
     ax_r = fig.add_subplot(gs[0, 1])
     ax_r.set_facecolor("#161b22")
     _draw_primitives(ax_r, ut["boxes"], ut["cyls"])
-    ax_r.plot(ut["ora_x"][:o_i + 1], ut["ora_y"][:o_i + 1], color="#2ecc71", lw=2.6, zorder=4, label="Experto A* + DWA (Rodea Trampa U)")
-    ax_r.plot(ut["bc_x"][:b_i + 1], ut["bc_y"][:b_i + 1], color="#f97316", lw=2.6, ls="--", zorder=5, label="Red Neuronal Sin Mapa (Frena en Trampa)")
+    ax_r.plot(ut["ora_x"][:o_i + 1], ut["ora_y"][:o_i + 1], color="#2ecc71", lw=2.6, zorder=4, label="Experto A* + DWA (Con Mapa Global)")
+    ax_r.plot(ut["gru_x"][:g_i + 1], ut["gru_y"][:g_i + 1], color="#a855f7", lw=2.4, ls="-.", zorder=5, label="PolicyGRU Memoria Temporal (Sin A*)")
+    ax_r.plot(ut["bc_x"][:b_i + 1], ut["bc_y"][:b_i + 1], color="#f97316", lw=2.4, ls="--", zorder=5, label="Policy1DCNN Reactiva (Frena en U)")
     ax_r.scatter([ut["goal"][0]], [ut["goal"][1]], color="#2ecc71", s=220, marker="*", edgecolors="white", lw=1.0, zorder=6)
     ax_r.add_patch(patches.Circle((ut["ora_x"][o_i], ut["ora_y"][o_i]), 0.24, facecolor="#2ecc71", edgecolor="white", lw=1.5, zorder=7))
-    ax_r.add_patch(patches.Circle((ut["bc_x"][b_i], ut["bc_y"][b_i]), 0.24, facecolor="#f97316", edgecolor="white", lw=1.5, zorder=7))
+    ax_r.add_patch(patches.Circle((ut["gru_x"][g_i], ut["gru_y"][g_i]), 0.22, facecolor="#a855f7", edgecolor="white", lw=1.4, zorder=7))
+    ax_r.add_patch(patches.Circle((ut["bc_x"][b_i], ut["bc_y"][b_i]), 0.22, facecolor="#f97316", edgecolor="white", lw=1.4, zorder=7))
     ax_r.set_xlim(-9.2, 9.2); ax_r.set_ylim(-7.2, 7.2); ax_r.set_aspect("equal")
-    ax_r.set_title("2. Frontera en Trampa en U (18×14 m): Con Mapa Global A* vs Solo Reactivo",
-                   color="#fbbf24", fontweight="bold", fontsize=11.5, pad=8)
+    ax_r.set_title("2. Frontera en Trampa en U (18×14 m): Oráculo A* vs GRU Memoria vs CNN Reactiva",
+                   color="#fbbf24", fontweight="bold", fontsize=11.0, pad=8)
     ax_r.tick_params(colors="#8b949e", labelsize=8.5)
-    ax_r.legend(loc="upper left", facecolor="#0d1117", edgecolor="#30363d", labelcolor="white", fontsize=9.0)
+    ax_r.legend(loc="upper left", facecolor="#0d1117", edgecolor="#30363d", labelcolor="white", fontsize=8.4)
 
     # Bottom clean HUD
     ax_h = fig.add_subplot(gs[1, :])

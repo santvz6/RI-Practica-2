@@ -14,41 +14,57 @@
       "mean_path_efficiency": 0.984,
       "mean_time_s": 15.72,
       "mean_min_clearance_m": 0.404,
-      "mean_latency_ms": 0.2764,
-      "p95_latency_ms": 0.3197,
-      "control_hz": 3618.0
+      "mean_latency_ms": 0.2728,
+      "p95_latency_ms": 0.3037,
+      "control_hz": 3665.8
     },
     "cnn": {
       "controller": "Policy1DCNN + SafetyMonitor (PyTorch CPU)",
       "episodes": 20,
-      "success_count": 13,
+      "success_count": 20,
       "collision_count": 0,
-      "timeout_count": 7,
-      "success_rate_pct": 65.0,
+      "timeout_count": 0,
+      "success_rate_pct": 100.0,
       "collision_rate_pct": 0.0,
-      "timeout_rate_pct": 35.0,
-      "mean_path_efficiency": 0.99,
-      "mean_time_s": 12.4,
-      "mean_min_clearance_m": 0.38,
-      "mean_latency_ms": 0.5082,
-      "p95_latency_ms": 0.5827,
-      "control_hz": 1967.9
+      "timeout_rate_pct": 0.0,
+      "mean_path_efficiency": 0.968,
+      "mean_time_s": 13.22,
+      "mean_min_clearance_m": 0.44,
+      "mean_latency_ms": 0.5629,
+      "p95_latency_ms": 0.6453,
+      "control_hz": 1776.5
     },
     "mlp": {
       "controller": "PolicyMLP + SafetyMonitor (PyTorch CPU)",
       "episodes": 20,
-      "success_count": 13,
+      "success_count": 18,
       "collision_count": 0,
-      "timeout_count": 7,
-      "success_rate_pct": 65.0,
+      "timeout_count": 2,
+      "success_rate_pct": 90.0,
       "collision_rate_pct": 0.0,
-      "timeout_rate_pct": 35.0,
-      "mean_path_efficiency": 0.986,
-      "mean_time_s": 10.95,
-      "mean_min_clearance_m": 0.38,
-      "mean_latency_ms": 0.3631,
-      "p95_latency_ms": 0.4002,
-      "control_hz": 2754.0
+      "timeout_rate_pct": 10.0,
+      "mean_path_efficiency": 0.952,
+      "mean_time_s": 12.69,
+      "mean_min_clearance_m": 0.454,
+      "mean_latency_ms": 0.3647,
+      "p95_latency_ms": 0.3934,
+      "control_hz": 2741.7
+    },
+    "gru": {
+      "controller": "PolicyGRU + SafetyMonitor (PyTorch CPU)",
+      "episodes": 20,
+      "success_count": 18,
+      "collision_count": 0,
+      "timeout_count": 2,
+      "success_rate_pct": 90.0,
+      "collision_rate_pct": 0.0,
+      "timeout_rate_pct": 10.0,
+      "mean_path_efficiency": 0.975,
+      "mean_time_s": 12.24,
+      "mean_min_clearance_m": 0.45,
+      "mean_latency_ms": 0.7513,
+      "p95_latency_ms": 0.9027,
+      "control_hz": 1331.1
     }
   },
   "complex_worlds_limits": [
@@ -57,36 +73,44 @@
       "title": "1. Chicane Log\u00edstica",
       "oracle_astar_dwa": "SUCCESS",
       "cnn_reactive": "TIMEOUT",
-      "cnn_dist_m": 4.62,
+      "cnn_dist_m": 38.14,
       "mlp_reactive": "TIMEOUT",
-      "mlp_dist_m": 7.22
+      "mlp_dist_m": 21.29,
+      "gru_memory": "TIMEOUT",
+      "gru_dist_m": 48.08
     },
     {
       "key": "spiral_labyrinth",
       "title": "2. Laberinto Espiral",
       "oracle_astar_dwa": "SUCCESS",
       "cnn_reactive": "TIMEOUT",
-      "cnn_dist_m": 2.64,
+      "cnn_dist_m": 46.25,
       "mlp_reactive": "TIMEOUT",
-      "mlp_dist_m": 15.43
+      "mlp_dist_m": 48.95,
+      "gru_memory": "TIMEOUT",
+      "gru_dist_m": 55.16
     },
     {
       "key": "warehouse_u_traps",
       "title": "3. Almac\u00e9n Trampas en U",
       "oracle_astar_dwa": "SUCCESS",
       "cnn_reactive": "TIMEOUT",
-      "cnn_dist_m": 1.43,
+      "cnn_dist_m": 37.01,
       "mlp_reactive": "TIMEOUT",
-      "mlp_dist_m": 3.11
+      "mlp_dist_m": 11.45,
+      "gru_memory": "TIMEOUT",
+      "gru_dist_m": 30.53
     },
     {
       "key": "asteroid_slalom",
       "title": "4. Arrecife Asteroides OOD",
       "oracle_astar_dwa": "SUCCESS",
       "cnn_reactive": "TIMEOUT",
-      "cnn_dist_m": 2.14,
+      "cnn_dist_m": 43.01,
       "mlp_reactive": "TIMEOUT",
-      "mlp_dist_m": 13.64
+      "mlp_dist_m": 34.72,
+      "gru_memory": "TIMEOUT",
+      "gru_dist_m": 35.85
     }
   ],
   "nav2_ref_latency_ms": 35.9

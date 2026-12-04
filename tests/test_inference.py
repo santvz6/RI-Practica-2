@@ -71,3 +71,31 @@ def test_safety_monitor_emergency_stop():
     assert status == "EMERGENCY_STOP"
     assert filtered[0] == 0.0  # Detención lineal inmediata
     assert filtered[1] != 0.0  # Giro de escape activo
+
+
+def test_safety_monitor_directional_rear_wall_unblock():
+    monitor = SafetyMonitor(emergency_distance=0.20, slowdown_distance=0.35, goal_tolerance=0.25)
+    # Obstáculo a 0.17 m detrás del robot (-180 deg) y vía delantera (+90 deg) totalmente despejada
+    raw = np.full(360, 3.0, dtype=np.float32)
+    raw[260:280] = 0.17  # Índice ~270 corresponde a +-pi (atrás) en [-pi/2, 3*pi/2)
+    action = np.array([0.20, 0.0], dtype=np.float32)
+
+    filtered, status = monitor.filter_action(action, min_lidar_distance=0.17, distance_to_goal=2.0, raw_lidar=raw)
+    assert status == "SLOWDOWN"
+    assert filtered[0] > 0.0  # No debe quedar bloqueado en el sitio si el frente está libre
+
+
+def test_safety_monitor_emergency_hysteresis_no_chatter():
+    monitor = SafetyMonitor(emergency_distance=0.20, slowdown_distance=0.35, goal_tolerance=0.25)
+    raw_l = np.full(360, 2.0, dtype=np.float32)
+    raw_l[90] = 0.17
+    raw_l[100:200] = 2.2  # Izquierda ligeramente más libre
+    f1, s1 = monitor.filter_action(np.array([0.2, 0.0]), min_lidar_distance=0.17, distance_to_goal=2.0, raw_lidar=raw_l)
+
+    raw_r = raw_l.copy()
+    raw_r[100:200] = 1.8
+    raw_r[0:80] = 2.2     # Siguiente paso cambia brevemente hacia derecha
+    f2, s2 = monitor.filter_action(np.array([0.2, 0.0]), min_lidar_distance=0.17, distance_to_goal=2.0, raw_lidar=raw_r)
+
+    assert s1 == "EMERGENCY_STOP" and s2 == "EMERGENCY_STOP"
+    assert np.sign(f1[1]) == np.sign(f2[1])  # Histéresis mantiene mismo sentido hasta despejar cono frontal

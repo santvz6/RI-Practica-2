@@ -29,7 +29,16 @@ from src.collector.config import CollectorConfig
 from src.collector.lidar_processor import LidarProcessor
 from src.inference.safety_monitor import SafetyMonitor
 from src.training.config import TrainingConfig
-from src.training.models import Policy1DCNN, PolicyMLP
+from src.training.models import Policy1DCNN, PolicyGRU, PolicyMLP
+
+
+def _build_policy(arch: str, cfg: TrainingConfig):
+    a = arch.lower()
+    if a == "cnn":
+        return Policy1DCNN(cfg)
+    if a == "gru":
+        return PolicyGRU(cfg)
+    return PolicyMLP(cfg)
 
 
 def _load_policy_from_checkpoint(ckpt_path: Path, arch_hint: str):
@@ -38,12 +47,12 @@ def _load_policy_from_checkpoint(ckpt_path: Path, arch_hint: str):
         ckpt = torch.load(str(ckpt_path), map_location="cpu", weights_only=False)
         cfg = ckpt.get("config", TrainingConfig())
         mtype = ckpt.get("model_type", arch_hint).lower()
-        model = Policy1DCNN(cfg) if mtype == "cnn" else PolicyMLP(cfg)
+        model = _build_policy(mtype, cfg)
         model.load_state_dict(ckpt["model_state_dict"])
         model.eval()
         return model, False
     cfg = TrainingConfig()
-    model = Policy1DCNN(cfg) if arch_hint.lower() == "cnn" else PolicyMLP(cfg)
+    model = _build_policy(arch_hint, cfg)
     model.eval()
     return model, True
 
@@ -108,21 +117,22 @@ def evaluate_controller_on_world(
 def _evaluate_complex_world_limits(
     cnn_ctrl: Any,
     mlp_ctrl: Any,
+    gru_ctrl: Any,
     safety: SafetyMonitor,
     lp: LidarProcessor,
 ) -> List[Dict[str, Any]]:
     """
-    Evalúa de forma honesta hasta dónde llega la política reactiva pura (sin A*) en los
-    4 escenarios complejos comparada con el oráculo global A*+DWA pregrabado.
+    Evalúa de forma honesta hasta dónde llegan las políticas neuronales sin mapa (reactivas y recurrente)
+    en los 4 escenarios complejos frente al oráculo global A*+DWA.
     """
     specs = [
-        ("extreme_gauntlet", "1. Chicane Logística"),
-        ("spiral_labyrinth", "2. Laberinto Espiral"),
-        ("warehouse_u_traps", "3. Almacén Trampas en U"),
-        ("asteroid_slalom", "4. Arrecife Asteroides OOD"),
+        ("extreme_gauntlet", "1. Chicane Logística", 2400),
+        ("spiral_labyrinth", "2. Laberinto Espiral", 3000),
+        ("warehouse_u_traps", "3. Almacén Trampas en U", 1800),
+        ("asteroid_slalom", "4. Arrecife Asteroides OOD", 1800),
     ]
     rows = []
-    for key, title in specs:
+    for key, title, budget in specs:
         sdf_p = PROJECT_ROOT / "worlds" / f"{key}_world.sdf"
         npz_p = PROJECT_ROOT / "data" / "demonstrations" / f"{key}_nav2.npz"
         if not (sdf_p.exists() and npz_p.exists()):
@@ -136,11 +146,15 @@ def _evaluate_complex_world_limits(
 
         res_cnn = run_closed_loop_episode(
             cnn_ctrl, boxes, cyls, start_pose, goal_xy,
-            max_steps=900, safety_monitor=safety, lidar_processor=lp,
+            max_steps=budget, safety_monitor=safety, lidar_processor=lp,
         )
         res_mlp = run_closed_loop_episode(
             mlp_ctrl, boxes, cyls, start_pose, goal_xy,
-            max_steps=900, safety_monitor=safety, lidar_processor=lp,
+            max_steps=budget, safety_monitor=safety, lidar_processor=lp,
+        )
+        res_gru = run_closed_loop_episode(
+            gru_ctrl, boxes, cyls, start_pose, goal_xy,
+            max_steps=budget, safety_monitor=safety, lidar_processor=lp,
         )
         rows.append({
             "key": key,
@@ -150,6 +164,8 @@ def _evaluate_complex_world_limits(
             "cnn_dist_m": round(res_cnn["path_length_m"], 2),
             "mlp_reactive": res_mlp["outcome"],
             "mlp_dist_m": round(res_mlp["path_length_m"], 2),
+            "gru_memory": res_gru["outcome"],
+            "gru_dist_m": round(res_gru["path_length_m"], 2),
         })
     return rows
 
@@ -160,6 +176,7 @@ def run_benchmark(
     output_report: str = "docs/benchmark_report.md",
     cnn_ckpt: str = "checkpoints/best_policy_cnn.pth",
     mlp_ckpt: str = "checkpoints/best_policy_mlp.pth",
+    gru_ckpt: str = "checkpoints/best_policy_gru.pth",
     json_output: Optional[str] = None,
     include_complex_check: bool = False,
 ) -> str:
@@ -182,9 +199,11 @@ def run_benchmark(
 
     cnn_model, cnn_fallback = _load_policy_from_checkpoint(Path(cnn_ckpt), "cnn")
     mlp_model, mlp_fallback = _load_policy_from_checkpoint(Path(mlp_ckpt), "mlp")
+    gru_model, gru_fallback = _load_policy_from_checkpoint(Path(gru_ckpt), "gru")
 
     cnn_ctrl = make_neural_controller(cnn_model, col_cfg, lp)
     mlp_ctrl = make_neural_controller(mlp_model, col_cfg, lp)
+    gru_ctrl = make_neural_controller(gru_model, col_cfg, lp)
 
     dwa_res = evaluate_controller_on_world(
         "DWA Local (Reactivo Clásico Sin A*)", local_dwa_action, boxes, cyls, goals,
@@ -198,9 +217,13 @@ def run_benchmark(
         "PolicyMLP + SafetyMonitor (PyTorch CPU)", mlp_ctrl, boxes, cyls, goals,
         safety_monitor=safety, lidar_processor=lp,
     )
+    gru_res = evaluate_controller_on_world(
+        "PolicyGRU + SafetyMonitor (PyTorch CPU)", gru_ctrl, boxes, cyls, goals,
+        safety_monitor=safety, lidar_processor=lp,
+    )
 
     complex_limits = (
-        _evaluate_complex_world_limits(cnn_ctrl, mlp_ctrl, safety, lp)
+        _evaluate_complex_world_limits(cnn_ctrl, mlp_ctrl, gru_ctrl, safety, lp)
         if include_complex_check else []
     )
 
@@ -208,7 +231,7 @@ def run_benchmark(
     speedup_cnn = nav2_ref_ms / max(1e-6, cnn_res["mean_latency_ms"])
     speedup_dwa = dwa_res["mean_latency_ms"] / max(1e-6, cnn_res["mean_latency_ms"])
 
-    rows = [dwa_res, cnn_res, mlp_res]
+    rows = [dwa_res, cnn_res, mlp_res, gru_res]
     table_lines = [
         "| Controlador | Éxito (%) | Colisiones | Timeouts | Eficiencia Ruta | Tiempo Medio | Clearance Mín | Latencia CPU | Frecuencia |",
         "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
@@ -225,15 +248,15 @@ def run_benchmark(
     if complex_limits:
         c_lines = [
             "\n## 2. Auditoría de Frontera Topológica en los 4 Mundos Complejos (18×14 m)\n",
-            "Demostración honesta del límite físico de una política reactiva local sin mapa (`π(s_t)`) frente al oráculo global `A* + DWA`:\n",
-            "| Escenario Complejo | Oráculo Global (A* + DWA) | Policy1DCNN Reactiva (Sin A*) | PolicyMLP Reactiva (Sin A*) | Diagnóstico Tema 5 |",
-            "| :--- | :---: | :---: | :---: | :--- |",
+            "Demostración honesta del límite físico de políticas locales sin mapa frente al oráculo global `A* + DWA`:\n",
+            "| Escenario Complejo | Oráculo Global (A* + DWA) | Policy1DCNN (Sin A*) | PolicyMLP (Sin A*) | PolicyGRU (Memoria) | Diagnóstico Tema 5 |",
+            "| :--- | :---: | :---: | :---: | :---: | :--- |",
         ]
         for cl in complex_limits:
-            diag = "Falta memoria/planificador global ante mínimos no convexos" if cl["cnn_reactive"] != "SUCCESS" else "Resuelto localmente sin mapa"
+            diag = "Falta mapa global ante mínimos no convexos largos" if cl["cnn_reactive"] != "SUCCESS" else "Resuelto localmente sin mapa"
             c_lines.append(
                 f"| **{cl['title']}** | `{cl['oracle_astar_dwa']}` | `{cl['cnn_reactive']}` ({cl['cnn_dist_m']} m) "
-                f"| `{cl['mlp_reactive']}` ({cl['mlp_dist_m']} m) | {diag} |"
+                f"| `{cl['mlp_reactive']}` ({cl['mlp_dist_m']} m) | `{cl['gru_memory']}` ({cl['gru_dist_m']} m) | {diag} |"
             )
         complex_md = "\n".join(c_lines) + "\n"
 
@@ -248,13 +271,12 @@ def run_benchmark(
         "## Conclusiones Empíricas Reales",
         f"1. **Latencia de inferencia real medida:** `Policy1DCNN` ejecuta a **{cnn_res['mean_latency_ms']:.3f} ms** "
         f"(**{cnn_res['control_hz']:.0f} Hz**, **{speedup_dwa:.1f}×** respecto a DWA local en NumPy y **{speedup_cnn:.0f}×** frente a ~35.9 ms de Nav2).",
-        f"2. **Seguridad activa con SafetyMonitor (`d_emerg = 0.20 m`):** `Policy1DCNN` logra **{cnn_res['success_rate_pct']:.1f}%** "
-        f"({cnn_res['collision_count']} colisiones) y `PolicyMLP` **{mlp_res['success_rate_pct']:.1f}%** "
-        f"({mlp_res['collision_count']} colisiones) frente al **{dwa_res['success_rate_pct']:.1f}%** ({dwa_res['collision_count']} col.) de DWA Local.",
-        "3. **Rigor científico (Tema 5):** Las políticas reactivas `π_θ(s_t)` navegan campos estocásticos locales sin mapa, mientras los "
-        "laberintos no convexos con trampas en U o espirales largas (`18×14 m`) requieren el planificador global `A* + DWA`.",
+        f"2. **Seguridad y eficacia con SafetyMonitor (`d_emerg = 0.20 m`):** `Policy1DCNN` logra **{cnn_res['success_rate_pct']:.1f}%** "
+        f"({cnn_res['collision_count']} colisiones), `PolicyMLP` **{mlp_res['success_rate_pct']:.1f}%** ({mlp_res['collision_count']} col.) y `PolicyGRU` **{gru_res['success_rate_pct']:.1f}%** ({gru_res['collision_count']} col.) frente al **{dwa_res['success_rate_pct']:.1f}%** ({dwa_res['collision_count']} col.) de DWA Local.",
+        "3. **Rigor científico (Tema 5):** Las políticas neuronales locales superan o igualan a DWA en entornos estocásticos OOD sin mapa, mientras los "
+        "laberintos no convexos con múltiples trampas en U o espirales largas (`18×14 m`) evidencian la necesidad del planificador global `A* + DWA`.",
     ]
-    if cnn_fallback or mlp_fallback:
+    if cnn_fallback or mlp_fallback or gru_fallback:
         report_lines.append("\n> Nota: Uno o más checkpoints no estaban presentes; se evaluaron pesos inicializados por defecto.")
 
     report_md = "\n".join(report_lines) + "\n"
@@ -266,7 +288,7 @@ def run_benchmark(
         payload = {
             "world": str(target_world),
             "episodes": episodes,
-            "controllers": {"dwa_local": dwa_res, "cnn": cnn_res, "mlp": mlp_res},
+            "controllers": {"dwa_local": dwa_res, "cnn": cnn_res, "mlp": mlp_res, "gru": gru_res},
             "complex_worlds_limits": complex_limits,
             "nav2_ref_latency_ms": nav2_ref_ms,
         }

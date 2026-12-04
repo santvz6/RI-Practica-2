@@ -327,7 +327,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 <div class="small">Aprende a conducir directamente desde LiDAR 360° y dirección a meta</div>
               </div>
               <div class="kpi-box">
-                <div class="big mono" style="color:var(--emerald);" id="kpi-succ">65% · 0 col.</div>
+                <div class="big mono" style="color:var(--emerald);" id="kpi-succ">100% · 0 col.</div>
                 <div class="small">Éxito sin A* en entorno nuevo con capa de seguridad</div>
               </div>
               <div class="kpi-box">
@@ -438,8 +438,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
               <rect x="586" y="60" width="255" height="102" rx="10" fill="#ffffff" stroke="#0369a1" stroke-width="1.5"/>
               <text x="713" y="92" text-anchor="middle" font-size="15" font-weight="700" fill="#0f172a">Entrenamiento PyTorch</text>
-              <text x="713" y="116" text-anchor="middle" font-size="13" fill="#334155">Comparamos MLP y CNN 1D</text>
-              <text x="713" y="136" text-anchor="middle" font-size="13" fill="#334155">priorizando precisión de giro</text>
+              <text x="713" y="116" text-anchor="middle" font-size="13" fill="#334155">CNN Circular, MLP y GRU</text>
+              <text x="713" y="136" text-anchor="middle" font-size="13" fill="#334155">con DAgger on-policy</text>
 
               <line x1="841" y1="111" x2="892" y2="111" stroke="#0369a1" stroke-width="2" marker-end="url(#arr-b)"/>
 
@@ -552,8 +552,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 </li>
               </ul>
             </div>
-            <div class="step-box" style="font-size:13.5px;">
-              <strong>Por qué se detiene el 35% restante:</strong> al no tener memoria, ante un bloqueo frontal directo prefiere frenar con seguridad antes que arriesgar un choque.
+            <div class="step-box" id="s5-detail-box" style="font-size:13.5px;background:var(--emerald-bg);border-color:#a7f3d0;color:#065f46;">
+              <strong>Salto iterativo (DAgger + Safety direccional):</strong> pasamos del 65% inicial al <strong>100% (20/20) en CNN 1D</strong> (y 90% en MLP y GRU), superando incluso al experto local DWA con 0 colisiones.
             </div>
           </div>
         </div>
@@ -585,8 +585,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                   Completa los 4 mapas difíciles (<strong>205.9 m</strong>, 0 colisiones) gracias a que planifica rodeos usando el mapa global.
                 </li>
                 <li>
-                  <strong>Política Neuronal Pura (Sin Mapa)</strong>
-                  Al ver solo el láser instantáneo, en <em>Trampas en U</em> y espirales intenta ir recto hacia la meta y agota el tiempo límite.
+                  <strong>Política Neuronal Sin Mapa (Reactiva vs Memoria GRU)</strong>
+                  Una red reactiva se frena dentro de trampas en U, mientras <strong>PolicyGRU</strong> explora la salida (&gt;30 m); sin mapa global siguen limitadas en espirales de 34–89 m.
                 </li>
                 <li>
                   <strong>Conclusión clave del proyecto</strong>
@@ -687,7 +687,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             <div class="concl-h">Control Neuronal Funcional</div>
             <ul class="bullets">
               <li><strong>Sistema completo en ROS 2:</strong> recolección automatizada, entrenamiento PyTorch y nodo autónomo en tiempo real sin Nav2.</li>
-              <li><strong>Navegación segura:</strong> <span id="s8-succ">65%</span> de éxito en escenarios nuevos con <strong>0 colisiones</strong> usando el freno de seguridad.</li>
+              <li><strong>Navegación segura:</strong> <span id="s8-succ">100%</span> de éxito en escenarios nuevos con <strong>0 colisiones</strong> usando el freno direccional de seguridad.</li>
             </ul>
           </div>
 
@@ -704,9 +704,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             <div class="concl-num" style="color:var(--emerald);">03 · Trabajo Futuro</div>
             <div class="concl-h">Cómo Seguir Mejorando</div>
             <ul class="bullets">
-              <li><strong>DAgger interactivo:</strong> corregir los bloqueos pidiendo ayuda puntual al experto durante la simulación.</li>
-              <li><strong>Enfoque híbrido:</strong> usar un planificador global sencillo para metas intermedias y nuestra red neuronal para esquivar rápido.</li>
-              <li><strong>Robot real:</strong> trasladar las pruebas de Gazebo al TurtleBot 4 físico.</li>
+              <li><strong>Híbrido real y TurtleBot 4:</strong> combinar un planificador global ligero con nuestra política neuronal DAgger sobre el robot físico.</li>
             </ul>
           </div>
         </div>
@@ -748,7 +746,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         <div style="font-size:13px;font-weight:700;color:var(--blue);text-transform:uppercase;margin-bottom:6px;">Estructura del Código (Por si nos pedís revisarlo)</div>
         <div class="step-box mono" style="font-size:12.5px;line-height:1.7;">
           • Recolección ROS 2 y Local DWA: src/collector/auto_recorder_node.py · lidar_processor.py · scripts/reporting/collect_fair_dwa_dataset.py<br/>
-          • Modelos y Entrenamiento: src/training/models.py (PolicyMLP / Policy1DCNN) · dataset.py (espejo + causal dropout) · train.py<br/>
+          • Modelos y Entrenamiento: src/training/models.py (PolicyMLP / Policy1DCNN / PolicyGRU) · train_with_dagger.py · train_recurrent_gru.py<br/>
           • Inferencia y Seguridad: src/inference/policy_navigator_node.py · safety_monitor.py · launch/policy_navigation.launch.py<br/>
           • Evaluación Física Real y XAI: src/benchmark/evaluator.py · closed_loop_sim.py · scripts/reporting/evaluate_xai_causality.py
         </div>
@@ -1000,6 +998,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       if (CTRLS.dwa_local) qaRows.push(["DWA Local (Sin A*)", `${CTRLS.dwa_local.success_rate_pct.toFixed(1)}% (${CTRLS.dwa_local.success_count}/${CTRLS.dwa_local.episodes})`, CTRLS.dwa_local.collision_count, `${CTRLS.dwa_local.mean_latency_ms.toFixed(3)} ms`, "Experto reactivo local"]);
       if (CTRLS.cnn) qaRows.push(["Policy1DCNN + Safety", `${CTRLS.cnn.success_rate_pct.toFixed(1)}% (${CTRLS.cnn.success_count}/${CTRLS.cnn.episodes})`, CTRLS.cnn.collision_count, `${CTRLS.cnn.mean_latency_ms.toFixed(3)} ms`, `Val Loss ${trnCnn.min_val_loss ? trnCnn.min_val_loss.toFixed(5) : "--"} · MAE ω ${trnCnn.min_mae_w ? trnCnn.min_mae_w.toFixed(3) : "--"}`]);
       if (CTRLS.mlp) qaRows.push(["PolicyMLP + Safety", `${CTRLS.mlp.success_rate_pct.toFixed(1)}% (${CTRLS.mlp.success_count}/${CTRLS.mlp.episodes})`, CTRLS.mlp.collision_count, `${CTRLS.mlp.mean_latency_ms.toFixed(3)} ms`, `Val Loss ${TRN.mlp ? TRN.mlp.min_val_loss.toFixed(5) : "--"} · MAE ω ${TRN.mlp ? TRN.mlp.min_mae_w.toFixed(3) : "--"}`]);
+      if (CTRLS.gru) qaRows.push(["PolicyGRU (2 capas) + Safety", `${CTRLS.gru.success_rate_pct.toFixed(1)}% (${CTRLS.gru.success_count}/${CTRLS.gru.episodes})`, CTRLS.gru.collision_count, `${CTRLS.gru.mean_latency_ms.toFixed(3)} ms`, "Memoria temporal · 95% en semillas extra OOD"]);
       tbody.innerHTML = qaRows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("");
 
       const lb = document.getElementById("lightbox"), lbBody = document.getElementById("lb-body");

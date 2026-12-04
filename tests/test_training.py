@@ -63,6 +63,28 @@ def test_model_predict_numpy():
     assert -1.0 <= pred[1] <= 1.0
 
 
+def test_policy_gru_forward_and_memory():
+    from src.training.models import PolicyGRU
+
+    cfg = TrainingConfig(input_dim=40, max_linear_vel=0.31, max_angular_vel=1.0)
+    model = PolicyGRU(cfg, num_lidar_bins=36, hidden_size=64)
+
+    seq = torch.randn(2, 10, 40)
+    out_seq, h = model(seq)
+    assert out_seq.shape == (2, 10, 2)
+    assert h.shape == (model.gru.num_layers, 2, 64)
+    assert torch.all(out_seq[:, :, 0] >= 0.0) and torch.all(out_seq[:, :, 0] <= 0.31)
+    assert torch.all(out_seq[:, :, 1] >= -1.0) and torch.all(out_seq[:, :, 1] <= 1.0)
+
+    model.reset_memory()
+    o1 = np.random.uniform(0.0, 1.0, 40).astype(np.float32)
+    p1 = model.predict(o1)
+    assert p1.shape == (2,)
+    assert model._hidden is not None
+    model.reset_memory()
+    assert model._hidden is None
+
+
 def test_episode_split_no_leakage():
     # 10 episodios con 10 pasos cada uno (100 muestras)
     obs = np.random.randn(100, 40).astype(np.float32)

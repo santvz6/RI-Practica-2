@@ -1,65 +1,18 @@
-Cargando datasets: ['data/demonstrations/fair_local_dwa_nav.npz']
-======================================================================
- INICIANDO ENTRENAMIENTO DE POLÍTICA (Modelo: MLP)
- Dispositivo: cuda | Muestras Train: 26742 | Val: 4962
- Épocas máx: 60 | Batch size: 128 | LR: 0.0015
-======================================================================
-Época [01/60] Train Loss: 0.07930 | Val Loss: 0.03258 | MAE v: 0.077 m/s | MAE w: 0.079 rad/s | 2.24s (* Mejor modelo guardado)
-Época [02/60] Train Loss: 0.04870 | Val Loss: 0.02922 | MAE v: 0.063 m/s | MAE w: 0.080 rad/s | 1.88s (* Mejor modelo guardado)
-Época [03/60] Train Loss: 0.04328 | Val Loss: 0.02397 | MAE v: 0.061 m/s | MAE w: 0.067 rad/s | 1.92s (* Mejor modelo guardado)
-Época [04/60] Train Loss: 0.04123 | Val Loss: 0.02125 | MAE v: 0.056 m/s | MAE w: 0.062 rad/s | 1.83s (* Mejor modelo guardado)
-Época [05/60] Train Loss: 0.03875 | Val Loss: 0.02424 | MAE v: 0.060 m/s | MAE w: 0.066 rad/s | 1.86s 
-Época [06/60] Train Loss: 0.03767 | Val Loss: 0.02421 | MAE v: 0.059 m/s | MAE w: 0.065 rad/s | 1.87s 
-Época [07/60] Train Loss: 0.03656 | Val Loss: 0.02062 | MAE v: 0.053 m/s | MAE w: 0.060 rad/s | 1.82s (* Mejor modelo guardado)
-Época [08/60] Train Loss: 0.03563 | Val Loss: 0.02324 | MAE v: 0.051 m/s | MAE w: 0.068 rad/s | 1.81s 
-Época [09/60] Train Loss: 0.03376 | Val Loss: 0.02363 | MAE v: 0.057 m/s | MAE w: 0.061 rad/s | 1.88s 
-Época [10/60] Train Loss: 0.03307 | Val Loss: 0.02528 | MAE v: 0.054 m/s | MAE w: 0.066 rad/s | 1.88s 
-Época [11/60] Train Loss: 0.03221 | Val Loss: 0.01936 | MAE v: 0.047 m/s | MAE w: 0.057 rad/s | 1.88s (* Mejor modelo guardado)
-Época [12/60] Train Loss: 0.03390 | Val Loss: 0.01932 | MAE v: 0.041 m/s | MAE w: 0.061 rad/s | 1.85s (* Mejor modelo guardado)
-Época [13/60] Train Loss: 0.03188 | Val Loss: 0.01855 | MAE v: 0.041 m/s | MAE w: 0.059 rad/s | 1.87s (* Mejor modelo guardado)
-Época [14/60] Train Loss: 0.03225 | Val Loss: 0.01647 | MAE v: 0.039 m/s | MAE w: 0.056 rad/s | 1.86s (* Mejor modelo guardado)
-Época [15/60] Train Loss: 0.02990 | Val Loss: 0.01634 | MAE v: 0.038 m/s | MAE w: 0.056 rad/s | 1.87s (* Mejor modelo guardado)
-Época [16/60] Train Loss: 0.03091 | Val Loss: 0.01677 | MAE v: 0.035 m/s | MAE w: 0.057 rad/s | 1.85s 
-Época [17/60] Train Loss: 0.02989 | Val Loss: 0.01592 | MAE v: 0.034 m/s | MAE w: 0.058 rad/s | 1.85s (* Mejor modelo guardado)
-Época [18/60] Train Loss: 0.03007 | Val Loss: 0.01989 | MAE v: 0.035 m/s | MAE w: 0.072 rad/s | 1.88s 
-Época [19/60] Train Loss: 0.03008 | Val Loss: 0.01483 | MAE v: 0.033 m/s | MAE w: 0.054 rad/s | 1.87s (* Mejor modelo guardado)
-Época [20/60] Train Loss: 0.02729 | Val Loss: 0.01565 | MAE v: 0.029 m/s | MAE w: 0.056 rad/s | 1.87s 
-Época [21/60] Train Loss: 0.02906 | Val Loss: 0.01874 | MAE v: 0.034 m/s | MAE w: 0.058 rad/s | 1.86s 
-Época [22/60] Train Loss: 0.02925 | Val Loss: 0.01489 | MAE v: 0.027 m/s | MAE w: 0.055 rad/s | 1.89s 
-Época [23/60] Train Loss: 0.02763 | Val Loss: 0.01399 | MAE v: 0.028 m/s | MAE w: 0.052 rad/s | 1.91s (* Mejor modelo guardado)
-Época [24/60] Train Loss: 0.02790 | Val Loss: 0.01603 | MAE v: 0.029 m/s | MAE w: 0.056 rad/s | 1.83s 
-Época [25/60] Train Loss: 0.02662 | Val Loss: 0.01590 | MAE v: 0.031 m/s | MAE w: 0.057 rad/s | 1.87s 
-Época [26/60] Train Loss: 0.02808 | Val Loss: 0.01680 | MAE v: 0.035 m/s | MAE w: 0.055 rad/s | 1.88s 
-Época [27/60] Train Loss: 0.02819 | Val Loss: 0.01508 | MAE v: 0.030 m/s | MAE w: 0.054 rad/s | 1.82s 
-Época [28/60] Train Loss: 0.02549 | Val Loss: 0.01405 | MAE v: 0.027 m/s | MAE w: 0.053 rad/s | 1.87s 
-Época [29/60] Train Loss: 0.02427 | Val Loss: 0.01383 | MAE v: 0.027 m/s | MAE w: 0.050 rad/s | 1.88s (* Mejor modelo guardado)
-Época [30/60] Train Loss: 0.02351 | Val Loss: 0.01415 | MAE v: 0.026 m/s | MAE w: 0.051 rad/s | 1.86s 
-Época [31/60] Train Loss: 0.02327 | Val Loss: 0.01372 | MAE v: 0.026 m/s | MAE w: 0.051 rad/s | 1.96s (* Mejor modelo guardado)
-Época [32/60] Train Loss: 0.02315 | Val Loss: 0.01411 | MAE v: 0.027 m/s | MAE w: 0.052 rad/s | 1.82s 
-Época [33/60] Train Loss: 0.02351 | Val Loss: 0.01556 | MAE v: 0.026 m/s | MAE w: 0.054 rad/s | 1.86s 
-Época [34/60] Train Loss: 0.02265 | Val Loss: 0.01598 | MAE v: 0.027 m/s | MAE w: 0.054 rad/s | 1.92s 
-Época [35/60] Train Loss: 0.02277 | Val Loss: 0.01382 | MAE v: 0.028 m/s | MAE w: 0.050 rad/s | 1.89s 
-Época [36/60] Train Loss: 0.02245 | Val Loss: 0.01353 | MAE v: 0.027 m/s | MAE w: 0.050 rad/s | 1.82s (* Mejor modelo guardado)
-Época [37/60] Train Loss: 0.02258 | Val Loss: 0.01547 | MAE v: 0.028 m/s | MAE w: 0.052 rad/s | 1.92s 
-Época [38/60] Train Loss: 0.02280 | Val Loss: 0.01397 | MAE v: 0.028 m/s | MAE w: 0.051 rad/s | 1.86s 
-Época [39/60] Train Loss: 0.02264 | Val Loss: 0.01345 | MAE v: 0.027 m/s | MAE w: 0.050 rad/s | 1.84s (* Mejor modelo guardado)
-Época [40/60] Train Loss: 0.02218 | Val Loss: 0.01347 | MAE v: 0.028 m/s | MAE w: 0.051 rad/s | 1.93s 
-Época [41/60] Train Loss: 0.02161 | Val Loss: 0.01403 | MAE v: 0.028 m/s | MAE w: 0.053 rad/s | 1.93s 
-Época [42/60] Train Loss: 0.02123 | Val Loss: 0.01436 | MAE v: 0.029 m/s | MAE w: 0.051 rad/s | 1.75s 
-Época [43/60] Train Loss: 0.02166 | Val Loss: 0.01316 | MAE v: 0.027 m/s | MAE w: 0.050 rad/s | 1.80s (* Mejor modelo guardado)
-Época [44/60] Train Loss: 0.02187 | Val Loss: 0.01267 | MAE v: 0.025 m/s | MAE w: 0.049 rad/s | 1.82s (* Mejor modelo guardado)
-Época [45/60] Train Loss: 0.02091 | Val Loss: 0.01357 | MAE v: 0.025 m/s | MAE w: 0.050 rad/s | 1.74s 
-Época [46/60] Train Loss: 0.02043 | Val Loss: 0.01453 | MAE v: 0.023 m/s | MAE w: 0.054 rad/s | 1.75s 
-Época [47/60] Train Loss: 0.02129 | Val Loss: 0.01590 | MAE v: 0.029 m/s | MAE w: 0.053 rad/s | 1.76s 
-Época [48/60] Train Loss: 0.02076 | Val Loss: 0.01313 | MAE v: 0.024 m/s | MAE w: 0.049 rad/s | 1.77s 
-Época [49/60] Train Loss: 0.02102 | Val Loss: 0.01274 | MAE v: 0.024 m/s | MAE w: 0.049 rad/s | 1.77s 
-Época [50/60] Train Loss: 0.01957 | Val Loss: 0.01416 | MAE v: 0.024 m/s | MAE w: 0.050 rad/s | 1.75s 
-Época [51/60] Train Loss: 0.01996 | Val Loss: 0.01447 | MAE v: 0.026 m/s | MAE w: 0.051 rad/s | 1.76s 
-Época [52/60] Train Loss: 0.01966 | Val Loss: 0.01363 | MAE v: 0.025 m/s | MAE w: 0.051 rad/s | 1.78s 
-Época [53/60] Train Loss: 0.01879 | Val Loss: 0.01436 | MAE v: 0.025 m/s | MAE w: 0.050 rad/s | 1.75s 
-Época [54/60] Train Loss: 0.01903 | Val Loss: 0.01457 | MAE v: 0.025 m/s | MAE w: 0.051 rad/s | 1.76s 
---> Early stopping activado tras 10 épocas sin mejora en validación.
-======================================================================
- Entrenamiento completado. Mejor pérdida de validación: 0.01267
- Modelo guardado en: /home/sant_vz6/orca/workspaces/UA-4/robotica-inteligente/1-cuatrimestre/robotica-inteligente/practicas/2/checkpoints/best_policy_mlp.pth
-======================================================================
+Época [01/45] Train Loss: 0.14877 | Val Loss: 0.09213 | MAE v: 0.075 m/s | MAE w: 0.166 rad/s
+Época [02/45] Train Loss: 0.12390 | Val Loss: 0.09515 | MAE v: 0.069 m/s | MAE w: 0.171 rad/s
+Época [03/45] Train Loss: 0.11698 | Val Loss: 0.08742 | MAE v: 0.064 m/s | MAE w: 0.159 rad/s
+Época [04/45] Train Loss: 0.11081 | Val Loss: 0.08892 | MAE v: 0.063 m/s | MAE w: 0.160 rad/s
+Época [05/45] Train Loss: 0.10591 | Val Loss: 0.09172 | MAE v: 0.066 m/s | MAE w: 0.163 rad/s
+Época [06/45] Train Loss: 0.10107 | Val Loss: 0.08877 | MAE v: 0.059 m/s | MAE w: 0.161 rad/s
+Época [07/45] Train Loss: 0.09836 | Val Loss: 0.09171 | MAE v: 0.061 m/s | MAE w: 0.161 rad/s
+Época [08/45] Train Loss: 0.09401 | Val Loss: 0.09428 | MAE v: 0.059 m/s | MAE w: 0.163 rad/s
+Época [09/45] Train Loss: 0.08525 | Val Loss: 0.08710 | MAE v: 0.055 m/s | MAE w: 0.160 rad/s
+Época [10/45] Train Loss: 0.08310 | Val Loss: 0.09207 | MAE v: 0.057 m/s | MAE w: 0.159 rad/s
+Época [11/45] Train Loss: 0.08015 | Val Loss: 0.08970 | MAE v: 0.058 m/s | MAE w: 0.158 rad/s
+Época [12/45] Train Loss: 0.07896 | Val Loss: 0.08850 | MAE v: 0.055 m/s | MAE w: 0.158 rad/s
+Época [13/45] Train Loss: 0.07700 | Val Loss: 0.09488 | MAE v: 0.056 m/s | MAE w: 0.162 rad/s
+Época [14/45] Train Loss: 0.07505 | Val Loss: 0.09059 | MAE v: 0.057 m/s | MAE w: 0.160 rad/s
+Época [15/45] Train Loss: 0.07017 | Val Loss: 0.09071 | MAE v: 0.055 m/s | MAE w: 0.159 rad/s
+Época [16/45] Train Loss: 0.06876 | Val Loss: 0.09035 | MAE v: 0.056 m/s | MAE w: 0.156 rad/s
+Época [17/45] Train Loss: 0.06805 | Val Loss: 0.09143 | MAE v: 0.056 m/s | MAE w: 0.158 rad/s
+Época [18/45] Train Loss: 0.06732 | Val Loss: 0.09311 | MAE v: 0.055 m/s | MAE w: 0.161 rad/s

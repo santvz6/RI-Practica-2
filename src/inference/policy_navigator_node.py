@@ -52,7 +52,7 @@ try:
     )
     from src.inference.safety_monitor import SafetyMonitor
     from src.training.config import TrainingConfig
-    from src.training.models import Policy1DCNN, PolicyMLP
+    from src.training.models import Policy1DCNN, PolicyGRU, PolicyMLP
 except (ImportError, ValueError):
     from collector.config import CollectorConfig
     from collector.lidar_processor import LidarProcessor
@@ -63,7 +63,7 @@ except (ImportError, ValueError):
     )
     from safety_monitor import SafetyMonitor
     from training.config import TrainingConfig
-    from training.models import Policy1DCNN, PolicyMLP
+    from training.models import Policy1DCNN, PolicyGRU, PolicyMLP
 
 
 class PolicyNavigatorNode(Node):
@@ -147,6 +147,8 @@ class PolicyNavigatorNode(Node):
 
         if model_type.lower() == "cnn":
             model = Policy1DCNN(train_cfg).to(device)
+        elif model_type.lower() == "gru":
+            model = PolicyGRU(train_cfg).to(device)
         else:
             model = PolicyMLP(train_cfg).to(device)
 
@@ -170,12 +172,16 @@ class PolicyNavigatorNode(Node):
         gy = msg.pose.position.y
         self._active_goal = (gx, gy)
         self._goal_active = True
+        if hasattr(self.model, "reset_memory"):
+            self.model.reset_memory()
         self.get_logger().info(f"Nuevo objetivo recibido: ({gx:.2f}, {gy:.2f}) m. Iniciando navegación por imitación.")
 
     def set_goal(self, x: float, y: float):
         """Permite fijar meta programáticamente por código."""
         self._active_goal = (x, y)
         self._goal_active = True
+        if hasattr(self.model, "reset_memory"):
+            self.model.reset_memory()
 
     def _control_loop(self):
         # Si no hay meta activa o no se reciben sensores, detener el robot
@@ -221,12 +227,13 @@ class PolicyNavigatorNode(Node):
 
         raw_action = self.model.predict(obs_vec)
 
-        # 5. Aplicar monitor de seguridad reflexivo
+        # 5. Aplicar monitor de seguridad reflexivo direccional
         if self.enable_safety:
             final_action, safety_status = self.safety_monitor.filter_action(
                 predicted_action=raw_action,
                 min_lidar_distance=min_dist,
                 distance_to_goal=dist_m,
+                raw_lidar=np.asarray(raw_ranges, dtype=np.float32) if len(raw_ranges) == 360 else None,
             )
         else:
             final_action = raw_action

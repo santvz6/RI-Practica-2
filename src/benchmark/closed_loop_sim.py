@@ -276,6 +276,11 @@ def run_closed_loop_episode(
     gx, gy = goal_xy
     direct_dist = math.hypot(gx - rx, gy - ry)
 
+    if hasattr(controller_fn, "reset"):
+        controller_fn.reset()
+    if safety_monitor is not None and hasattr(safety_monitor, "reset"):
+        safety_monitor.reset()
+
     prev_v, prev_w = 0.0, 0.0
     path_len = 0.0
     min_clearance = 99.0
@@ -303,7 +308,9 @@ def run_closed_loop_episode(
         inf_times_ms.append((time.perf_counter() - t0) * 1000.0)
 
         if safety_monitor is not None:
-            filtered, status = safety_monitor.filter_action(np.array([cmd_v, cmd_w], dtype=np.float32), min_d, dist_m)
+            filtered, status = safety_monitor.filter_action(
+                np.array([cmd_v, cmd_w], dtype=np.float32), min_d, dist_m, raw_lidar=raw_lidar
+            )
             if status == "GOAL_REACHED":
                 outcome = "SUCCESS"
                 break
@@ -334,7 +341,7 @@ def run_closed_loop_episode(
 
 
 def make_neural_controller(model: Any, cfg: CollectorConfig, lidar_processor: LidarProcessor):
-    """Enuelve una política PyTorch (`Policy1DCNN` / `PolicyMLP`) en la firma de control local."""
+    """Enuelve una política PyTorch (`Policy1DCNN` / `PolicyMLP` / `PolicyGRU`) con reinicio episódico de memoria."""
 
     def _controller(
         raw_lidar: np.ndarray,
@@ -360,4 +367,5 @@ def make_neural_controller(model: Any, cfg: CollectorConfig, lidar_processor: Li
         act = model.predict(obs)
         return float(act[0]), float(act[1])
 
+    _controller.reset = getattr(model, "reset_memory", lambda: None)
     return _controller
