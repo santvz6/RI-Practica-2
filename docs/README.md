@@ -13,23 +13,30 @@ Conjunto de figuras de alta resolución (300 DPI) generadas para la memoria téc
 - **(d) Duración de Episodios Exitosos:** Histograma de tiempos de misión ($N=50$ episodios, media de $16.5$ s) certificando filtrado estricto al 100% de atascos o colisiones.
 
 ### 2. [Figura 2: Convergencia de Entrenamiento y Selección de Arquitectura](figures/fig2_training_convergence.png)
-- **(a) Pérdida Ponderada Multitarea ($\mathcal{L}_{total} = \mathcal{L}_v + 1.5\mathcal{L}_\omega$):** Curvas logarítmicas de Train y Val comparando MLP vs CNN 1D con Early Stopping (época 25).
-- **(b) MAE en Velocidad Lineal ($v$):** Descenso hasta un error medio de $3.1$ cm/s en validación.
-- **(c) MAE en Velocidad Angular ($\omega$):** Ventaja de la convolución 1D logrando un error residual casi nulo de $0.002$ rad/s frente a $0.012$ rad/s en MLP.
-- **(d) Tabla Comparativa:** Resumen en barras de precisión y métricas de validación entre arquitecturas candidatas.
+- **(a) Pérdida Ponderada Multitarea ($\mathcal{L}_{total} = \mathcal{L}_v + 1.5\mathcal{L}_\omega$):** Curvas logarítmicas de Train y Val en `fair_local_dwa_dagger.npz` comparando `PolicyMLP` (`val_loss = 0.08710`) vs `Policy1DCNN` (`val_loss = 0.10408`) entrenadas con *State Dropout* causal (`p=0.85`), simetría L/R y filtrado estricto DAgger (`reached & avg_v >= 0.13`).
+- **(b) MAE en Velocidad Lineal ($v$):** Descenso hasta `4.1 cm/s` (`0.041 m/s`) en `Policy1DCNN` y `5.5 cm/s` (`0.055 m/s`) en `PolicyMLP`.
+- **(c) MAE en Velocidad Angular ($\omega$):** Curvas reales de error angular de validación (`0.165 rad/s` CNN / `0.156 rad/s` MLP bajo *State Dropout* causal alto) priorizando generalización en bucle cerrado frente al sobreajuste en bucle abierto.
+- **(d) Tabla Comparativa:** Resumen cuantitativo exacto desde `data/analysis/train_cnn.log` y `data/analysis/train_mlp.log`.
 
-### 3. [Figura 3: Benchmarking Cuantitativo en Escenario Inédito (Nav2 vs CNN 1D)](figures/fig3_benchmark_comparison.png)
-- **(a) Diagrama Radar Multidimensional:** Evaluación comparativa normalizada (Éxito, Eficiencia, Tiempo, Clearance, Frecuencia).
-- **(b) Latencia Computacional ($18\times$ Aceleración):** Comparativa en escala logarítmica ($1.91$ ms vs $35.90$ ms), reducción del $94.7\%$ del coste computacional.
-- **(c) Eficiencia Geométrica de Ruta:** Mayor directriz de la política neuronal ($0.87$ vs $0.81$).
+### 3. [Figura 3: Benchmarking Real en Bucle Cerrado (DWA vs Evolución Gen 1 → Gen 5)](figures/fig3_benchmark_comparison.png)
+- **(a) Diagrama Radar Multidimensional:** Comparativa en `unseen_evaluation_world.sdf` (`N=20` metas, sin mapa previo): `DWA Local (90%)`, `Gen 1 PolicyMLP (90%)`, `Gen 2 Policy1DCNN (100%)`, `Gen 3 PolicyGRU (90%)`, `Gen 4 PolicySpatialMapIL (80%)` y `Gen 5 CognitiveCNN (100%)`.
+- **(b) Latencia CPU Real por Ciclo:** `Policy1DCNN` ejecuta el bucle completo a **`0.612 ms` (`1634 Hz`, `59×` vs `35.90 ms` de Nav2)** y `Gen 5 CognitiveCNN` a **`0.904 ms` (`1106 Hz`)**.
+- **(c) Rendimiento OOD (`0` Colisiones en los 6 controladores):** Eficiencia geométrica de ruta `0.968` en `Policy1DCNN` (`20/20`) y `0.949` en `CognitiveCNN` (`20/20`).
 
 ### 4. [Figura 4: Reconstrucción Cinemática 2D de Trayectorias y Clearance](figures/fig4_trajectories_reconstruction.png)
-- **(a) Odometría Integrada 2D:** Mapeo de rutas reales completadas por el robot desde el origen $(0,0)$ hasta las metas asignadas.
-- **(b) Perfil Dinámico de Aceleración y Frenada:** Velocidad lineal $v$ en función del progreso normalizado ($0 \to 1$), demostrando aceleración progresiva y deceleración suave al aproximarse a meta.
-- **(c) Envolvente de Seguridad y Clearance:** Distancia mínima a obstáculos durante toda la misión, manteniéndose por encima del umbral crítico ($0.22$ m).
+- **(a) Odometría Integrada 2D:** Mapeo de rutas reales del dataset limpio `fair_local_dwa_nav.npz` (`206` episodios, `34,855` muestras).
+- **(b) Perfil Dinámico de Aceleración y Frenada:** Velocidad lineal $v$ en función del progreso normalizado ($0 \to 1$).
+- **(c) Envolvente de Seguridad y Clearance:** Distancia mínima a obstáculos manteniéndose segura durante todo el recorrido.
 
-### 5. [Figura 5: Arquitectura Neuronal End-to-End y Ciclo de Control](figures/fig5_system_architecture.png)
-- Diagrama conceptual del pipeline: Fusión multimodal (LiDAR 36 sectores + Meta relativa + Cinemática previa), bloques Conv1D + MaxPool, cabezal MLP de regresión, supervisor de seguridad reactivo y safeguard contra confusión causal (*cruise prior* a $0.18$ m/s).
+### 5. [Figura 5: Arquitectura Neuronal ROS 2 + Extensión Gen 5 Mapa Online](figures/fig5_system_architecture.png)
+- Diagrama completo del pipeline: LiDAR `36` sectores → `Conv1d` circular (`padding_mode="circular"`, `AdaptiveAvgPool1d(9)`) → Fusión multimodal (`292D`) → Cabezal de control → `SafetyMonitor` direccional (`±72°`, histéresis de esquina y `v_cap`), más el módulo opcional **Gen 5 `CognitiveSpatialNavigator`** (`--cognitive-map`) vacío en `t=0` para escapar trampas en U sin mapa previo.
+
+### 6. [Figura 7: Estadística 100 Episodios OOD, Robustez Sim-to-Real y Ablaciones Gen 5](figures/fig7_deep_analysis_robustness.png)
+- Evidencia de [`docs/deep_analysis_report.md`](deep_analysis_report.md):
+  - **(a) Generalización Estadística (`100` episodios inéditos `510..519`, IC 95% Wilson):** `DWA 92.0%`, `MLP 97.0%`, `CNN 98.0%`, `GRU 98.0%`, `SpatialIL 85.0%`, `CognitiveCNN 98.0%` (**`0` colisiones en los 600 episodios totales**).
+  - **(b) Robustez ante Ruido LiDAR (`σ = 0 → 6.0 cm` y `15%` dropout):** `Policy1DCNN` conserva `100.0%` en `40` episodios OOD y `Gen 5` completa `warehouse_u_traps` en los `5` perfiles (`1175–1203` pasos).
+  - **(c) Optimalidad Frente al Oráculo Global `A*` (`18×14 m`):** Ratios `0.95×` (Trampas U: `31.10 m` vs `32.74 m`), `1.10×` (Asteroides: `39.01 m`), `1.13×` (Chicane: `59.57 m`) y `1.00×` (Espiral: `84.81 m` vs `84.98 m`).
+  - **(d) Descubrimiento En Vivo `0 → Final`:** Crecimiento incremental de celdas ocupadas estrictamente desde cero (`0 → 769 / 973 / 1291 / 1603`).
 
 ---
 
@@ -54,65 +61,53 @@ Conjunto de figuras de alta resolución (300 DPI) generadas para la memoria téc
 - Lámina híbrida (`300 DPI`) en [`robot_extreme_gauntlet_timelapse.png`](figures/robot_extreme_gauntlet_timelapse.png) combinando mapa táctico global `18×14 m`, cámara isométrica 3D de Gazebo Harmonic (`Ogre2` con modelo oficial Clearpath TurtleBot 4), `5` zooms locales ±2.85 m con raycasting LiDAR 360° y sus `5` capturas reales de cámara en 3ª persona (`chase_cam`) en los mismos hitos.
 - Vídeo de presentación **Full HD `1920×1080 @ 60 FPS` (`25.5 s`, `1,530` frames)** ([`robot_extreme_gauntlet.mp4`](figures/robot_extreme_gauntlet.mp4) | preview [`robot_extreme_gauntlet.gif`](figures/robot_extreme_gauntlet.gif)) con 4 vistas sincronizadas (`Mapa Global 2D + Guía A*`, `Gazebo Isométrica 3D`, `Gazebo Chase-Cam 3ª Persona`, `Zoom Local 2D + Anillos SafetyMonitor + Predicción DWA`), **osciloscopio en vivo $v(t)$ vs Clearance LiDAR** y celebraciones de meta.
 
-### 9. [Animaciones Paralelas Full HD 60 FPS (GIF y MP4)](figures/robot_multi_scenarios_parallel.mp4)
-- Reproducción paralela **Full HD `1920×1080 @ 60 FPS` (`25.5 s`, `1,530` frames)** en cuadrícula **3×4 sincronizada** (fila superior: interfaz táctica 2D con estela neón y LiDAR 360°; fila intermedia: simulador real Gazebo Harmonic 3D en 3ª persona sobre los 4 mundos complejos; fila inferior: barras dinámicas de progreso individual y resumen acumulado `205.9 m | 5689° | 0 colisiones`): [`robot_multi_scenarios_parallel.mp4`](figures/robot_multi_scenarios_parallel.mp4) | preview [`robot_multi_scenarios_parallel.gif`](figures/robot_multi_scenarios_parallel.gif).
+### 9. [Demo Bucle Cerrado 60 FPS: Reactivos vs Gen 5 Mapa Online en Trampa U](figures/robot_il_closed_loop_demo.mp4)
+- **Full HD `1920×1080 @ 60 FPS` (`12.0 s`, `720` frames)** ([`robot_il_closed_loop_demo.mp4`](figures/robot_il_closed_loop_demo.mp4) | [`robot_il_closed_loop_demo.gif`](figures/robot_il_closed_loop_demo.gif)):
+  - **Panel Izquierdo:** `Gen 2 Policy1DCNN + SafetyMonitor` navegando `4` metas seguidas en `unseen_evaluation_world.sdf` (`0` colisiones, sin mapa previo).
+  - **Panel Derecho:** Contraste evolutivo en `warehouse_u_traps_world.sdf` (`18×14 m`): `CNN 1D Reactiva` frena en la U, `Gen 3 PolicyGRU` explora la boca sin llegar y **`Gen 5 CognitiveCNN` (cian)** construye su mapa desde cero en `t=0` y alcanza la meta con `0` colisiones.
+
+### 10. [Animaciones Paralelas Full HD 60 FPS del Oráculo A* + DWA (GIF y MP4)](figures/robot_multi_scenarios_parallel.mp4)
+- Reproducción paralela **Full HD `1920×1080 @ 60 FPS` (`25.5 s`, `1,530` frames)** en cuadrícula **3×4 sincronizada** (`205.9 m | 5689° | 0 colisiones`): [`robot_multi_scenarios_parallel.mp4`](figures/robot_multi_scenarios_parallel.mp4) | preview [`robot_multi_scenarios_parallel.gif`](figures/robot_multi_scenarios_parallel.gif).
 - Secuencia individual en almacén (**Episodio 11**, `1600×800 @ 60 FPS`, `18.0 s`, `1,080` frames con osciloscopio en vivo y arco DWA): [`robot_navigation_warehouse.mp4`](figures/robot_navigation_warehouse.mp4) | preview [`robot_navigation_warehouse.gif`](figures/robot_navigation_warehouse.gif).
 
 ---
 
-## 🎓 Presentación Oral de Defensa (10 min) & Explicabilidad (XAI)
+## 🎓 Presentación Oral de Defensa (10 min), Explicabilidad (XAI) e Informes
 
-### 10. [Presentación Académica en 8 Diapositivas](presentation_studio.html)
-- Aplicación web local autocontenida (**zero CORS**, apertura directa offline con navegador en `docs/presentation_studio.html`) diseñada en **formato editorial claro para proyector** (`←/→` o `1–8`, `P` guía de tiempos por ponente, `A` anexos Q&A):
-  1. **Portada:** Síntesis de resultados (`5,670 Hz` CPU, `205.9 m` / `0` colisiones en `4` mundos, `172.3×` causal).
-  2. **Motivación & Formulación (Tema 5):** Por qué *Behavioral Cloning* frente a Nav2 clásico / RL, estado `40D` y pérdida ponderada $v + 1.5\omega$.
-  3. **Arquitectura Conceptual ROS 2:** Diagrama de pipeline Offline (Gazebo + Nav2 -> PyTorch) y Online (`/scan`, `/odom`, `/goal_pose` -> `Policy1DCNN` -> `SafetyMonitor` -> `/cmd_vel`) sin código en diapositiva.
-  4. **Datos & Entrenamiento:** Visor limpio de `fig1` y `fig2` (`MLP` vs `1D-CNN`, `0.002 rad/s` MAE angular).
-  5. **Validación en 4 Mundos Complejos:** Vídeo 60 FPS en paralelo + inspección paso a paso opcional (2D + Gazebo 3D).
-  6. **Resultados Benchmark:** `fig3` y `fig4` con distinción transparente entre inferencia PyTorch CPU (`0.176 ms`) y ciclo completo evaluado (`1.91 ms`).
-  7. **Hallazgo XAI (*Causal Confusion*):** Auditoría exacta $|\partial \omega / \partial x|$ (`88.7% prev_v/w`, prueba contrafactual `172.3×`) + alternancia entre `fig6` y vídeo 60 FPS.
-  8. **Conclusiones & Líneas Futuras:** Propuestas conectadas a Tema 5 (*DAgger*, supresión de inercia previa, *sim-to-real*) y modal discreto Q&A (`A`).
+### 11. [Presentación Académica en 8 Diapositivas](presentation_studio.html)
+- Aplicación web local autocontenida (**zero CORS**, `docs/presentation_studio.html`, `8` diapositivas, `←/→` o `1–8`, `P` guía ponentes, `A` anexos Q&A):
+  1. **Portada:** Síntesis Opción 2 (Imitación), `100%` en `8×8`, `4/4` complejos Gen 5, `0` colisiones.
+  2. **Motivación & Formulación (Tema 5):** Vector `40D`, salida `(v, ω)`, pérdida ponderada y límites de mapeo.
+  3. **Arquitectura Conceptual ROS 2:** Pipeline Offline (Nav2/DAgger -> PyTorch) y Online (`/scan`, `/odom` -> `Policy1DCNN` / `Gen 5` -> `SafetyMonitor`).
+  4. **Datos & Evolución (`MLP → CNN 1D → GRU → Spatial → CognitiveCNN`):** Con `fig1` y `fig2`.
+  5. **Demostración Conducción Autónomas (`60 FPS`):** Vídeo hero + resultados en entorno inédito (`fig3`).
+  6. **Frontera en Laberintos y Trampas en U (`18×14 m`):** Reactivos vs `Gen 5 CognitiveCNN` + explorador 2D/3D Gazebo.
+  7. **Hallazgo XAI (*Causal Confusion*):** Auditoría `|∂ω/∂x|` tras mitigar con DAgger + *State Dropout* (`fig6` y vídeo 60 FPS).
+  8. **Conclusiones, Trabajo Futuro y Q&A (`A`):** Tabla comparativa completa de los `6` controladores.
 
-### 11. [Radiografía XAI & Diagnóstico Causal Confusion](figures/fig6_xai_causal_confusion.png) + [Vídeo Neuronal 60 FPS](figures/robot_xai_neural_brain.mp4)
-- **Auditoría empírica PyTorch Autograd Exacta** (`scripts/reporting/evaluate_xai_causality.py`, `8,258` muestras ID + `1,880` OOD):
-  - **Aceleración Real CPU:** `Policy1DCNN` en **`0.196 ms`** (`5,099 Hz`, **`183×`** frente a `35.90 ms` de Nav2) y `PolicyMLP` en **`0.091 ms`** (`11,001 Hz`).
-  - **Atribución Exacta sobre $\omega$:** La red `1D-CNN` concentra el **`88.7%`** de su gradiente en la inercia previa (`prev_v`: `3.3%`, **`prev_w`: `85.4%`**) frente a solo **`10.2%`** en los 36 rayos LiDAR y **`1.0%`** en meta (vs `46.1%` LiDAR / `51.9%` inercia en `PolicyMLP`).
-  - **Prueba Contrafactual Directa (`172.3×` Causal Dominance Ratio):** Invertir `prev_w → -prev_w` altera el giro en $|\Delta\omega| = 0.814$ rad/s (**`100.0%`** inversión de signo), mientras bloquear el frente con un obstáculo a `0.28 m` produce solo $|\Delta\omega| = 0.005$ rad/s, demostrando científicamente por qué la supervisión de `SafetyMonitor` + respaldo híbrido A\*/DWA es obligatoria en bucle cerrado.
-- **Vídeo XAI `1920×1080 @ 60 FPS` (`17.5 s`, `1,050` frames):** [`robot_xai_neural_brain.mp4`](figures/robot_xai_neural_brain.mp4) | preview [`robot_xai_neural_brain.gif`](figures/robot_xai_neural_brain.gif) combinando Gazebo 3D Chase-Cam, zoom local LiDAR, radar polar de saliencia comparativo CNN vs MLP y barras causales en tiempo real.
+### 12. [Radiografía XAI Post-Mitigación](figures/fig6_xai_causal_confusion.png) + [Vídeo Neuronal 60 FPS](figures/robot_xai_neural_brain.mp4)
+- **Auditoría empírica PyTorch Autograd Exacta** (`scripts/reporting/evaluate_xai_causality.py`, `34,855` muestras ID `fair_local_dwa_nav.npz` + `1,880` OOD `extreme_gauntlet_nav2.npz`):
+  - **Inferencia Pura PyTorch CPU:** `Policy1DCNN` en **`0.256 ms` (`3,907 Hz`)** y `PolicyMLP` en **`0.093 ms` (`10,772 Hz`)**.
+  - **Atribución Causal sobre $\omega$ tras Corrección (DAgger + *State Dropout* 0.85):** **`59.6%` LiDAR + `33.6%` Meta = `93.2%` en sensores**, reduciendo la inercia previa `prev_v/w` al **`6.8%`** (`ratio contrafactual = 1.5×`).
+- **Vídeo XAI `1920×1080 @ 60 FPS` (`17.5 s`, `1,050` frames):** [`robot_xai_neural_brain.mp4`](figures/robot_xai_neural_brain.mp4) | preview [`robot_xai_neural_brain.gif`](figures/robot_xai_neural_brain.gif).
+
+### 13. Informes Técnicos Verificables
+- Benchmark oficial `unseen` + complejos: [`docs/benchmark_report.md`](benchmark_report.md)
+- Progresión iterativa `Iter 0 → Iter 13` (Gen 1 → Gen 5): [`docs/optimization_progression.md`](optimization_progression.md)
+- Análisis estadístico `100` eps + ruido Sim-to-Real + ablaciones: [`docs/deep_analysis_report.md`](deep_analysis_report.md)
 
 ---
 
 ## 🛠️ Reproducibilidad
 
-Para regenerar los 4 mundos complejos (`SDF`, `PGM/YAML` y trayectorias `.npz`):
+Para regenerar benchmark `Gen 1..5`, análisis profundo `fig7` (`100` eps + ruido), auditoría XAI (`fig6`), figuras (`fig1–fig5`), vídeo hero 60 FPS, `presentation_studio.html` y cuaderno:
 ```bash
-python3 src/benchmark/multi_complex_worlds.py
-```
-
-Para capturar los pares de vistas reales 3D en Gazebo Harmonic (`Ogre2 EGL` headless dentro del contenedor Docker; añadir `--num-frames 1380 --out-dir /dev/shm/gz_frames_60fps --ext jpg --parallel` para generar caché HD de 60 FPS):
-```bash
-docker exec robotica_inteligente_grado env -u DISPLAY bash -c \
-  "source /opt/ros/jazzy/setup.bash && python3 /home/developer/p2/scripts/rendering/render_gazebo_views.py --num-frames 1380 --out-dir /dev/shm/gz_frames_60fps --ext jpg --parallel"
-```
-
-Para regenerar las evidencias empíricas híbridas (2D + Gazebo 3D, MP4, GIF y Timelapse):
-```bash
-python3 scripts/rendering/generate_empirical_visualizations.py
-```
-
-Para regenerar las figuras estadísticas:
-```bash
-python3 scripts/reporting/generate_visual_assets.py
-```
-
-Para regenerar auditoría XAI (`fig6`), `data/analysis/studio_data.json`, vídeo `robot_xai_neural_brain.mp4` y `docs/presentation_studio.html`:
-```bash
+python3 src/benchmark/evaluator.py --episodes 20
+python3 scripts/reporting/perf_benchmark.py
+python3 scripts/reporting/deep_analysis.py
 python3 scripts/reporting/evaluate_xai_causality.py
-python3 scripts/rendering/generate_xai_brain_video.py
+python3 scripts/reporting/generate_visual_assets.py
+python3 scripts/rendering/generate_il_demo_video.py
 python3 scripts/reporting/build_presentation_studio.py
-```
-
-Para ejecutar el cuaderno interactivo de validación:
-```bash
 python3 scripts/reporting/create_validation_notebook.py
 ```

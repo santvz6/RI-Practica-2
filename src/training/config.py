@@ -3,7 +3,6 @@ Configuración e hiperparámetros de entrenamiento para Imitation Learning.
 """
 
 from dataclasses import dataclass
-from typing import Optional
 import torch
 
 

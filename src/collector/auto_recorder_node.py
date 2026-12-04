@@ -26,7 +26,7 @@ from rclpy.node import Node
 from rclpy.qos import QoSHistoryPolicy, QoSProfile, QoSReliabilityPolicy
 
 from action_msgs.msg import GoalStatus
-from geometry_msgs.msg import Point, PoseStamped, Quaternion, Twist
+from geometry_msgs.msg import Point, Quaternion, Twist
 try:
     from geometry_msgs.msg import TwistStamped
 except ImportError:

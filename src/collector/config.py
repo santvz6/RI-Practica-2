@@ -2,7 +2,7 @@
 Configuración centralizada para la recolección de datos de Imitation Learning.
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Tuple
 
 

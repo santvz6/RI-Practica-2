@@ -34,6 +34,11 @@ def generate_launch_description():
         default_value="true",
         description="Activar monitor de seguridad reflexivo ante colisiones inminentes.",
     )
+    cognitive_arg = DeclareLaunchArgument(
+        "cognitive_map",
+        default_value="false",
+        description="Activar navegador cognitivo Gen 5 (mapa online vacio en t=0 sin mapa previo).",
+    )
 
     nav_node = Node(
         package=None,
@@ -46,6 +51,7 @@ def generate_launch_description():
             "rate_hz": LaunchConfiguration("rate_hz"),
             "goal_tolerance": LaunchConfiguration("goal_tolerance"),
             "enable_safety": LaunchConfiguration("enable_safety"),
+            "cognitive_map": LaunchConfiguration("cognitive_map"),
         }],
     )
 
@@ -54,5 +60,6 @@ def generate_launch_description():
         rate_arg,
         tolerance_arg,
         safety_arg,
+        cognitive_arg,
         nav_node,
     ])

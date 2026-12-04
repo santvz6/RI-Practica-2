@@ -1,0 +1,2194 @@
+{
+  "benchmark_100ep": {
+    "dwa_local": {
+      "label": "DWA Local",
+      "params": 0,
+      "episodes": 100,
+      "success_count": 92,
+      "collision_count": 0,
+      "timeout_count": 8,
+      "success_rate_pct": 92.0,
+      "wilson_ci95_low": 85.0,
+      "wilson_ci95_high": 95.89,
+      "mean_path_efficiency": 0.969,
+      "mean_min_clearance_m": 0.369,
+      "latency_p50_ms": 0.2703,
+      "latency_ep_p95_ms": 0.2944,
+      "latency_step_p95_ms": 0.4127
+    },
+    "mlp": {
+      "label": "Gen 1 \u00b7 PolicyMLP",
+      "params": 30658,
+      "episodes": 100,
+      "success_count": 97,
+      "collision_count": 0,
+      "timeout_count": 3,
+      "success_rate_pct": 97.0,
+      "wilson_ci95_low": 91.55,
+      "wilson_ci95_high": 98.97,
+      "mean_path_efficiency": 0.948,
+      "mean_min_clearance_m": 0.422,
+      "latency_p50_ms": 0.3584,
+      "latency_ep_p95_ms": 0.393,
+      "latency_step_p95_ms": 0.5591
+    },
+    "cnn": {
+      "label": "Gen 2 \u00b7 Policy1DCNN",
+      "params": 81154,
+      "episodes": 100,
+      "success_count": 98,
+      "collision_count": 0,
+      "timeout_count": 2,
+      "success_rate_pct": 98.0,
+      "wilson_ci95_low": 93.0,
+      "wilson_ci95_high": 99.45,
+      "mean_path_efficiency": 0.963,
+      "mean_min_clearance_m": 0.406,
+      "latency_p50_ms": 0.554,
+      "latency_ep_p95_ms": 0.6768,
+      "latency_step_p95_ms": 0.9461
+    },
+    "gru": {
+      "label": "Gen 3 \u00b7 PolicyGRU",
+      "params": 242210,
+      "episodes": 100,
+      "success_count": 98,
+      "collision_count": 0,
+      "timeout_count": 2,
+      "success_rate_pct": 98.0,
+      "wilson_ci95_low": 93.0,
+      "wilson_ci95_high": 99.45,
+      "mean_path_efficiency": 0.942,
+      "mean_min_clearance_m": 0.403,
+      "latency_p50_ms": 0.7332,
+      "latency_ep_p95_ms": 0.8593,
+      "latency_step_p95_ms": 1.2272
+    },
+    "spatial": {
+      "label": "Gen 4 \u00b7 SpatialIL",
+      "params": 329666,
+      "episodes": 100,
+      "success_count": 85,
+      "collision_count": 0,
+      "timeout_count": 15,
+      "success_rate_pct": 85.0,
+      "wilson_ci95_low": 76.72,
+      "wilson_ci95_high": 90.69,
+      "mean_path_efficiency": 0.931,
+      "mean_min_clearance_m": 0.416,
+      "latency_p50_ms": 1.0204,
+      "latency_ep_p95_ms": 1.3265,
+      "latency_step_p95_ms": 1.9942
+    },
+    "cognitive_cnn": {
+      "label": "Gen 5 \u00b7 CognitiveCNN",
+      "params": 81154,
+      "episodes": 100,
+      "success_count": 98,
+      "collision_count": 0,
+      "timeout_count": 2,
+      "success_rate_pct": 98.0,
+      "wilson_ci95_low": 93.0,
+      "wilson_ci95_high": 99.45,
+      "mean_path_efficiency": 0.935,
+      "mean_min_clearance_m": 0.441,
+      "latency_p50_ms": 0.7457,
+      "latency_ep_p95_ms": 0.812,
+      "latency_step_p95_ms": 2.18
+    }
+  },
+  "robustness": {
+    "profiles": [
+      {
+        "key": "nominal",
+        "label": "Nominal (\u03c3=0)"
+      },
+      {
+        "key": "lidar_15mm",
+        "label": "Ruido \u03c3=1.5 cm"
+      },
+      {
+        "key": "lidar_30mm",
+        "label": "Ruido \u03c3=3.0 cm"
+      },
+      {
+        "key": "lidar_60mm",
+        "label": "Ruido \u03c3=6.0 cm"
+      },
+      {
+        "key": "dropout_15",
+        "label": "\u03c3=1.5 cm + 15% Dropout"
+      }
+    ],
+    "ood_40ep": {
+      "dwa_local": {
+        "nominal": {
+          "profile_label": "Nominal (\u03c3=0)",
+          "episodes": 40,
+          "success_rate_pct": 92.5,
+          "collision_count": 0
+        },
+        "lidar_15mm": {
+          "profile_label": "Ruido \u03c3=1.5 cm",
+          "episodes": 40,
+          "success_rate_pct": 92.5,
+          "collision_count": 0
+        },
+        "lidar_30mm": {
+          "profile_label": "Ruido \u03c3=3.0 cm",
+          "episodes": 40,
+          "success_rate_pct": 92.5,
+          "collision_count": 0
+        },
+        "lidar_60mm": {
+          "profile_label": "Ruido \u03c3=6.0 cm",
+          "episodes": 40,
+          "success_rate_pct": 80.0,
+          "collision_count": 0
+        },
+        "dropout_15": {
+          "profile_label": "\u03c3=1.5 cm + 15% Dropout",
+          "episodes": 40,
+          "success_rate_pct": 92.5,
+          "collision_count": 0
+        }
+      },
+      "mlp": {
+        "nominal": {
+          "profile_label": "Nominal (\u03c3=0)",
+          "episodes": 40,
+          "success_rate_pct": 97.5,
+          "collision_count": 0
+        },
+        "lidar_15mm": {
+          "profile_label": "Ruido \u03c3=1.5 cm",
+          "episodes": 40,
+          "success_rate_pct": 97.5,
+          "collision_count": 0
+        },
+        "lidar_30mm": {
+          "profile_label": "Ruido \u03c3=3.0 cm",
+          "episodes": 40,
+          "success_rate_pct": 97.5,
+          "collision_count": 0
+        },
+        "lidar_60mm": {
+          "profile_label": "Ruido \u03c3=6.0 cm",
+          "episodes": 40,
+          "success_rate_pct": 97.5,
+          "collision_count": 0
+        },
+        "dropout_15": {
+          "profile_label": "\u03c3=1.5 cm + 15% Dropout",
+          "episodes": 40,
+          "success_rate_pct": 97.5,
+          "collision_count": 0
+        }
+      },
+      "cnn": {
+        "nominal": {
+          "profile_label": "Nominal (\u03c3=0)",
+          "episodes": 40,
+          "success_rate_pct": 100.0,
+          "collision_count": 0
+        },
+        "lidar_15mm": {
+          "profile_label": "Ruido \u03c3=1.5 cm",
+          "episodes": 40,
+          "success_rate_pct": 100.0,
+          "collision_count": 0
+        },
+        "lidar_30mm": {
+          "profile_label": "Ruido \u03c3=3.0 cm",
+          "episodes": 40,
+          "success_rate_pct": 100.0,
+          "collision_count": 0
+        },
+        "lidar_60mm": {
+          "profile_label": "Ruido \u03c3=6.0 cm",
+          "episodes": 40,
+          "success_rate_pct": 100.0,
+          "collision_count": 0
+        },
+        "dropout_15": {
+          "profile_label": "\u03c3=1.5 cm + 15% Dropout",
+          "episodes": 40,
+          "success_rate_pct": 100.0,
+          "collision_count": 0
+        }
+      },
+      "gru": {
+        "nominal": {
+          "profile_label": "Nominal (\u03c3=0)",
+          "episodes": 40,
+          "success_rate_pct": 97.5,
+          "collision_count": 0
+        },
+        "lidar_15mm": {
+          "profile_label": "Ruido \u03c3=1.5 cm",
+          "episodes": 40,
+          "success_rate_pct": 97.5,
+          "collision_count": 0
+        },
+        "lidar_30mm": {
+          "profile_label": "Ruido \u03c3=3.0 cm",
+          "episodes": 40,
+          "success_rate_pct": 95.0,
+          "collision_count": 0
+        },
+        "lidar_60mm": {
+          "profile_label": "Ruido \u03c3=6.0 cm",
+          "episodes": 40,
+          "success_rate_pct": 97.5,
+          "collision_count": 0
+        },
+        "dropout_15": {
+          "profile_label": "\u03c3=1.5 cm + 15% Dropout",
+          "episodes": 40,
+          "success_rate_pct": 97.5,
+          "collision_count": 0
+        }
+      },
+      "spatial": {
+        "nominal": {
+          "profile_label": "Nominal (\u03c3=0)",
+          "episodes": 40,
+          "success_rate_pct": 80.0,
+          "collision_count": 0
+        },
+        "lidar_15mm": {
+          "profile_label": "Ruido \u03c3=1.5 cm",
+          "episodes": 40,
+          "success_rate_pct": 82.5,
+          "collision_count": 0
+        },
+        "lidar_30mm": {
+          "profile_label": "Ruido \u03c3=3.0 cm",
+          "episodes": 40,
+          "success_rate_pct": 85.0,
+          "collision_count": 0
+        },
+        "lidar_60mm": {
+          "profile_label": "Ruido \u03c3=6.0 cm",
+          "episodes": 40,
+          "success_rate_pct": 87.5,
+          "collision_count": 0
+        },
+        "dropout_15": {
+          "profile_label": "\u03c3=1.5 cm + 15% Dropout",
+          "episodes": 40,
+          "success_rate_pct": 80.0,
+          "collision_count": 0
+        }
+      },
+      "cognitive_cnn": {
+        "nominal": {
+          "profile_label": "Nominal (\u03c3=0)",
+          "episodes": 40,
+          "success_rate_pct": 97.5,
+          "collision_count": 0
+        },
+        "lidar_15mm": {
+          "profile_label": "Ruido \u03c3=1.5 cm",
+          "episodes": 40,
+          "success_rate_pct": 92.5,
+          "collision_count": 0
+        },
+        "lidar_30mm": {
+          "profile_label": "Ruido \u03c3=3.0 cm",
+          "episodes": 40,
+          "success_rate_pct": 92.5,
+          "collision_count": 0
+        },
+        "lidar_60mm": {
+          "profile_label": "Ruido \u03c3=6.0 cm",
+          "episodes": 40,
+          "success_rate_pct": 87.5,
+          "collision_count": 0
+        },
+        "dropout_15": {
+          "profile_label": "\u03c3=1.5 cm + 15% Dropout",
+          "episodes": 40,
+          "success_rate_pct": 95.0,
+          "collision_count": 0
+        }
+      }
+    },
+    "utrap_gen5": {
+      "nominal": {
+        "profile_label": "Nominal (\u03c3=0)",
+        "outcome": "SUCCESS",
+        "steps": 1188,
+        "path_length_m": 31.1,
+        "min_clearance_m": 0.235
+      },
+      "lidar_15mm": {
+        "profile_label": "Ruido \u03c3=1.5 cm",
+        "outcome": "SUCCESS",
+        "steps": 1175,
+        "path_length_m": 31.07,
+        "min_clearance_m": 0.24
+      },
+      "lidar_30mm": {
+        "profile_label": "Ruido \u03c3=3.0 cm",
+        "outcome": "SUCCESS",
+        "steps": 1203,
+        "path_length_m": 31.08,
+        "min_clearance_m": 0.233
+      },
+      "lidar_60mm": {
+        "profile_label": "Ruido \u03c3=6.0 cm",
+        "outcome": "SUCCESS",
+        "steps": 1194,
+        "path_length_m": 31.11,
+        "min_clearance_m": 0.279
+      },
+      "dropout_15": {
+        "profile_label": "\u03c3=1.5 cm + 15% Dropout",
+        "outcome": "SUCCESS",
+        "steps": 1195,
+        "path_length_m": 31.01,
+        "min_clearance_m": 0.238
+      }
+    }
+  },
+  "gen5_deep": {
+    "complex_worlds": {
+      "warehouse_u_traps": {
+        "title": "Almac\u00e9n Trampas en U",
+        "outcome": "SUCCESS",
+        "steps": 1188,
+        "gen5_path_m": 31.1,
+        "oracle_astar_path_m": 32.74,
+        "optimality_ratio": 0.95,
+        "initial_cells": 0,
+        "final_discovered_cells": 769,
+        "mean_latency_ms": 1.076,
+        "discovery_curve": [
+          [
+            0.0,
+            0
+          ],
+          [
+            0.12,
+            73
+          ],
+          [
+            0.22,
+            74
+          ],
+          [
+            0.35,
+            78
+          ],
+          [
+            0.71,
+            91
+          ],
+          [
+            1.28,
+            98
+          ],
+          [
+            1.89,
+            107
+          ],
+          [
+            2.48,
+            121
+          ],
+          [
+            3.06,
+            142
+          ],
+          [
+            3.63,
+            152
+          ],
+          [
+            4.22,
+            165
+          ],
+          [
+            4.81,
+            178
+          ],
+          [
+            5.37,
+            196
+          ],
+          [
+            5.74,
+            206
+          ],
+          [
+            5.95,
+            207
+          ],
+          [
+            6.13,
+            207
+          ],
+          [
+            6.35,
+            226
+          ],
+          [
+            6.62,
+            231
+          ],
+          [
+            7.22,
+            247
+          ],
+          [
+            7.83,
+            262
+          ],
+          [
+            8.43,
+            268
+          ],
+          [
+            9.04,
+            278
+          ],
+          [
+            9.64,
+            291
+          ],
+          [
+            10.25,
+            307
+          ],
+          [
+            10.86,
+            316
+          ],
+          [
+            11.46,
+            328
+          ],
+          [
+            12.07,
+            352
+          ],
+          [
+            12.67,
+            376
+          ],
+          [
+            13.28,
+            393
+          ],
+          [
+            13.88,
+            405
+          ],
+          [
+            14.46,
+            435
+          ],
+          [
+            15.06,
+            458
+          ],
+          [
+            15.66,
+            472
+          ],
+          [
+            16.27,
+            478
+          ],
+          [
+            16.86,
+            488
+          ],
+          [
+            17.45,
+            506
+          ],
+          [
+            17.99,
+            521
+          ],
+          [
+            18.36,
+            528
+          ],
+          [
+            18.82,
+            539
+          ],
+          [
+            19.35,
+            561
+          ],
+          [
+            19.95,
+            576
+          ],
+          [
+            20.55,
+            580
+          ],
+          [
+            21.15,
+            584
+          ],
+          [
+            21.75,
+            588
+          ],
+          [
+            22.35,
+            592
+          ],
+          [
+            22.9,
+            607
+          ],
+          [
+            23.48,
+            620
+          ],
+          [
+            24.08,
+            632
+          ],
+          [
+            24.65,
+            645
+          ],
+          [
+            25.14,
+            661
+          ],
+          [
+            25.68,
+            682
+          ],
+          [
+            26.21,
+            708
+          ],
+          [
+            26.8,
+            714
+          ],
+          [
+            27.4,
+            719
+          ],
+          [
+            27.99,
+            729
+          ],
+          [
+            28.58,
+            742
+          ],
+          [
+            29.17,
+            749
+          ],
+          [
+            29.77,
+            767
+          ],
+          [
+            30.37,
+            768
+          ],
+          [
+            30.93,
+            769
+          ],
+          [
+            31.1,
+            769
+          ]
+        ]
+      },
+      "asteroid_slalom": {
+        "title": "Arrecife Asteroides OOD",
+        "outcome": "SUCCESS",
+        "steps": 1371,
+        "gen5_path_m": 39.01,
+        "oracle_astar_path_m": 35.44,
+        "optimality_ratio": 1.101,
+        "initial_cells": 0,
+        "final_discovered_cells": 973,
+        "mean_latency_ms": 1.236,
+        "discovery_curve": [
+          [
+            0.0,
+            0
+          ],
+          [
+            0.45,
+            98
+          ],
+          [
+            1.05,
+            107
+          ],
+          [
+            1.62,
+            113
+          ],
+          [
+            2.2,
+            117
+          ],
+          [
+            2.8,
+            127
+          ],
+          [
+            3.4,
+            138
+          ],
+          [
+            4.01,
+            152
+          ],
+          [
+            4.61,
+            175
+          ],
+          [
+            5.22,
+            184
+          ],
+          [
+            5.82,
+            196
+          ],
+          [
+            6.4,
+            212
+          ],
+          [
+            6.99,
+            217
+          ],
+          [
+            7.58,
+            227
+          ],
+          [
+            8.17,
+            238
+          ],
+          [
+            8.77,
+            257
+          ],
+          [
+            9.37,
+            265
+          ],
+          [
+            9.97,
+            266
+          ],
+          [
+            10.41,
+            292
+          ],
+          [
+            10.91,
+            305
+          ],
+          [
+            11.32,
+            325
+          ],
+          [
+            11.91,
+            352
+          ],
+          [
+            12.51,
+            364
+          ],
+          [
+            13.12,
+            389
+          ],
+          [
+            13.72,
+            406
+          ],
+          [
+            14.32,
+            409
+          ],
+          [
+            14.91,
+            419
+          ],
+          [
+            15.49,
+            429
+          ],
+          [
+            16.08,
+            447
+          ],
+          [
+            16.67,
+            458
+          ],
+          [
+            17.24,
+            470
+          ],
+          [
+            17.83,
+            472
+          ],
+          [
+            18.22,
+            487
+          ],
+          [
+            18.8,
+            509
+          ],
+          [
+            19.4,
+            539
+          ],
+          [
+            19.97,
+            561
+          ],
+          [
+            20.1,
+            565
+          ],
+          [
+            20.31,
+            566
+          ],
+          [
+            20.86,
+            570
+          ],
+          [
+            21.43,
+            582
+          ],
+          [
+            22.02,
+            592
+          ],
+          [
+            22.61,
+            598
+          ],
+          [
+            23.21,
+            599
+          ],
+          [
+            23.81,
+            605
+          ],
+          [
+            24.39,
+            621
+          ],
+          [
+            24.97,
+            646
+          ],
+          [
+            25.57,
+            663
+          ],
+          [
+            26.17,
+            687
+          ],
+          [
+            26.78,
+            694
+          ],
+          [
+            27.38,
+            707
+          ],
+          [
+            27.98,
+            722
+          ],
+          [
+            28.57,
+            731
+          ],
+          [
+            29.16,
+            742
+          ],
+          [
+            29.74,
+            753
+          ],
+          [
+            30.33,
+            758
+          ],
+          [
+            30.93,
+            778
+          ],
+          [
+            31.53,
+            808
+          ],
+          [
+            32.13,
+            814
+          ],
+          [
+            32.72,
+            835
+          ],
+          [
+            33.32,
+            850
+          ],
+          [
+            33.92,
+            868
+          ],
+          [
+            34.53,
+            878
+          ],
+          [
+            35.14,
+            890
+          ],
+          [
+            35.74,
+            900
+          ],
+          [
+            36.34,
+            906
+          ],
+          [
+            36.93,
+            916
+          ],
+          [
+            37.52,
+            925
+          ],
+          [
+            38.12,
+            954
+          ],
+          [
+            38.73,
+            971
+          ],
+          [
+            39.01,
+            973
+          ]
+        ]
+      },
+      "extreme_gauntlet": {
+        "title": "Chicane Log\u00edstica",
+        "outcome": "SUCCESS",
+        "steps": 2713,
+        "gen5_path_m": 59.57,
+        "oracle_astar_path_m": 52.75,
+        "optimality_ratio": 1.129,
+        "initial_cells": 0,
+        "final_discovered_cells": 1291,
+        "mean_latency_ms": 1.275,
+        "discovery_curve": [
+          [
+            0.0,
+            0
+          ],
+          [
+            0.58,
+            90
+          ],
+          [
+            1.18,
+            105
+          ],
+          [
+            1.77,
+            110
+          ],
+          [
+            2.35,
+            119
+          ],
+          [
+            2.95,
+            134
+          ],
+          [
+            3.55,
+            143
+          ],
+          [
+            4.14,
+            156
+          ],
+          [
+            4.74,
+            168
+          ],
+          [
+            5.35,
+            182
+          ],
+          [
+            5.95,
+            186
+          ],
+          [
+            6.53,
+            195
+          ],
+          [
+            7.13,
+            202
+          ],
+          [
+            7.73,
+            214
+          ],
+          [
+            8.33,
+            221
+          ],
+          [
+            8.92,
+            247
+          ],
+          [
+            9.51,
+            260
+          ],
+          [
+            10.1,
+            274
+          ],
+          [
+            10.7,
+            295
+          ],
+          [
+            11.29,
+            311
+          ],
+          [
+            11.87,
+            335
+          ],
+          [
+            12.34,
+            344
+          ],
+          [
+            12.61,
+            349
+          ],
+          [
+            13.16,
+            361
+          ],
+          [
+            13.32,
+            365
+          ],
+          [
+            13.41,
+            367
+          ],
+          [
+            13.51,
+            368
+          ],
+          [
+            13.95,
+            368
+          ],
+          [
+            14.52,
+            387
+          ],
+          [
+            14.81,
+            392
+          ],
+          [
+            14.95,
+            392
+          ],
+          [
+            15.29,
+            392
+          ],
+          [
+            15.7,
+            392
+          ],
+          [
+            16.23,
+            392
+          ],
+          [
+            16.76,
+            395
+          ],
+          [
+            17.14,
+            402
+          ],
+          [
+            17.32,
+            405
+          ],
+          [
+            17.49,
+            417
+          ],
+          [
+            17.67,
+            418
+          ],
+          [
+            18.06,
+            423
+          ],
+          [
+            18.65,
+            430
+          ],
+          [
+            19.25,
+            442
+          ],
+          [
+            19.85,
+            453
+          ],
+          [
+            20.41,
+            462
+          ],
+          [
+            20.89,
+            472
+          ],
+          [
+            21.12,
+            477
+          ],
+          [
+            21.35,
+            483
+          ],
+          [
+            21.61,
+            489
+          ],
+          [
+            22.03,
+            502
+          ],
+          [
+            22.64,
+            529
+          ],
+          [
+            23.25,
+            538
+          ],
+          [
+            23.81,
+            558
+          ],
+          [
+            24.32,
+            602
+          ],
+          [
+            24.88,
+            618
+          ],
+          [
+            25.44,
+            635
+          ],
+          [
+            26.02,
+            643
+          ],
+          [
+            26.37,
+            649
+          ],
+          [
+            26.52,
+            653
+          ],
+          [
+            26.63,
+            656
+          ],
+          [
+            26.72,
+            657
+          ],
+          [
+            26.82,
+            658
+          ],
+          [
+            27.01,
+            662
+          ],
+          [
+            27.19,
+            665
+          ],
+          [
+            27.56,
+            669
+          ],
+          [
+            28.13,
+            678
+          ],
+          [
+            28.69,
+            691
+          ],
+          [
+            28.96,
+            691
+          ],
+          [
+            29.08,
+            691
+          ],
+          [
+            29.19,
+            691
+          ],
+          [
+            29.31,
+            691
+          ],
+          [
+            29.55,
+            694
+          ],
+          [
+            29.73,
+            707
+          ],
+          [
+            29.93,
+            716
+          ],
+          [
+            30.28,
+            722
+          ],
+          [
+            30.89,
+            734
+          ],
+          [
+            31.47,
+            750
+          ],
+          [
+            31.89,
+            764
+          ],
+          [
+            32.41,
+            777
+          ],
+          [
+            32.95,
+            788
+          ],
+          [
+            33.56,
+            811
+          ],
+          [
+            34.17,
+            822
+          ],
+          [
+            34.61,
+            835
+          ],
+          [
+            35.21,
+            872
+          ],
+          [
+            35.81,
+            889
+          ],
+          [
+            36.39,
+            898
+          ],
+          [
+            36.91,
+            903
+          ],
+          [
+            37.15,
+            905
+          ],
+          [
+            37.26,
+            908
+          ],
+          [
+            37.38,
+            913
+          ],
+          [
+            37.46,
+            914
+          ],
+          [
+            37.48,
+            914
+          ],
+          [
+            37.7,
+            914
+          ],
+          [
+            37.96,
+            914
+          ],
+          [
+            38.28,
+            914
+          ],
+          [
+            38.34,
+            914
+          ],
+          [
+            38.58,
+            914
+          ],
+          [
+            38.9,
+            914
+          ],
+          [
+            39.13,
+            914
+          ],
+          [
+            39.39,
+            914
+          ],
+          [
+            39.88,
+            919
+          ],
+          [
+            40.07,
+            929
+          ],
+          [
+            40.32,
+            930
+          ],
+          [
+            40.69,
+            930
+          ],
+          [
+            41.26,
+            931
+          ],
+          [
+            41.85,
+            940
+          ],
+          [
+            42.38,
+            948
+          ],
+          [
+            42.75,
+            954
+          ],
+          [
+            43.33,
+            968
+          ],
+          [
+            43.93,
+            975
+          ],
+          [
+            44.52,
+            977
+          ],
+          [
+            44.95,
+            978
+          ],
+          [
+            45.13,
+            980
+          ],
+          [
+            45.68,
+            999
+          ],
+          [
+            46.29,
+            1016
+          ],
+          [
+            46.89,
+            1028
+          ],
+          [
+            47.46,
+            1043
+          ],
+          [
+            48.06,
+            1057
+          ],
+          [
+            48.66,
+            1075
+          ],
+          [
+            49.27,
+            1089
+          ],
+          [
+            49.87,
+            1105
+          ],
+          [
+            50.48,
+            1123
+          ],
+          [
+            51.08,
+            1135
+          ],
+          [
+            51.67,
+            1141
+          ],
+          [
+            52.18,
+            1145
+          ],
+          [
+            52.77,
+            1162
+          ],
+          [
+            53.37,
+            1172
+          ],
+          [
+            53.98,
+            1191
+          ],
+          [
+            54.59,
+            1204
+          ],
+          [
+            55.19,
+            1209
+          ],
+          [
+            55.79,
+            1214
+          ],
+          [
+            56.37,
+            1222
+          ],
+          [
+            56.86,
+            1238
+          ],
+          [
+            57.46,
+            1245
+          ],
+          [
+            58.06,
+            1265
+          ],
+          [
+            58.67,
+            1282
+          ],
+          [
+            59.25,
+            1288
+          ],
+          [
+            59.57,
+            1291
+          ]
+        ]
+      },
+      "spiral_labyrinth": {
+        "title": "Laberinto Espiral",
+        "outcome": "SUCCESS",
+        "steps": 3103,
+        "gen5_path_m": 84.81,
+        "oracle_astar_path_m": 84.98,
+        "optimality_ratio": 0.998,
+        "initial_cells": 0,
+        "final_discovered_cells": 1603,
+        "mean_latency_ms": 1.066,
+        "discovery_curve": [
+          [
+            0.0,
+            0
+          ],
+          [
+            0.6,
+            77
+          ],
+          [
+            1.17,
+            88
+          ],
+          [
+            1.53,
+            101
+          ],
+          [
+            2.1,
+            121
+          ],
+          [
+            2.7,
+            133
+          ],
+          [
+            3.3,
+            142
+          ],
+          [
+            3.91,
+            146
+          ],
+          [
+            4.49,
+            152
+          ],
+          [
+            5.08,
+            173
+          ],
+          [
+            5.69,
+            189
+          ],
+          [
+            6.29,
+            195
+          ],
+          [
+            6.89,
+            199
+          ],
+          [
+            7.49,
+            214
+          ],
+          [
+            8.08,
+            232
+          ],
+          [
+            8.69,
+            237
+          ],
+          [
+            9.29,
+            243
+          ],
+          [
+            9.9,
+            250
+          ],
+          [
+            10.5,
+            270
+          ],
+          [
+            11.09,
+            280
+          ],
+          [
+            11.41,
+            285
+          ],
+          [
+            11.53,
+            285
+          ],
+          [
+            11.62,
+            285
+          ],
+          [
+            11.68,
+            286
+          ],
+          [
+            11.74,
+            286
+          ],
+          [
+            11.97,
+            291
+          ],
+          [
+            12.56,
+            295
+          ],
+          [
+            13.15,
+            300
+          ],
+          [
+            13.74,
+            303
+          ],
+          [
+            14.34,
+            326
+          ],
+          [
+            14.95,
+            343
+          ],
+          [
+            15.55,
+            362
+          ],
+          [
+            16.14,
+            368
+          ],
+          [
+            16.74,
+            373
+          ],
+          [
+            17.33,
+            382
+          ],
+          [
+            17.89,
+            394
+          ],
+          [
+            18.47,
+            405
+          ],
+          [
+            19.07,
+            413
+          ],
+          [
+            19.67,
+            419
+          ],
+          [
+            20.27,
+            432
+          ],
+          [
+            20.85,
+            449
+          ],
+          [
+            21.2,
+            454
+          ],
+          [
+            21.31,
+            454
+          ],
+          [
+            21.43,
+            455
+          ],
+          [
+            21.53,
+            456
+          ],
+          [
+            21.71,
+            462
+          ],
+          [
+            22.26,
+            465
+          ],
+          [
+            22.86,
+            469
+          ],
+          [
+            23.46,
+            484
+          ],
+          [
+            24.06,
+            499
+          ],
+          [
+            24.66,
+            504
+          ],
+          [
+            25.27,
+            512
+          ],
+          [
+            25.88,
+            525
+          ],
+          [
+            26.48,
+            539
+          ],
+          [
+            27.08,
+            567
+          ],
+          [
+            27.68,
+            573
+          ],
+          [
+            28.28,
+            579
+          ],
+          [
+            28.87,
+            597
+          ],
+          [
+            29.47,
+            606
+          ],
+          [
+            30.08,
+            616
+          ],
+          [
+            30.68,
+            621
+          ],
+          [
+            31.28,
+            631
+          ],
+          [
+            31.86,
+            635
+          ],
+          [
+            32.43,
+            653
+          ],
+          [
+            33.02,
+            668
+          ],
+          [
+            33.63,
+            676
+          ],
+          [
+            34.22,
+            680
+          ],
+          [
+            34.82,
+            683
+          ],
+          [
+            35.39,
+            703
+          ],
+          [
+            35.97,
+            719
+          ],
+          [
+            36.58,
+            724
+          ],
+          [
+            37.19,
+            731
+          ],
+          [
+            37.79,
+            736
+          ],
+          [
+            38.39,
+            744
+          ],
+          [
+            38.99,
+            760
+          ],
+          [
+            39.57,
+            770
+          ],
+          [
+            40.17,
+            776
+          ],
+          [
+            40.78,
+            796
+          ],
+          [
+            41.39,
+            811
+          ],
+          [
+            41.99,
+            819
+          ],
+          [
+            42.57,
+            823
+          ],
+          [
+            43.14,
+            838
+          ],
+          [
+            43.73,
+            850
+          ],
+          [
+            44.33,
+            855
+          ],
+          [
+            44.94,
+            860
+          ],
+          [
+            45.54,
+            867
+          ],
+          [
+            46.14,
+            880
+          ],
+          [
+            46.74,
+            892
+          ],
+          [
+            47.34,
+            907
+          ],
+          [
+            47.95,
+            918
+          ],
+          [
+            48.55,
+            923
+          ],
+          [
+            49.14,
+            929
+          ],
+          [
+            49.74,
+            944
+          ],
+          [
+            50.34,
+            955
+          ],
+          [
+            50.95,
+            984
+          ],
+          [
+            51.55,
+            991
+          ],
+          [
+            52.15,
+            997
+          ],
+          [
+            52.74,
+            1001
+          ],
+          [
+            53.32,
+            1013
+          ],
+          [
+            53.9,
+            1032
+          ],
+          [
+            54.51,
+            1041
+          ],
+          [
+            55.11,
+            1047
+          ],
+          [
+            55.71,
+            1051
+          ],
+          [
+            56.31,
+            1061
+          ],
+          [
+            56.9,
+            1081
+          ],
+          [
+            57.29,
+            1089
+          ],
+          [
+            57.37,
+            1089
+          ],
+          [
+            57.43,
+            1090
+          ],
+          [
+            57.48,
+            1090
+          ],
+          [
+            57.64,
+            1091
+          ],
+          [
+            58.06,
+            1098
+          ],
+          [
+            58.67,
+            1102
+          ],
+          [
+            59.27,
+            1108
+          ],
+          [
+            59.86,
+            1120
+          ],
+          [
+            60.47,
+            1130
+          ],
+          [
+            61.07,
+            1136
+          ],
+          [
+            61.67,
+            1143
+          ],
+          [
+            62.28,
+            1165
+          ],
+          [
+            62.89,
+            1173
+          ],
+          [
+            63.49,
+            1190
+          ],
+          [
+            64.09,
+            1200
+          ],
+          [
+            64.67,
+            1213
+          ],
+          [
+            65.25,
+            1220
+          ],
+          [
+            65.84,
+            1224
+          ],
+          [
+            66.43,
+            1227
+          ],
+          [
+            67.02,
+            1229
+          ],
+          [
+            67.6,
+            1240
+          ],
+          [
+            68.21,
+            1266
+          ],
+          [
+            68.8,
+            1277
+          ],
+          [
+            69.4,
+            1290
+          ],
+          [
+            69.99,
+            1313
+          ],
+          [
+            70.58,
+            1317
+          ],
+          [
+            71.18,
+            1321
+          ],
+          [
+            71.77,
+            1337
+          ],
+          [
+            72.37,
+            1350
+          ],
+          [
+            72.96,
+            1358
+          ],
+          [
+            73.55,
+            1363
+          ],
+          [
+            74.15,
+            1367
+          ],
+          [
+            74.73,
+            1371
+          ],
+          [
+            75.29,
+            1384
+          ],
+          [
+            75.89,
+            1393
+          ],
+          [
+            76.5,
+            1401
+          ],
+          [
+            77.1,
+            1411
+          ],
+          [
+            77.7,
+            1426
+          ],
+          [
+            78.3,
+            1440
+          ],
+          [
+            78.88,
+            1450
+          ],
+          [
+            79.37,
+            1467
+          ],
+          [
+            79.97,
+            1489
+          ],
+          [
+            80.57,
+            1505
+          ],
+          [
+            81.17,
+            1516
+          ],
+          [
+            81.78,
+            1538
+          ],
+          [
+            82.38,
+            1546
+          ],
+          [
+            82.99,
+            1558
+          ],
+          [
+            83.59,
+            1569
+          ],
+          [
+            84.18,
+            1585
+          ],
+          [
+            84.75,
+            1599
+          ],
+          [
+            84.81,
+            1603
+          ]
+        ]
+      }
+    },
+    "sensitivity_utrap": [
+      {
+        "lookahead_m": 0.85,
+        "replan_interval": 10,
+        "outcome": "SUCCESS",
+        "steps": 1134,
+        "path_length_m": 31.84,
+        "mean_latency_ms": 1.383,
+        "min_clearance_m": 0.284
+      },
+      {
+        "lookahead_m": 0.85,
+        "replan_interval": 20,
+        "outcome": "SUCCESS",
+        "steps": 1144,
+        "path_length_m": 31.87,
+        "mean_latency_ms": 1.138,
+        "min_clearance_m": 0.27
+      },
+      {
+        "lookahead_m": 0.85,
+        "replan_interval": 40,
+        "outcome": "SUCCESS",
+        "steps": 1137,
+        "path_length_m": 31.83,
+        "mean_latency_ms": 0.912,
+        "min_clearance_m": 0.275
+      },
+      {
+        "lookahead_m": 1.15,
+        "replan_interval": 10,
+        "outcome": "SUCCESS",
+        "steps": 1190,
+        "path_length_m": 31.11,
+        "mean_latency_ms": 1.45,
+        "min_clearance_m": 0.233
+      },
+      {
+        "lookahead_m": 1.15,
+        "replan_interval": 20,
+        "outcome": "SUCCESS",
+        "steps": 1188,
+        "path_length_m": 31.1,
+        "mean_latency_ms": 1.091,
+        "min_clearance_m": 0.235
+      },
+      {
+        "lookahead_m": 1.15,
+        "replan_interval": 40,
+        "outcome": "SUCCESS",
+        "steps": 1196,
+        "path_length_m": 31.16,
+        "mean_latency_ms": 0.919,
+        "min_clearance_m": 0.23
+      },
+      {
+        "lookahead_m": 1.45,
+        "replan_interval": 10,
+        "outcome": "SUCCESS",
+        "steps": 1298,
+        "path_length_m": 30.88,
+        "mean_latency_ms": 1.332,
+        "min_clearance_m": 0.235
+      },
+      {
+        "lookahead_m": 1.45,
+        "replan_interval": 20,
+        "outcome": "SUCCESS",
+        "steps": 1311,
+        "path_length_m": 30.86,
+        "mean_latency_ms": 1.048,
+        "min_clearance_m": 0.227
+      },
+      {
+        "lookahead_m": 1.45,
+        "replan_interval": 40,
+        "outcome": "SUCCESS",
+        "steps": 1319,
+        "path_length_m": 30.91,
+        "mean_latency_ms": 0.901,
+        "min_clearance_m": 0.232
+      }
+    ]
+  }
+}

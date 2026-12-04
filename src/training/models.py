@@ -319,3 +319,18 @@ class PolicySpatialMapIL(nn.Module):
             np.asarray(observation, dtype=np.float32),
             np.zeros((4, self.ego_size, self.ego_size), dtype=np.float32),
         )
+
+
+_POLICY_BUILDERS = {
+    "mlp": PolicyMLP,
+    "cnn": Policy1DCNN,
+    "gru": PolicyGRU,
+    "spatial": PolicySpatialMapIL,
+    "spatial_il": PolicySpatialMapIL,
+}
+
+
+def build_policy(model_type: str, config: TrainingConfig = None) -> nn.Module:
+    """Instancia la arquitectura neuronal solicitada desde una tabla unificada."""
+    cls = _POLICY_BUILDERS.get(str(model_type).lower(), PolicyMLP)
+    return cls(config)

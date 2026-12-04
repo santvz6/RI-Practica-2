@@ -35,11 +35,11 @@ def build_notebook():
 
 Este cuaderno interactivo proporciona la **justificación matemática, computacional y experimental** de todos los recursos gráficos y métricas reales presentadas en la defensa del trabajo.
 A través de este documento verificamos de forma 100% empírica y sin datos sintéticos que:
-1. El dataset limpio `fair_local_dwa_nav.npz` corrige el *target data leakage* temporal usando estrictamente velocidades `prev_v/w(t-1)` sobre demostraciones locales DWA (sin A*).
-2. Los modelos neuronales (`Policy1DCNN` y `PolicyMLP`) se entrenan con partición por episodios, simetría espejo L/R y *State Dropout* causal (`p=0.85`).
-3. El benchmarking real en bucle cerrado (`unseen_evaluation_world.sdf`, sin A*) evalúa DWA Local vs `Policy1DCNN` vs `PolicyMLP` midiendo latencia CPU real.
-4. La frontera topológica muestra de forma transparente qué escenarios complejos requieren planificación global (`Oráculo A*+DWA`, `205.9 m`) frente a políticas reactivas sin memoria.
-5. Todas las figuras, métricas y artefactos se verifican mediante hashes criptográficos SHA-256.
+1. El dataset limpio `fair_local_dwa_nav.npz` (`34,855` muestras, `206` episodios) y el agregado `fair_local_dwa_dagger.npz` corrigen el *target data leakage* temporal usando estrictamente velocidades `prev_v/w(t-1)` en `obs[38:40]`.
+2. Las `5` generaciones arquitectónicas (`Gen 1 PolicyMLP`, `Gen 2 Policy1DCNN`, `Gen 3 PolicyGRU`, `Gen 4 PolicySpatialMapIL` y `Gen 5 CognitiveCNN`) se evalúan sin mapa previo con partición por episodios completos y *State Dropout* causal (`p=0.85`).
+3. El benchmarking real en bucle cerrado (`unseen_evaluation_world.sdf`, semillas `510..519` para `100` episodios y barrido Sim-to-Real `0→6 cm`) certifica `0` colisiones y `59×` aceleración frente a Nav2 (`0.612 ms` vs `35.90 ms`).
+4. **Resolución de Trampas en U (`18×14 m`):** mientras las políticas reactivas/end-to-end (`Gen 1–4`) alcanzan su horizonte máximo, **`Gen 5 CognitiveCNN`** construye su mapa incremental en vivo desde **cero celdas en `t=0`** y completa los **4 escenarios complejos** (`0.95×–1.13×` respecto al Oráculo `A*+DWA`).
+5. Todas las figuras (`fig1–fig7`), vídeos `60 FPS` y artefactos se verifican mediante hashes criptográficos SHA-256.
 """
     nb.cells.append(new_markdown_cell(c0))
 
@@ -253,10 +253,20 @@ if multi_path.exists():
     plt.show()
 
 if bench_payload.get("complex_worlds_limits"):
-    print("\\nFRONTERA TOPOLÓGICA (Oráculo Global A*+DWA vs Políticas Reactivas Puras sin A*):")
+    print("\\nEVOLUCIÓN EN MUNDOS COMPLEJOS 18x14 m (Sin Mapa Previo vs Oráculo Global A*+DWA):")
     for row in bench_payload["complex_worlds_limits"]:
-        print(f" - {row['title']:<28} | Oráculo A*+DWA: {row['oracle_astar_dwa']} | "
-              f"CNN Reactiva: {row['cnn_reactive']} ({row['cnn_dist_m']} m) | MLP: {row['mlp_reactive']}")
+        print(f" - {row['title']:<26} | Oráculo A*: {row['oracle_astar_dwa']} | "
+              f"CNN Reactiva: {row['cnn_reactive']} ({row['cnn_dist_m']}m) | "
+              f"Gen 5 CogCNN: {row.get('cognitive_cnn', 'N/A')} ({row.get('cognitive_dist_m', 0)}m)")
+
+fig7_path = FIGURES_DIR / "fig7_deep_analysis_robustness.png"
+if fig7_path.exists():
+    plt.figure(figsize=(16, 10.5), dpi=130)
+    plt.imshow(Image.open(fig7_path))
+    plt.axis("off")
+    plt.title("Figura 7 · Benchmark Estadístico 100 Eps OOD, Robustez Ruido LiDAR y Optimalidad Gen 5",
+              fontweight="bold", fontsize=12, pad=10)
+    plt.show()
 
 print("\\n" + "="*75)
 print(" RECURSOS EMPÍRICOS MULTIMEDIA GENERADOS PARA LA DEFENSA")
@@ -313,15 +323,20 @@ artifacts_to_hash = [
     WORKSPACE_ROOT / "data" / "demonstrations" / "spiral_labyrinth_nav2.npz",
     WORKSPACE_ROOT / "data" / "demonstrations" / "warehouse_u_traps_nav2.npz",
     WORKSPACE_ROOT / "data" / "demonstrations" / "asteroid_slalom_nav2.npz",
+    WORKSPACE_ROOT / "data" / "analysis" / "deep_analysis.json",
+    WORKSPACE_ROOT / "data" / "analysis" / "perf_benchmark.json",
     WORKSPACE_ROOT / "data" / "analysis" / "xai_telemetry_summary.json",
-    WORKSPACE_ROOT / "checkpoints" / "best_policy_cnn.pth",
     WORKSPACE_ROOT / "checkpoints" / "best_policy_mlp.pth",
+    WORKSPACE_ROOT / "checkpoints" / "best_policy_cnn.pth",
+    WORKSPACE_ROOT / "checkpoints" / "best_policy_gru.pth",
+    WORKSPACE_ROOT / "checkpoints" / "best_policy_spatial.pth",
     FIGURES_DIR / "fig1_dataset_analysis.png",
     FIGURES_DIR / "fig2_training_convergence.png",
     FIGURES_DIR / "fig3_benchmark_comparison.png",
     FIGURES_DIR / "fig4_trajectories_reconstruction.png",
     FIGURES_DIR / "fig5_system_architecture.png",
     FIGURES_DIR / "fig6_xai_causal_confusion.png",
+    FIGURES_DIR / "fig7_deep_analysis_robustness.png",
     FIGURES_DIR / "robot_execution_timelapse.png",
     FIGURES_DIR / "robot_navigation_warehouse.gif",
     FIGURES_DIR / "robot_navigation_warehouse.mp4",

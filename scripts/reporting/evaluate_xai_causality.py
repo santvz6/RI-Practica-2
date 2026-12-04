@@ -13,12 +13,11 @@ Calcula mediante autograd exacto sobre muestras reales (`expert_nav2` + 4 mundos
 """
 
 import json
-import math
 import re
 import sys
 import time
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Dict
 
 import matplotlib
 matplotlib.use("Agg")

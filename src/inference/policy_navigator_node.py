@@ -5,11 +5,9 @@ Sustituye al planificador local de Nav2 ejecutando inferencia neuronal a alta fr
 """
 
 import argparse
-import math
 import sys
-import time
 from pathlib import Path
-from typing import Optional, Tuple
+from typing import Optional, Sequence, Tuple
 
 CURRENT_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = CURRENT_DIR.parent.parent
@@ -53,7 +51,7 @@ try:
     )
     from src.inference.safety_monitor import SafetyMonitor
     from src.training.config import TrainingConfig
-    from src.training.models import Policy1DCNN, PolicyGRU, PolicyMLP, PolicySpatialMapIL
+    from src.training.models import build_policy
 except (ImportError, ValueError):
     from collector.config import CollectorConfig
     from collector.lidar_processor import LidarProcessor
@@ -65,7 +63,33 @@ except (ImportError, ValueError):
     )
     from safety_monitor import SafetyMonitor
     from training.config import TrainingConfig
-    from training.models import Policy1DCNN, PolicyGRU, PolicyMLP, PolicySpatialMapIL
+    from training.models import build_policy
+
+
+def _coerce_bool(val, default: bool) -> bool:
+    """Convierte valores booleanos o cadenas ('true'/'false') procedentes de launch ROS 2."""
+    if val is None:
+        return default
+    if isinstance(val, bool):
+        return val
+    s = str(val).strip().lower()
+    if s in ("true", "1", "yes", "on"):
+        return True
+    if s in ("false", "0", "no", "off"):
+        return False
+    return default
+
+
+def parse_cli_args(argv: Optional[Sequence[str]] = None):
+    """Analiza flags CLI del nodo preservando argumentos internos --ros-args."""
+    parser = argparse.ArgumentParser(description="Nodo de navegación por imitación en tiempo real.")
+    parser.add_argument("--model", type=str, default="checkpoints/best_policy_cnn.pth", help="Ruta al modelo .pth")
+    parser.add_argument("--rate", type=float, default=15.0, help="Frecuencia de control en Hz (defecto: 15)")
+    parser.add_argument("--tolerance", type=float, default=0.25, help="Tolerancia de llegada a meta (m)")
+    parser.add_argument("--no-safety", action="store_true", help="Desactivar filtro de seguridad reflexivo")
+    parser.add_argument("--cognitive-map", action="store_true", help="Activar navegador cognitivo online sin mapa previo")
+    parser.add_argument("--goal", nargs=2, type=float, metavar=("X", "Y"), help="Meta inicial opcional X Y")
+    return parser.parse_known_args(argv)
 
 
 class PolicyNavigatorNode(Node):
@@ -87,19 +111,23 @@ class PolicyNavigatorNode(Node):
 
         super().__init__(
             "policy_navigator_node",
+            automatically_declare_parameters_from_overrides=True,
             parameter_overrides=[
                 rclpy.parameter.Parameter("use_sim_time", rclpy.Parameter.Type.BOOL, True)
             ],
         )
 
-        self.rate_hz = rate_hz
-        self.goal_tolerance = goal_tolerance
-        self.enable_safety = enable_safety
+        # Respetar parámetros ROS 2 inyectados por policy_navigation.launch.py si fueron definidos
+        model_path = str(self._read_ros_param("model_path", model_path))
+        self.rate_hz = float(self._read_ros_param("rate_hz", rate_hz))
+        self.goal_tolerance = float(self._read_ros_param("goal_tolerance", goal_tolerance))
+        self.enable_safety = _coerce_bool(self._read_ros_param("enable_safety", enable_safety), enable_safety)
+        cognitive_map = _coerce_bool(self._read_ros_param("cognitive_map", cognitive_map), cognitive_map)
 
         # 1. Cargar modelo neuronal entrenado
         self.model, self.model_type, self.train_cfg = self._load_model(model_path)
         self.lidar_processor = LidarProcessor(CollectorConfig(num_lidar_bins=36))
-        self.safety_monitor = SafetyMonitor(emergency_distance=0.20, slowdown_distance=0.35, goal_tolerance=goal_tolerance)
+        self.safety_monitor = SafetyMonitor(emergency_distance=0.20, slowdown_distance=0.35, goal_tolerance=self.goal_tolerance)
         self.cognitive_nav = (
             CognitiveSpatialNavigator(self.model, CollectorConfig(num_lidar_bins=36), self.lidar_processor)
             if cognitive_map
@@ -141,6 +169,12 @@ class PolicyNavigatorNode(Node):
             f"Esperando objetivo en tópico /goal_pose..."
         )
 
+    def _read_ros_param(self, name: str, default):
+        if self.has_parameter(name):
+            return self.get_parameter(name).value
+        self.declare_parameter(name, default)
+        return default
+
     def _load_model(self, model_path: str):
         path = Path(model_path)
         if not path.exists():
@@ -152,15 +186,7 @@ class PolicyNavigatorNode(Node):
 
         train_cfg = checkpoint.get("config", TrainingConfig())
         model_type = checkpoint.get("model_type", "mlp")
-
-        if model_type.lower() == "cnn":
-            model = Policy1DCNN(train_cfg).to(device)
-        elif model_type.lower() == "gru":
-            model = PolicyGRU(train_cfg).to(device)
-        elif model_type.lower() in ("spatial", "spatial_il"):
-            model = PolicySpatialMapIL(train_cfg).to(device)
-        else:
-            model = PolicyMLP(train_cfg).to(device)
+        model = build_policy(model_type, train_cfg).to(device)
 
         model.load_state_dict(checkpoint["model_state_dict"])
         model.eval()
@@ -322,14 +348,7 @@ class PolicyNavigatorNode(Node):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Nodo de navegación por imitación en tiempo real.")
-    parser.add_argument("--model", type=str, default="checkpoints/best_policy_cnn.pth", help="Ruta al modelo .pth")
-    parser.add_argument("--rate", type=float, default=15.0, help="Frecuencia de control en Hz (defecto: 15)")
-    parser.add_argument("--tolerance", type=float, default=0.25, help="Tolerancia de llegada a meta (m)")
-    parser.add_argument("--no-safety", action="store_true", help="Desactivar filtro de seguridad reflexivo")
-    parser.add_argument("--cognitive-map", action="store_true", help="Activar navegador cognitivo online sin mapa previo")
-    parser.add_argument("--goal", nargs=2, type=float, metavar=("X", "Y"), help="Meta inicial opcional X Y")
-    args, remaining = parser.parse_known_args()
+    args, remaining = parse_cli_args()
 
     rclpy.init(args=remaining)
     node = PolicyNavigatorNode(

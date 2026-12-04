@@ -5,10 +5,9 @@ Evaluación cuantitativa y diagnóstico del modelo de imitación frente a datos 
 
 import argparse
 import glob
-import os
 import sys
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional
 
 CURRENT_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = CURRENT_DIR.parent.parent
@@ -19,17 +18,16 @@ if str(CURRENT_DIR) not in sys.path:
 
 import numpy as np
 import torch
-import torch.nn as nn
 from torch.utils.data import DataLoader
 
 try:
     from .config import TrainingConfig
     from .dataset import DemonstrationDataset, load_and_split_datasets
-    from .models import Policy1DCNN, PolicyMLP
+    from .models import build_policy
 except (ImportError, ValueError):
     from config import TrainingConfig
     from dataset import DemonstrationDataset, load_and_split_datasets
-    from models import Policy1DCNN, PolicyMLP
+    from models import build_policy
 
 
 def r2_score(y_true: np.ndarray, y_pred: np.ndarray) -> float:
@@ -52,11 +50,7 @@ def evaluate_checkpoint(
 
     cfg = checkpoint.get("config", TrainingConfig())
     model_type = checkpoint.get("model_type", "mlp")
-
-    if model_type.lower() == "cnn":
-        model = Policy1DCNN(cfg).to(dev)
-    else:
-        model = PolicyMLP(cfg).to(dev)
+    model = build_policy(model_type, cfg).to(dev)
 
     model.load_state_dict(checkpoint["model_state_dict"])
     model.eval()

@@ -99,3 +99,15 @@ def test_safety_monitor_emergency_hysteresis_no_chatter():
 
     assert s1 == "EMERGENCY_STOP" and s2 == "EMERGENCY_STOP"
     assert np.sign(f1[1]) == np.sign(f2[1])  # Histéresis mantiene mismo sentido hasta despejar cono frontal
+
+
+def test_navigator_cli_and_param_coercion():
+    from src.inference.policy_navigator_node import _coerce_bool, parse_cli_args
+
+    args, rem = parse_cli_args(["--model", "checkpoints/best_policy_gru.pth", "--cognitive-map", "--ros-args"])
+    assert args.model == "checkpoints/best_policy_gru.pth"
+    assert args.cognitive_map is True
+    assert rem == ["--ros-args"]
+    assert _coerce_bool("true", False) is True
+    assert _coerce_bool("false", True) is False
+    assert _coerce_bool(None, True) is True

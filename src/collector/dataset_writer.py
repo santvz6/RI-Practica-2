@@ -3,7 +3,6 @@ Almacenamiento y estructuración de demostraciones del experto en formato compri
 """
 
 import json
-import os
 from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path

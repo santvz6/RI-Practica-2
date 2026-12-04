@@ -5,7 +5,6 @@ Mide tasa de éxito, colisiones, tiempo muerto, distancia alcanzada en mapas com
 """
 
 import json
-import math
 import sys
 from pathlib import Path
 from typing import Any, Dict, List

@@ -14,19 +14,16 @@ import math
 import multiprocessing as mp
 import os
 import shutil
-import subprocess
 import sys
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Dict, Tuple
 
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.patches as patches
-from matplotlib.collections import LineCollection
 import numpy as np
 from PIL import Image
-import torch
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 if str(PROJECT_ROOT) not in sys.path:
@@ -34,8 +31,6 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from scripts.reporting.evaluate_xai_causality import compute_exact_saliency, load_policy, LIDAR_ANGLES
 from scripts.rendering.generate_empirical_visualizations import (
-    EXTREME_XLIM,
-    EXTREME_YLIM,
     build_obstacle_rgba,
     compile_frames_to_media,
     draw_map_scene,

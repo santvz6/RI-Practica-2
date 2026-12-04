@@ -2,7 +2,7 @@
 Preprocesamiento y normalización de lecturas LiDAR 2D.
 """
 
-from typing import List, Sequence, Union
+from typing import Sequence
 import numpy as np
 
 try:

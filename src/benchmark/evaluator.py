@@ -30,18 +30,7 @@ from src.collector.lidar_processor import LidarProcessor
 from src.collector.spatial_memory import CognitiveSpatialNavigator
 from src.inference.safety_monitor import SafetyMonitor
 from src.training.config import TrainingConfig
-from src.training.models import Policy1DCNN, PolicyGRU, PolicyMLP, PolicySpatialMapIL
-
-
-def _build_policy(arch: str, cfg: TrainingConfig):
-    a = arch.lower()
-    if a == "cnn":
-        return Policy1DCNN(cfg)
-    if a == "gru":
-        return PolicyGRU(cfg)
-    if a in ("spatial", "spatial_il"):
-        return PolicySpatialMapIL(cfg)
-    return PolicyMLP(cfg)
+from src.training.models import build_policy
 
 
 def _load_policy_from_checkpoint(ckpt_path: Path, arch_hint: str):
@@ -50,12 +39,12 @@ def _load_policy_from_checkpoint(ckpt_path: Path, arch_hint: str):
         ckpt = torch.load(str(ckpt_path), map_location="cpu", weights_only=False)
         cfg = ckpt.get("config", TrainingConfig())
         mtype = ckpt.get("model_type", arch_hint).lower()
-        model = _build_policy(mtype, cfg)
+        model = build_policy(mtype, cfg)
         model.load_state_dict(ckpt["model_state_dict"])
         model.eval()
         return model, False
     cfg = TrainingConfig()
-    model = _build_policy(arch_hint, cfg)
+    model = build_policy(arch_hint, cfg)
     model.eval()
     return model, True
 

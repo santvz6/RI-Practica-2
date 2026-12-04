@@ -2,8 +2,8 @@
 Definición y cálculo de métricas cuantitativas para el benchmarking de navegación.
 """
 
-from dataclasses import asdict, dataclass
-from typing import Dict, List, Optional
+from dataclasses import dataclass
+from typing import List
 import numpy as np
 
 

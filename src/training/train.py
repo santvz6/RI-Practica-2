@@ -5,7 +5,6 @@ Motor de entrenamiento supervisado (Behavioral Cloning) para el agente de navega
 
 import argparse
 import glob
-import os
 import sys
 import time
 from pathlib import Path
@@ -19,7 +18,6 @@ if str(PROJECT_ROOT) not in sys.path:
 if str(CURRENT_DIR) not in sys.path:
     sys.path.insert(0, str(CURRENT_DIR))
 
-import numpy as np
 import torch
 import torch.nn as nn
 from torch.utils.data import DataLoader
