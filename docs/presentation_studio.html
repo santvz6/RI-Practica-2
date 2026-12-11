@@ -259,13 +259,14 @@
       <div class="deck-brand">Robótica Inteligente (33683) · Práctica 2</div>
       <nav class="nav-dots" id="nav-dots" aria-label="Diapositivas">
         <button class="dot-btn active" data-slide="0">1. Portada</button>
-        <button class="dot-btn" data-slide="1">2. Modelo de IA</button>
-        <button class="dot-btn" data-slide="2">3. Causalidad</button>
-        <button class="dot-btn" data-slide="3">4. Demo En Vivo</button>
-        <button class="dot-btn" data-slide="4">5. Evolución</button>
-        <button class="dot-btn" data-slide="5">6. Conclusiones</button>
+        <button class="dot-btn" data-slide="1">2. Objetivo e Imitación</button>
+        <button class="dot-btn" data-slide="2">3. Modelo de IA</button>
+        <button class="dot-btn" data-slide="3">4. Causalidad</button>
+        <button class="dot-btn" data-slide="4">5. Demo En Vivo</button>
+        <button class="dot-btn" data-slide="5">6. Evolución</button>
+        <button class="dot-btn" data-slide="6">7. Conclusiones</button>
       </nav>
-      <div class="mono slide-num" id="slide-counter">1 / 6</div>
+      <div class="mono slide-num" id="slide-counter">1 / 7</div>
     </header>
 
     <main class="stage">
@@ -303,18 +304,114 @@
         </div>
       </section>
 
-      <!-- ==================== SLIDE 2: QUÉ RECIBE Y CÓMO DECIDE LA IA ==================== -->
+      <!-- ==================== SLIDE 2: OBJETIVO Y APRENDIZAJE POR IMITACIÓN ==================== -->
       <section class="slide">
         <div class="slide-head">
           <div>
-            <div class="kicker">Diseño del Sistema de Aprendizaje por Imitación</div>
-            <h2>Qué Recibe Nuestra IA, Cómo Aprende y Cómo Conduce</h2>
+            <div class="kicker">El Problema Que Resolvemos y Nuestra Metodología</div>
+            <h2>Objetivo del Proyecto y Aprendizaje por Imitación</h2>
+          </div>
+          <div class="tabs">
+            <button class="tab-btn active s2-mode" data-mode="diagram">Ciclo de Imitación</button>
+            <button class="tab-btn s2-mode" data-mode="fig1">Datos Reales (Fig. 1)</button>
           </div>
         </div>
 
         <div class="two-col">
           <div class="card">
-            <h3>Cómo Funciona el Modelo de Inteligencia Artificial</h3>
+            <h3>Qué Queremos Conseguir y Cómo Funciona</h3>
+            <div class="step-box">
+              <div class="label">1. Objetivo del Proyecto</div>
+              <div>
+                Sustituir el sistema de navegación clásico (que requiere un mapa previo y tarda unos 36 ms por ciclo) por una IA capaz de conducir en escenarios nuevos <strong>solo mirando su láser</strong>, en <strong>menos de 1 ms</strong> y sin chocar.
+              </div>
+            </div>
+
+            <div class="step-box" style="background:var(--blue-bg);border-color:#bae6fd;">
+              <div class="label">2. ¿Qué Es el Aprendizaje por Imitación?</div>
+              <div>
+                En lugar de programar reglas a mano o aprender a base de golpes por prueba y error, grabamos a un <strong>conductor experto</strong> y entrenamos a la red para que <strong>imite sus maniobras</strong> cuando ve la misma escena en el láser.
+              </div>
+            </div>
+
+            <div class="step-box" style="background:var(--emerald-bg);border-color:#a7f3d0;">
+              <div class="label">3. Cómo Lo Realizamos Paso a Paso</div>
+              <div>
+                Un piloto experto resuelve <strong>206 rutas reales</strong> en Gazebo, limpiamos colisiones o bloqueos hasta quedarnos con <strong>34.855 instantes válidos</strong>, duplicamos curvas en espejo, reforzamos los fallos con <strong>DAgger</strong> y probamos la red conduciendo sola.
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Cómo Aplicamos la Imitación en ROS 2 y Gazebo</h3>
+            <div class="arch-svg-wrap" id="s2-diagram" style="flex-direction:column;gap:12px;">
+              <svg viewBox="0 0 640 295" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ciclo de Aprendizaje por Imitación en 4 pasos">
+                <defs>
+                  <marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+                  </marker>
+                </defs>
+                <!-- Paso 1 y Paso 2 arriba -->
+                <rect x="14" y="14" width="288" height="114" rx="12" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6"/>
+                <text x="30" y="42" font-size="11.5" font-weight="700" fill="#0369a1">PASO 1 · DEMOSTRACIÓN EXPERTA</text>
+                <text x="30" y="68" font-size="14.2" font-weight="700" fill="#0f172a">Controlador Experto en Gazebo</text>
+                <text x="30" y="90" font-size="12" fill="#334155">Recorre 206 rutas evitando obstáculos</text>
+                <text x="30" y="108" font-size="12" fill="#334155">y guardando qué ve y hacia dónde gira.</text>
+
+                <line x1="302" y1="71" x2="334" y2="71" stroke="#475569" stroke-width="2" marker-end="url(#arr2)"/>
+
+                <rect x="338" y="14" width="288" height="114" rx="12" fill="#e0f2fe" stroke="#0369a1" stroke-width="1.6"/>
+                <text x="354" y="42" font-size="11.5" font-weight="700" fill="#0369a1">PASO 2 · DATOS LIMPIOS Y ESPEJO</text>
+                <text x="354" y="68" font-size="14.2" font-weight="700" fill="#0f172a">34.855 Instantes Válidos</text>
+                <text x="354" y="90" font-size="12" fill="#334155">Quitamos atascos, dividimos por</text>
+                <text x="354" y="108" font-size="12" fill="#334155">rutas y duplicamos en espejo izq./der.</text>
+
+                <!-- Flecha bajada -->
+                <path d="M 482 128 L 482 160" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arr2)"/>
+
+                <!-- Paso 3 derecha abajo, Paso 4 izquierda abajo -->
+                <rect x="338" y="164" width="288" height="116" rx="12" fill="#fef3c7" stroke="#b45309" stroke-width="1.6"/>
+                <text x="354" y="192" font-size="11.5" font-weight="700" fill="#b45309">PASO 3 · APRENDER + DAGGER</text>
+                <text x="354" y="218" font-size="14.2" font-weight="700" fill="#0f172a">Imitación y Corrección en Vivo</text>
+                <text x="354" y="240" font-size="12" fill="#334155">La red imita al experto; conduce sola</text>
+                <text x="354" y="258" font-size="12" fill="#334155">y el experto corrige justo sus errores.</text>
+
+                <line x1="338" y1="222" x2="306" y2="222" stroke="#047857" stroke-width="2" marker-end="url(#arr2)"/>
+
+                <rect x="14" y="164" width="288" height="116" rx="12" fill="#d1fae5" stroke="#047857" stroke-width="1.8"/>
+                <text x="30" y="192" font-size="11.5" font-weight="700" fill="#047857">PASO 4 · ROBOT AUTÓNOMO</text>
+                <text x="30" y="218" font-size="14.2" font-weight="700" fill="#0f172a">Conducción Sin Mapa Previo</text>
+                <text x="30" y="240" font-size="12" fill="#065f46">Evaluamos en mundos nunca vistos,</text>
+                <text x="30" y="258" font-size="12" fill="#065f46">desde campo abierto hasta laberintos.</text>
+              </svg>
+            </div>
+            <img id="s2-fig" src="figures/fig1_dataset_analysis.png" alt="Análisis del dataset de 206 rutas" style="display:none;width:100%;max-height:295px;object-fit:contain;border-radius:8px;cursor:zoom-in;" data-zoom="Dataset limpio: 206 rutas reales y 34.855 instantes" />
+            <div class="pill-row">
+              <span class="pill">Sin mapa previo al arrancar</span>
+              <span class="pill">Sin aprender chocando</span>
+              <span class="pill">Separación por rutas completas</span>
+              <span class="pill">Validación conduciendo sola</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== SLIDE 3: QUÉ RECIBE Y CÓMO DECIDE LA IA ==================== -->
+      <section class="slide">
+        <div class="slide-head">
+          <div>
+            <div class="kicker">Dentro de Nuestro Navegador Neuronal</div>
+            <h2>Qué Recibe Nuestra IA, Cómo Procesa y Cómo Conduce</h2>
+          </div>
+          <div class="tabs">
+            <button class="tab-btn active s3-arch-mode" data-mode="diagram">Flujo En Directo</button>
+            <button class="tab-btn s3-arch-mode" data-mode="fig5">Arquitectura (Fig. 5)</button>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <h3>Cómo Toma Decisiones En Cada Instante</h3>
             <div class="step-box">
               <div class="label">1. Qué Datos Recibe en Cada Instante (40 Valores)</div>
               <div>
@@ -334,72 +431,73 @@
             <div class="step-box" style="background:var(--emerald-bg);border-color:#a7f3d0;">
               <div class="label">3. Cómo La Entrenamos y Protegemos En Vivo</div>
               <div>
-                Penalizamos más los fallos de giro para trazar bien las curvas, duplicamos los datos en espejo izquierda-derecha, corregimos errores en simulación con <strong>DAgger</strong> y añadimos un freno automático si algo queda cerca delante.
+                Damos más importancia a los fallos de giro para trazar bien las curvas, regulamos la velocidad en giros cerrados y añadimos un freno automático si algún obstáculo queda demasiado cerca delante.
               </div>
             </div>
           </div>
 
           <div class="card">
-            <h3>De las Demostraciones a la Conducción En Vivo</h3>
-            <div class="arch-svg-wrap">
-              <svg viewBox="0 0 640 295" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Flujo entrenamiento y control ROS 2">
+            <h3>De los Sensores a las Ruedas en Menos de 1 ms</h3>
+            <div class="arch-svg-wrap" id="s3-arch-diagram">
+              <svg viewBox="0 0 640 295" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Flujo de decisión en tiempo real de la IA">
                 <defs>
                   <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
                     <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
                   </marker>
                 </defs>
-                <!-- Offline -->
-                <rect x="10" y="10" width="620" height="118" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-dasharray="5 4" stroke-width="1.5"/>
-                <text x="24" y="33" font-size="11.5" font-weight="700" fill="#0369a1">1 · ENTRENAMIENTO (CON RECORRIDOS GRABADOS SIN CHOQUES)</text>
-                <rect x="24" y="47" width="174" height="66" rx="8" fill="#fff" stroke="#94a3b8" stroke-width="1.5"/>
-                <text x="111" y="76" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">Controlador Experto</text>
-                <text x="111" y="96" text-anchor="middle" font-size="11.8" fill="#475569">Graba 206 rutas válidas</text>
+                <!-- Arriba: Entradas -->
+                <rect x="14" y="14" width="612" height="108" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+                <text x="28" y="37" font-size="11.5" font-weight="700" fill="#0369a1">1 · QUÉ VE EL ROBOT EN CADA CICLO (40 DATOS · 15 VECES POR SEGUNDO)</text>
+                <rect x="28" y="50" width="214" height="58" rx="8" fill="#fff" stroke="#0369a1" stroke-width="1.5"/>
+                <text x="135" y="75" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">36 Rayos del Láser</text>
+                <text x="135" y="94" text-anchor="middle" font-size="11.5" fill="#475569">Anillo completo de 360°</text>
 
-                <line x1="198" y1="80" x2="232" y2="80" stroke="#475569" stroke-width="2" marker-end="url(#arr)"/>
+                <rect x="256" y="50" width="174" height="58" rx="8" fill="#fff" stroke="#94a3b8" stroke-width="1.5"/>
+                <text x="343" y="75" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">Rumbo a Meta</text>
+                <text x="343" y="94" text-anchor="middle" font-size="11.5" fill="#475569">Distancia y ángulo</text>
 
-                <rect x="236" y="47" width="174" height="66" rx="8" fill="#e0f2fe" stroke="#0369a1" stroke-width="1.5"/>
-                <text x="323" y="76" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">Limpieza + Espejo</text>
-                <text x="323" y="96" text-anchor="middle" font-size="11.8" fill="#334155">Refuerzo con DAgger</text>
+                <rect x="444" y="50" width="168" height="58" rx="8" fill="#fff" stroke="#94a3b8" stroke-width="1.5"/>
+                <text x="528" y="75" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">Inercia Previa</text>
+                <text x="528" y="94" text-anchor="middle" font-size="11.5" fill="#475569">Avance y giro anterior</text>
 
-                <line x1="410" y1="80" x2="444" y2="80" stroke="#475569" stroke-width="2" marker-end="url(#arr)"/>
+                <!-- Flechas hacia red -->
+                <line x1="135" y1="122" x2="135" y2="152" stroke="#475569" stroke-width="2" marker-end="url(#arr)"/>
+                <line x1="343" y1="122" x2="343" y2="152" stroke="#475569" stroke-width="2" marker-end="url(#arr)"/>
+                <line x1="528" y1="122" x2="528" y2="152" stroke="#475569" stroke-width="2" marker-end="url(#arr)"/>
 
-                <rect x="448" y="47" width="166" height="66" rx="8" fill="#fef3c7" stroke="#b45309" stroke-width="1.5"/>
-                <text x="531" y="76" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">Modelos Entrenados</text>
-                <text x="531" y="96" text-anchor="middle" font-size="11.8" fill="#334155">Listos para conducir</text>
+                <!-- Abajo: Red -> Salidas -> Freno -->
+                <rect x="14" y="156" width="612" height="126" rx="10" fill="#f0fdf4" stroke="#86efac" stroke-width="1.5"/>
+                <text x="28" y="179" font-size="11.5" font-weight="700" fill="#047857">2 · CEREBRO NEURONAL Y PROTECCIÓN SOBRE EL ROBOT REAL / GAZEBO</text>
 
-                <path d="M 531 113 L 531 142 L 323 142 L 323 162" fill="none" stroke="#b45309" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arr)"/>
+                <rect x="28" y="194" width="194" height="72" rx="8" fill="#e0f2fe" stroke="#0369a1" stroke-width="1.8"/>
+                <text x="125" y="222" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">CNN 1D Circular</text>
+                <text x="125" y="242" text-anchor="middle" font-size="11.5" fill="#0369a1">Detecta huecos libres</text>
 
-                <!-- Online -->
-                <rect x="10" y="156" width="620" height="128" rx="10" fill="#f0fdf4" stroke="#86efac" stroke-width="1.5"/>
-                <text x="24" y="180" font-size="11.5" font-weight="700" fill="#047857">2 · CONDUCCIÓN EN DIRECTO (SIN MAPA PREVIO · 15 VECES POR SEGUNDO)</text>
-                <rect x="24" y="196" width="174" height="72" rx="8" fill="#fff" stroke="#047857" stroke-width="1.5"/>
-                <text x="111" y="226" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">Láser y Meta</text>
-                <text x="111" y="247" text-anchor="middle" font-size="11.8" fill="#334155">Prepara los 40 datos</text>
+                <line x1="222" y1="230" x2="250" y2="230" stroke="#047857" stroke-width="2" marker-end="url(#arr)"/>
 
-                <line x1="198" y1="232" x2="232" y2="232" stroke="#047857" stroke-width="2" marker-end="url(#arr)"/>
+                <rect x="254" y="194" width="174" height="72" rx="8" fill="#d1fae5" stroke="#047857" stroke-width="1.8"/>
+                <text x="341" y="222" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">2 Órdenes (&lt; 1 ms)</text>
+                <text x="341" y="242" text-anchor="middle" font-size="11.5" fill="#047857">Avance suave + giro</text>
 
-                <rect x="236" y="196" width="174" height="72" rx="8" fill="#d1fae5" stroke="#047857" stroke-width="1.8"/>
-                <text x="323" y="226" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">Red Neuronal</text>
-                <text x="323" y="247" text-anchor="middle" font-size="11.8" fill="#047857">Avance y giro en &lt; 1 ms</text>
+                <line x1="428" y1="230" x2="456" y2="230" stroke="#047857" stroke-width="2" marker-end="url(#arr)"/>
 
-                <line x1="410" y1="232" x2="444" y2="232" stroke="#047857" stroke-width="2" marker-end="url(#arr)"/>
-
-                <rect x="448" y="196" width="166" height="72" rx="8" fill="#ffe4e6" stroke="#be123c" stroke-width="1.8"/>
-                <text x="531" y="226" text-anchor="middle" font-size="13.5" font-weight="700" fill="#881337">Freno de Seguridad</text>
-                <text x="531" y="247" text-anchor="middle" font-size="11.8" fill="#334155">Evita choques frontales</text>
+                <rect x="460" y="194" width="152" height="72" rx="8" fill="#ffe4e6" stroke="#be123c" stroke-width="1.8"/>
+                <text x="536" y="222" text-anchor="middle" font-size="13.5" font-weight="700" fill="#881337">Freno Seguridad</text>
+                <text x="536" y="242" text-anchor="middle" font-size="11.5" fill="#334155">Evita choques frontales</text>
               </svg>
             </div>
+            <img id="s3-arch-fig" src="figures/fig5_system_architecture.png" alt="Arquitectura detallada del navegador" style="display:none;width:100%;max-height:295px;object-fit:contain;border-radius:8px;cursor:zoom-in;" data-zoom="Bloques internos de la red convolucional y control en ROS 2" />
             <div class="pill-row">
-              <span class="pill">Separación por rutas completas</span>
+              <span class="pill">Convolución sin corte atrás</span>
+              <span class="pill">Más peso al error de giro</span>
               <span class="pill">Ruido realista en el láser</span>
-              <span class="pill">Velocidad suave en curvas</span>
               <span class="pill">Mapa en vivo opcional</span>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- ==================== SLIDE 3: FALLO SILENCIOSO Y SOLUCIÓN ==================== -->
+      <!-- ==================== SLIDE 4: FALLO SILENCIOSO Y SOLUCIÓN ==================== -->
       <section class="slide">
         <div class="slide-head">
           <div>
@@ -441,7 +539,7 @@
         </div>
       </section>
 
-      <!-- ==================== SLIDE 4: DEMO CONDUCCIÓN SIN MAPA ==================== -->
+      <!-- ==================== SLIDE 5: DEMO CONDUCCIÓN SIN MAPA ==================== -->
       <section class="slide">
         <div class="slide-head">
           <div>
@@ -483,7 +581,7 @@
         </div>
       </section>
 
-      <!-- ==================== SLIDE 5: EVOLUCIÓN DE 5 MODELOS ==================== -->
+      <!-- ==================== SLIDE 6: EVOLUCIÓN DE 5 MODELOS ==================== -->
       <section class="slide">
         <div class="slide-head">
           <div>
@@ -528,7 +626,7 @@
         </div>
       </section>
 
-      <!-- ==================== SLIDE 6: CONCLUSIONES ==================== -->
+      <!-- ==================== SLIDE 7: CONCLUSIONES ==================== -->
       <section class="slide">
         <div class="slide-head">
           <div>
@@ -570,7 +668,7 @@
     </main>
 
     <footer class="deck-footer">
-      <div>Teclas: <span class="mono">←</span> <span class="mono">→</span> o <span class="mono">1–6</span> · <span class="mono">P</span> guía tiempos (&lt; 10 min) · <span class="mono">A</span> anexos técnicos Q&amp;A</div>
+      <div>Teclas: <span class="mono">←</span> <span class="mono">→</span> o <span class="mono">1–7</span> · <span class="mono">P</span> guía tiempos (&lt; 10 min) · <span class="mono">A</span> anexos técnicos Q&amp;A</div>
       <div class="presenter-bar mono" id="presenter-bar">Guía</div>
       <div style="display:flex;gap:10px;">
         <button class="btn" id="btn-prev">← Anterior</button>
@@ -644,12 +742,13 @@
       }
 
       const PRESENTER_GUIDE = [
-        "Ponente 1 (Santiago) · 0:00–1:10 · Portada: qué problema resolvemos y resultados",
-        "Ponente 1 (Santiago) · 1:10–2:45 · Cómo funciona nuestra IA: entradas, red y entrenamiento",
-        "Ponente 2 (Guillermo) · 2:45–4:30 · El atajo Causal Confusion y cómo lo corregimos",
-        "Ponente 2 (Guillermo) · 4:30–6:20 · Demo en vivo: rutas nuevas y salida de trampas en U",
-        "Ponente 3 (Tarón) · 6:20–8:00 · Evolución de las 5 versiones hasta superar laberintos",
-        "Ponente 3 (Tarón) · 8:00–9:20 · Conclusiones, límites detectados y trabajo futuro"
+        "Ponente 1 (Santiago) · 0:00–0:50 · Portada: presentación del proyecto y resultados clave",
+        "Ponente 1 (Santiago) · 0:50–2:15 · Objetivo del proyecto y cómo funciona el Aprendizaje por Imitación",
+        "Ponente 1 (Santiago) · 2:15–3:45 · Qué recibe nuestra IA (40 valores), red Conv1D y freno de seguridad",
+        "Ponente 2 (Guillermo) · 3:45–5:10 · El atajo Causal Confusion y cómo lo corregimos",
+        "Ponente 2 (Guillermo) · 5:10–6:35 · Demo en vivo: rutas nuevas y salida de trampas en U",
+        "Ponente 3 (Tarón) · 6:35–8:00 · Evolución de las 5 versiones hasta superar laberintos",
+        "Ponente 3 (Tarón) · 8:00–9:15 · Conclusiones, límites detectados y trabajo futuro"
       ];
 
       const slides = Array.from(document.querySelectorAll(".slide"));
@@ -670,15 +769,29 @@
         document.getElementById("btn-prev").disabled = cur === 0;
         document.getElementById("btn-next").textContent = cur === slides.length - 1 ? "Inicio ↺" : "Siguiente →";
 
-        if (cur === 2 && s3MediaMode === "vid") pauseVideosExcept(document.getElementById("s3-vid"));
-        else if (cur === 3 && s4Mode === "video") pauseVideosExcept(document.getElementById("s4-video"));
-        else if (cur === 4 && s5Mode === "video") pauseVideosExcept(document.getElementById("s5-video"));
+        if (cur === 3 && s3MediaMode === "vid") pauseVideosExcept(document.getElementById("s3-vid"));
+        else if (cur === 4 && s4Mode === "video") pauseVideosExcept(document.getElementById("s4-video"));
+        else if (cur === 5 && s5Mode === "video") pauseVideosExcept(document.getElementById("s5-video"));
         else pauseVideosExcept(null);
       }
 
       dots.forEach(d => d.addEventListener("click", () => go(parseInt(d.dataset.slide, 10))));
       document.getElementById("btn-prev").addEventListener("click", () => go(cur - 1));
       document.getElementById("btn-next").addEventListener("click", () => go(cur === slides.length - 1 ? 0 : cur + 1));
+
+      document.querySelectorAll(".s2-mode").forEach(b => b.addEventListener("click", () => {
+        const mode = b.dataset.mode;
+        document.querySelectorAll(".s2-mode").forEach(el => el.classList.toggle("active", el === b));
+        document.getElementById("s2-diagram").style.display = mode === "diagram" ? "flex" : "none";
+        document.getElementById("s2-fig").style.display = mode === "fig1" ? "block" : "none";
+      }));
+
+      document.querySelectorAll(".s3-arch-mode").forEach(b => b.addEventListener("click", () => {
+        const mode = b.dataset.mode;
+        document.querySelectorAll(".s3-arch-mode").forEach(el => el.classList.toggle("active", el === b));
+        document.getElementById("s3-arch-diagram").style.display = mode === "diagram" ? "flex" : "none";
+        document.getElementById("s3-arch-fig").style.display = mode === "fig5" ? "block" : "none";
+      }));
 
       let s3MediaMode = "vid";
       document.querySelectorAll(".s3-media").forEach(b => b.addEventListener("click", () => {
@@ -772,7 +885,7 @@
         if (lb.classList.contains("open") || qa.classList.contains("open")) return;
         if (e.key === "ArrowRight") go(cur + 1);
         else if (e.key === "ArrowLeft") go(cur - 1);
-        else if (e.key >= "1" && e.key <= "6") go(parseInt(e.key, 10) - 1);
+        else if (e.key >= "1" && e.key <= String(slides.length)) go(parseInt(e.key, 10) - 1);
         else if (e.key.toLowerCase() === "p") document.getElementById("presenter-bar").classList.toggle("visible");
         else if (e.key.toLowerCase() === "a") qa.classList.toggle("open");
       });
