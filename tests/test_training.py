@@ -142,6 +142,12 @@ def test_cognitive_spatial_navigator_zero_prior_map():
     nav.reset()
     assert not np.any(nav.obstacles)
 
+    # Un impacto aislado de un solo rayo (ruido LiDAR) no debe fijar un muro falso permanente
+    noisy_spike = np.full(360, 3.5, dtype=np.float32)
+    noisy_spike[90] = 1.2
+    nav(noisy_spike, rx=0.0, ry=0.0, rth=0.0, gx=5.0, gy=0.0, prev_v=0.0, prev_w=0.0)
+    assert not np.any(nav.obstacles)
+
 
 def test_episode_split_no_leakage():
     # 10 episodios con 10 pasos cada uno (100 muestras)

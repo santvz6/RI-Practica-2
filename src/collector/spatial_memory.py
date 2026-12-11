@@ -13,6 +13,7 @@ from scipy.ndimage import distance_transform_edt
 _LIDAR_ANGLES_36 = -np.pi / 2.0 + (np.arange(36, dtype=np.float32) + 0.5) * (2.0 * np.pi / 36.0)
 _LIDAR_ANGLES_360 = np.linspace(-np.pi / 2.0, 3.0 * np.pi / 2.0, 360, endpoint=False, dtype=np.float32)
 _RAY_STEPS = np.linspace(0.20, 1.0, 6, dtype=np.float32)
+_FREE_CARVE_STEPS = np.array([0.35, 0.55, 0.75, 0.92], dtype=np.float32)
 
 
 class OnlineSpatialMemory:
@@ -164,6 +165,8 @@ class CognitiveSpatialNavigator:
         world_span_m: float = 38.0,
         replan_interval: int = 20,
         lookahead_m: float = 1.15,
+        min_hits: int = 2,
+        dist_direct_m: float = 0.45,
     ):
         self.neural_model = neural_model
         self.col_cfg = col_cfg
@@ -174,7 +177,10 @@ class CognitiveSpatialNavigator:
         self.half_span = self.grid_n * self.grid_res * 0.5
         self.replan_interval = replan_interval
         self.lookahead_m = lookahead_m
+        self.min_hits = int(min_hits)
+        self.dist_direct_m = float(dist_direct_m)
 
+        self.hit_counts = np.zeros((self.grid_n, self.grid_n), dtype=np.int8)
         self.obstacles = np.zeros((self.grid_n, self.grid_n), dtype=bool)
         self._origin_xy = None
         self._cached_path = []
@@ -182,6 +188,7 @@ class CognitiveSpatialNavigator:
         self._need_replan = True
 
     def reset(self):
+        self.hit_counts.fill(0)
         self.obstacles.fill(False)
         self._origin_xy = None
         self._cached_path = []
@@ -210,18 +217,29 @@ class CognitiveSpatialNavigator:
             r_use = arr[:36]
         r_use = np.where(np.isfinite(r_use) & (r_use > 0.02), r_use, 3.5)
 
+        # Limpiar solo el tramo estrictamente interior (< impacto - 0.30 m) para evitar falsos muros por ruido LiDAR
+        fr = np.maximum(0.0, np.minimum(r_use[::3], 3.35) - 0.30)
+        fx = rx + np.cos(angs[::3])[:, None] * (fr[:, None] * _FREE_CARVE_STEPS[None, :])
+        fy = ry + np.sin(angs[::3])[:, None] * (fr[:, None] * _FREE_CARVE_STEPS[None, :])
+        ix_f, iy_f, vf = self._to_idx(fx.ravel(), fy.ravel())
+        if np.any(vf):
+            self.hit_counts[iy_f[vf], ix_f[vf]] = np.maximum(0, self.hit_counts[iy_f[vf], ix_f[vf]] - 1)
+            self.obstacles[iy_f[vf], ix_f[vf]] = self.hit_counts[iy_f[vf], ix_f[vf]] >= self.min_hits
+
         hits = r_use < 3.42
         if np.any(hits):
             hx = rx + r_use[hits] * np.cos(angs[hits])
             hy = ry + r_use[hits] * np.sin(angs[hits])
             ix_h, iy_h, vh = self._to_idx(hx, hy)
-            n_new = int(np.sum(~self.obstacles[iy_h[vh], ix_h[vh]]))
-            if n_new > 0:
-                self.obstacles[iy_h[vh], ix_h[vh]] = True
-                # Comprobar solo si algún nuevo muro bloquea la ruta en caché cercana
+            # Requiere min_hits impactos en celda para rechazar artefactos aislados de un solo rayo
+            np.add.at(self.hit_counts, (iy_h[vh], ix_h[vh]), 1)
+            np.clip(self.hit_counts, 0, 8, out=self.hit_counts)
+            newly_obs = (~self.obstacles[iy_h[vh], ix_h[vh]]) & (self.hit_counts[iy_h[vh], ix_h[vh]] >= self.min_hits)
+            if np.any(newly_obs):
+                self.obstacles[iy_h[vh], ix_h[vh]] |= (self.hit_counts[iy_h[vh], ix_h[vh]] >= self.min_hits)
                 if self._cached_path:
                     p_arr = np.asarray(self._cached_path, dtype=np.float32)
-                    d2 = (p_arr[:, None, 0] - hx[vh][None, :]) ** 2 + (p_arr[:, None, 1] - hy[vh][None, :]) ** 2
+                    d2 = (p_arr[:, None, 0] - hx[vh][newly_obs][None, :]) ** 2 + (p_arr[:, None, 1] - hy[vh][newly_obs][None, :]) ** 2
                     if float(np.min(d2)) < 0.24 ** 2:
                         self._need_replan = True
 
@@ -300,7 +318,7 @@ class CognitiveSpatialNavigator:
 
         dist_final = math.hypot(gx - rx, gy - ry)
         tx, ty = gx, gy
-        if dist_final > 1.05 and self._cached_path:
+        if dist_final > self.dist_direct_m and self._cached_path:
             arr = np.asarray(self._cached_path, dtype=np.float32)
             ci = int(np.argmin(np.hypot(arr[:, 0] - rx, arr[:, 1] - ry)))
             for px, py in self._cached_path[ci:]:

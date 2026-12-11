@@ -133,15 +133,22 @@ class DatasetWriter:
 
     @staticmethod
     def load(filepath: str) -> Dict[str, Any]:
-        """Carga y valida un dataset existente en formato .npz."""
-        data = np.load(filepath, allow_pickle=True)
-        metadata = json.loads(str(data["metadata"])) if "metadata" in data else {}
-        return {
-            "observations": data["observations"],
-            "actions": data["actions"],
-            "episode_ids": data["episode_ids"],
-            "metadata": metadata,
-        }
+        """Carga y valida un dataset existente en formato .npz (metadatos JSON o dict)."""
+        with np.load(filepath, allow_pickle=True) as data:
+            raw_meta = data["metadata"] if "metadata" in data else None
+            if raw_meta is None:
+                metadata: Dict[str, Any] = {}
+            elif getattr(raw_meta, "dtype", None) == object and raw_meta.ndim == 0 and isinstance(raw_meta.item(), dict):
+                metadata = dict(raw_meta.item())
+            else:
+                val = raw_meta.item() if getattr(raw_meta, "ndim", 0) == 0 else raw_meta
+                metadata = val if isinstance(val, dict) else json.loads(str(val))
+            return {
+                "observations": np.array(data["observations"], copy=True),
+                "actions": np.array(data["actions"], copy=True),
+                "episode_ids": np.array(data["episode_ids"], copy=True),
+                "metadata": metadata,
+            }
 
     @property
     def total_samples(self) -> int:

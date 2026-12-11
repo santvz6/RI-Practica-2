@@ -15,9 +15,9 @@
       "mean_path_efficiency": 0.968,
       "mean_time_s": 13.22,
       "mean_min_clearance_m": 0.44,
-      "mean_latency_ms": 0.5571,
-      "p95_latency_ms": 0.5882,
-      "control_hz": 1795.1
+      "mean_latency_ms": 0.6244,
+      "p95_latency_ms": 0.7859,
+      "control_hz": 1601.7
     },
     "extra_unseen": {
       "episodes": 20,
@@ -76,9 +76,9 @@
       "mean_path_efficiency": 0.952,
       "mean_time_s": 12.69,
       "mean_min_clearance_m": 0.454,
-      "mean_latency_ms": 0.3607,
-      "p95_latency_ms": 0.4123,
-      "control_hz": 2772.5
+      "mean_latency_ms": 0.3787,
+      "p95_latency_ms": 0.4429,
+      "control_hz": 2640.5
     },
     "extra_unseen": {
       "episodes": 20,
@@ -137,9 +137,9 @@
       "mean_path_efficiency": 0.975,
       "mean_time_s": 12.24,
       "mean_min_clearance_m": 0.45,
-      "mean_latency_ms": 0.9133,
-      "p95_latency_ms": 1.0777,
-      "control_hz": 1094.9
+      "mean_latency_ms": 0.8017,
+      "p95_latency_ms": 0.969,
+      "control_hz": 1247.4
     },
     "extra_unseen": {
       "episodes": 20,
@@ -198,9 +198,9 @@
       "mean_path_efficiency": 0.957,
       "mean_time_s": 11.06,
       "mean_min_clearance_m": 0.474,
-      "mean_latency_ms": 0.9973,
-      "p95_latency_ms": 1.1148,
-      "control_hz": 1002.7
+      "mean_latency_ms": 1.0639,
+      "p95_latency_ms": 1.2317,
+      "control_hz": 939.9
     },
     "extra_unseen": {
       "episodes": 20,
@@ -256,48 +256,48 @@
       "success_rate_pct": 100.0,
       "collision_rate_pct": 0.0,
       "timeout_rate_pct": 0.0,
-      "mean_path_efficiency": 0.949,
-      "mean_time_s": 13.01,
-      "mean_min_clearance_m": 0.473,
-      "mean_latency_ms": 0.8163,
-      "p95_latency_ms": 2.2898,
-      "control_hz": 1225.0
+      "mean_path_efficiency": 0.965,
+      "mean_time_s": 12.8,
+      "mean_min_clearance_m": 0.469,
+      "mean_latency_ms": 1.0688,
+      "p95_latency_ms": 2.6293,
+      "control_hz": 935.6
     },
     "extra_unseen": {
       "episodes": 20,
-      "success_count": 19,
-      "success_rate_pct": 95.0,
+      "success_count": 20,
+      "success_rate_pct": 100.0,
       "collision_count": 0
     },
     "complex_worlds": {
       "asteroid_slalom": {
         "outcome": "SUCCESS",
-        "path_length_m": 39.01,
-        "steps": 1371,
+        "path_length_m": 38.42,
+        "steps": 1364,
         "budget": 2000,
         "direct_dist_m": 15.01,
-        "efficiency": 0.385
+        "efficiency": 0.391
       },
       "warehouse_u_traps": {
         "outcome": "SUCCESS",
-        "path_length_m": 31.1,
-        "steps": 1188,
+        "path_length_m": 31.02,
+        "steps": 1202,
         "budget": 2000,
         "direct_dist_m": 12.34,
-        "efficiency": 0.397
+        "efficiency": 0.398
       },
       "extreme_gauntlet": {
         "outcome": "SUCCESS",
-        "path_length_m": 59.57,
-        "steps": 2713,
+        "path_length_m": 58.52,
+        "steps": 2697,
         "budget": 2900,
         "direct_dist_m": 18.53,
-        "efficiency": 0.311
+        "efficiency": 0.317
       },
       "spiral_labyrinth": {
         "outcome": "SUCCESS",
-        "path_length_m": 84.81,
-        "steps": 3103,
+        "path_length_m": 84.91,
+        "steps": 3161,
         "budget": 3800,
         "direct_dist_m": 10.1,
         "efficiency": 0.119

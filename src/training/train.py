@@ -25,11 +25,11 @@ from torch.utils.data import DataLoader
 try:
     from .config import TrainingConfig
     from .dataset import DemonstrationDataset, load_and_split_datasets
-    from .models import Policy1DCNN, PolicyMLP
+    from .models import build_policy
 except (ImportError, ValueError):
     from config import TrainingConfig
     from dataset import DemonstrationDataset, load_and_split_datasets
-    from models import Policy1DCNN, PolicyMLP
+    from models import build_policy
 
 
 def compute_weighted_loss(
@@ -63,11 +63,8 @@ def train_policy(
     checkpoint_dir.mkdir(parents=True, exist_ok=True)
     save_path = checkpoint_dir / cfg.model_filename
 
-    # Instanciación del modelo
-    if model_type.lower() == "cnn":
-        model = Policy1DCNN(cfg).to(device)
-    else:
-        model = PolicyMLP(cfg).to(device)
+    # Instanciación del modelo unificada
+    model = build_policy(model_type, cfg).to(device)
 
     train_loader = DataLoader(train_ds, batch_size=cfg.batch_size, shuffle=True, drop_last=False)
     val_loader = DataLoader(val_ds, batch_size=cfg.batch_size, shuffle=False)

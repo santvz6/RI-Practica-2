@@ -111,5 +111,11 @@ def test_dataset_writer_roundtrip():
         assert loaded["actions"].shape == (2, 2)
         assert loaded["metadata"]["total_samples"] == 2
         assert loaded["metadata"]["num_successful_episodes"] == 1
+
+        # Verificar compatibilidad con metadatos guardados como dict Python en numpy object array
+        dict_npz = Path(temp_dir) / "dict_meta.npz"
+        np.savez_compressed(dict_npz, observations=loaded["observations"], actions=loaded["actions"], episode_ids=loaded["episode_ids"], metadata={"planner": "Local DWA"})
+        loaded_dict = DatasetWriter.load(str(dict_npz))
+        assert loaded_dict["metadata"]["planner"] == "Local DWA"
     finally:
         shutil.rmtree(temp_dir)

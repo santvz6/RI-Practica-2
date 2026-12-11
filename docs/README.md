@@ -20,8 +20,8 @@ Conjunto de figuras de alta resolución (300 DPI) generadas para la memoria téc
 
 ### 3. [Figura 3: Benchmarking Real en Bucle Cerrado (DWA vs Evolución Gen 1 → Gen 5)](figures/fig3_benchmark_comparison.png)
 - **(a) Diagrama Radar Multidimensional:** Comparativa en `unseen_evaluation_world.sdf` (`N=20` metas, sin mapa previo): `DWA Local (90%)`, `Gen 1 PolicyMLP (90%)`, `Gen 2 Policy1DCNN (100%)`, `Gen 3 PolicyGRU (90%)`, `Gen 4 PolicySpatialMapIL (80%)` y `Gen 5 CognitiveCNN (100%)`.
-- **(b) Latencia CPU Real por Ciclo:** `Policy1DCNN` ejecuta el bucle completo a **`0.612 ms` (`1634 Hz`, `59×` vs `35.90 ms` de Nav2)** y `Gen 5 CognitiveCNN` a **`0.904 ms` (`1106 Hz`)**.
-- **(c) Rendimiento OOD (`0` Colisiones en los 6 controladores):** Eficiencia geométrica de ruta `0.968` en `Policy1DCNN` (`20/20`) y `0.949` en `CognitiveCNN` (`20/20`).
+- **(b) Latencia CPU Real por Ciclo:** `Policy1DCNN` ejecuta el bucle completo a **`0.727 ms` (`1376 Hz`, `49×` vs `35.90 ms` de Nav2)** y `Gen 5 CognitiveCNN` a **`0.917 ms` (`1090 Hz`)**.
+- **(c) Rendimiento OOD (`0` Colisiones en los 6 controladores):** Eficiencia geométrica de ruta `0.968` en `Policy1DCNN` (`20/20`) y `0.965` en `CognitiveCNN` (`20/20`).
 
 ### 4. [Figura 4: Reconstrucción Cinemática 2D de Trayectorias y Clearance](figures/fig4_trajectories_reconstruction.png)
 - **(a) Odometría Integrada 2D:** Mapeo de rutas reales del dataset limpio `fair_local_dwa_nav.npz` (`206` episodios, `34,855` muestras).
@@ -34,9 +34,9 @@ Conjunto de figuras de alta resolución (300 DPI) generadas para la memoria téc
 ### 6. [Figura 7: Estadística 100 Episodios OOD, Robustez Sim-to-Real y Ablaciones Gen 5](figures/fig7_deep_analysis_robustness.png)
 - Evidencia de [`docs/deep_analysis_report.md`](deep_analysis_report.md):
   - **(a) Generalización Estadística (`100` episodios inéditos `510..519`, IC 95% Wilson):** `DWA 92.0%`, `MLP 97.0%`, `CNN 98.0%`, `GRU 98.0%`, `SpatialIL 85.0%`, `CognitiveCNN 98.0%` (**`0` colisiones en los 600 episodios totales**).
-  - **(b) Robustez ante Ruido LiDAR (`σ = 0 → 6.0 cm` y `15%` dropout):** `Policy1DCNN` conserva `100.0%` en `40` episodios OOD y `Gen 5` completa `warehouse_u_traps` en los `5` perfiles (`1175–1203` pasos).
-  - **(c) Optimalidad Frente al Oráculo Global `A*` (`18×14 m`):** Ratios `0.95×` (Trampas U: `31.10 m` vs `32.74 m`), `1.10×` (Asteroides: `39.01 m`), `1.13×` (Chicane: `59.57 m`) y `1.00×` (Espiral: `84.81 m` vs `84.98 m`).
-  - **(d) Descubrimiento En Vivo `0 → Final`:** Crecimiento incremental de celdas ocupadas estrictamente desde cero (`0 → 769 / 973 / 1291 / 1603`).
+  - **(b) Robustez ante Ruido LiDAR (`σ = 0 → 6.0 cm` y `15%` dropout):** `Policy1DCNN` conserva `100.0%` en `40` episodios OOD; con filtro `min_hits=2` y despeje de rayos libres, `Gen 5` sube a **`95.0%` (`σ=6.0 cm`)** y completa `warehouse_u_traps` en los `5` perfiles (`1174–1260` pasos).
+  - **(c) Optimalidad Frente al Oráculo Global `A*` (`18×14 m`):** Ratios `0.95×` (Trampas U: `31.02 m` vs `32.74 m`), `1.08×` (Asteroides: `38.42 m`), `1.11×` (Chicane: `58.52 m`) y `1.00×` (Espiral: `84.91 m` vs `84.98 m`).
+  - **(d) Descubrimiento En Vivo `0 → Final`:** Crecimiento incremental de celdas ocupadas estrictamente desde cero (`0 → 714 / 886 / 1157 / 1496`).
 
 ---
 
@@ -74,16 +74,14 @@ Conjunto de figuras de alta resolución (300 DPI) generadas para la memoria téc
 
 ## 🎓 Presentación Oral de Defensa (10 min), Explicabilidad (XAI) e Informes
 
-### 11. [Presentación Académica en 8 Diapositivas](presentation_studio.html)
-- Aplicación web local autocontenida (**zero CORS**, `docs/presentation_studio.html`, `8` diapositivas, `←/→` o `1–8`, `P` guía ponentes, `A` anexos Q&A):
-  1. **Portada:** Síntesis Opción 2 (Imitación), `100%` en `8×8`, `4/4` complejos Gen 5, `0` colisiones.
-  2. **Motivación & Formulación (Tema 5):** Vector `40D`, salida `(v, ω)`, pérdida ponderada y límites de mapeo.
-  3. **Arquitectura Conceptual ROS 2:** Pipeline Offline (Nav2/DAgger -> PyTorch) y Online (`/scan`, `/odom` -> `Policy1DCNN` / `Gen 5` -> `SafetyMonitor`).
-  4. **Datos & Evolución (`MLP → CNN 1D → GRU → Spatial → CognitiveCNN`):** Con `fig1` y `fig2`.
-  5. **Demostración Conducción Autónomas (`60 FPS`):** Vídeo hero + resultados en entorno inédito (`fig3`).
-  6. **Frontera en Laberintos y Trampas en U (`18×14 m`):** Reactivos vs `Gen 5 CognitiveCNN` + explorador 2D/3D Gazebo.
-  7. **Hallazgo XAI (*Causal Confusion*):** Auditoría `|∂ω/∂x|` tras mitigar con DAgger + *State Dropout* (`fig6` y vídeo 60 FPS).
-  8. **Conclusiones, Trabajo Futuro y Q&A (`A`):** Tabla comparativa completa de los `6` controladores.
+### 11. [Presentación Académica Simplificada en 6 Diapositivas](presentation_studio.html)
+- Aplicación web local autocontenida (**zero CORS**, `docs/presentation_studio.html`, `6` diapositivas claras para `< 10` min, `←/→` o `1–6`, `P` guía de 3 ponentes, `A` anexos Q&A):
+  1. **Portada:** *Navegación Autónoma por Imitación* (`100%`, `0` colisiones, `< 1 ms`, equipo Santiago / Guillermo / Tarón).
+  2. **Qué Hace:** Idea en 3 pasos + esquema simplificado Offline → Online.
+  3. **Causalidad (*Causal Confusion*):** Por qué fallaba al copiar la velocidad previa y cómo se corrigió con *DAgger* + *State Dropout*.
+  4. **Demo Bucle Cerrado (`60 FPS`):** Campo abierto vs trampa en U (reactivos vs `Gen 5`).
+  5. **Evolución y Laberintos (`18×14 m`):** Vídeo 4 mundos `60 FPS` + resumen 100 pruebas/ruido (`fig7`).
+  6. **Conclusiones & Anexos Q&A (`A`):** Logros, lección práctica, despliegue SLAM futuro y tabla comparativa completa en modal Q&A.
 
 ### 12. [Radiografía XAI Post-Mitigación](figures/fig6_xai_causal_confusion.png) + [Vídeo Neuronal 60 FPS](figures/robot_xai_neural_brain.mp4)
 - **Auditoría empírica PyTorch Autograd Exacta** (`scripts/reporting/evaluate_xai_causality.py`, `34,855` muestras ID `fair_local_dwa_nav.npz` + `1,880` OOD `extreme_gauntlet_nav2.npz`):

@@ -492,7 +492,9 @@ def generate_figure_7_deep_analysis(payload: Dict[str, Any], out_png: Path):
     ax_c.set_xticklabels(w_lbls, fontsize=9.2)
     ax_c.set_ylabel("Longitud Total de Trayectoria (m)")
     ax_c.set_ylim(0, max(max(g5_d), max(ora_d)) * 1.18)
-    ax_c.set_title("(c) Coste Geométrico en Complejos 18×14 m (Ratio 0.95×–1.13×)", fontweight="bold")
+    max_rat = max(g5[wk]["optimality_ratio"] for wk in w_keys)
+    min_rat = min(g5[wk]["optimality_ratio"] for wk in w_keys)
+    ax_c.set_title(f"(c) Coste Geométrico en Complejos 18×14 m (Ratio {min_rat:.2f}×–{max_rat:.2f}×)", fontweight="bold")
     ax_c.grid(True, axis="y", linestyle="--", alpha=0.35)
     ax_c.legend(loc="upper left", fontsize=8.5, framealpha=0.92)
     for bar, wk in zip(b_g, w_keys):
@@ -506,16 +508,16 @@ def generate_figure_7_deep_analysis(payload: Dict[str, Any], out_png: Path):
 
     # (d) Descubrimiento Incremental del Mapa en Vivo en Gen 5 (0 celdas en t=0)
     ax_d = axes[1, 1]
-    for wk, lbl, col in [
-        ("warehouse_u_traps", "Trampas U (0→769)", "#f97316"),
-        ("asteroid_slalom", "Asteroides (0→973)", "#9333ea"),
-        ("extreme_gauntlet", "Chicane (0→1291)", "#2ca02c"),
-        ("spiral_labyrinth", "Espiral (0→1603)", "#00b4d8"),
+    for wk, base_lbl, col in [
+        ("warehouse_u_traps", "Trampas U", "#f97316"),
+        ("asteroid_slalom", "Asteroides", "#9333ea"),
+        ("extreme_gauntlet", "Chicane", "#2ca02c"),
+        ("spiral_labyrinth", "Espiral", "#00b4d8"),
     ]:
         pts = g5[wk]["discovery_curve"]
         xs = [100.0 * i / max(1, len(pts) - 1) for i in range(len(pts))]
         ys = [pt[1] for pt in pts]
-        ax_d.plot(xs, ys, linewidth=2.2, label=lbl, color=col)
+        ax_d.plot(xs, ys, linewidth=2.2, label=f"{base_lbl} (0→{g5[wk]['final_discovered_cells']})", color=col)
     ax_d.set_xlabel("Progreso del Episodio (%)")
     ax_d.set_ylabel("Celdas Ocupadas Descubiertas")
     ax_d.set_title("(d) Memoria Espacial Construida En Vivo desde Cero en t=0 (Gen 5)", fontweight="bold")

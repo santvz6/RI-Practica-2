@@ -37,9 +37,9 @@
         "mean_path_efficiency": 0.984,
         "mean_time_s": 15.72,
         "mean_min_clearance_m": 0.404,
-        "mean_latency_ms": 0.2728,
-        "p95_latency_ms": 0.3064,
-        "control_hz": 3665.2
+        "mean_latency_ms": 0.2808,
+        "p95_latency_ms": 0.3526,
+        "control_hz": 3561.1
       },
       "mlp": {
         "controller": "Gen 1 \u00b7 PolicyMLP + Safety (PyTorch CPU)",
@@ -53,9 +53,9 @@
         "mean_path_efficiency": 0.952,
         "mean_time_s": 12.69,
         "mean_min_clearance_m": 0.454,
-        "mean_latency_ms": 0.3562,
-        "p95_latency_ms": 0.397,
-        "control_hz": 2807.2
+        "mean_latency_ms": 0.3757,
+        "p95_latency_ms": 0.4504,
+        "control_hz": 2661.5
       },
       "cnn": {
         "controller": "Gen 2 \u00b7 Policy1DCNN + Safety (PyTorch CPU)",
@@ -69,9 +69,9 @@
         "mean_path_efficiency": 0.968,
         "mean_time_s": 13.22,
         "mean_min_clearance_m": 0.44,
-        "mean_latency_ms": 0.612,
-        "p95_latency_ms": 0.6361,
-        "control_hz": 1634.0
+        "mean_latency_ms": 0.7266,
+        "p95_latency_ms": 0.8078,
+        "control_hz": 1376.3
       },
       "gru": {
         "controller": "Gen 3 \u00b7 PolicyGRU + Safety (PyTorch CPU)",
@@ -85,9 +85,9 @@
         "mean_path_efficiency": 0.975,
         "mean_time_s": 12.24,
         "mean_min_clearance_m": 0.45,
-        "mean_latency_ms": 0.7678,
-        "p95_latency_ms": 0.925,
-        "control_hz": 1302.4
+        "mean_latency_ms": 0.7753,
+        "p95_latency_ms": 0.8581,
+        "control_hz": 1289.9
       },
       "spatial": {
         "controller": "Gen 4 \u00b7 PolicySpatialMapIL (Conv2D End-to-End)",
@@ -101,9 +101,9 @@
         "mean_path_efficiency": 0.957,
         "mean_time_s": 11.06,
         "mean_min_clearance_m": 0.474,
-        "mean_latency_ms": 1.047,
-        "p95_latency_ms": 1.3481,
-        "control_hz": 955.1
+        "mean_latency_ms": 1.1166,
+        "p95_latency_ms": 1.4163,
+        "control_hz": 895.6
       },
       "cognitive_cnn": {
         "controller": "Gen 5 \u00b7 CognitiveCNN (Mapa Online + Policy1DCNN)",
@@ -114,12 +114,12 @@
         "success_rate_pct": 100.0,
         "collision_rate_pct": 0.0,
         "timeout_rate_pct": 0.0,
-        "mean_path_efficiency": 0.949,
-        "mean_time_s": 13.01,
-        "mean_min_clearance_m": 0.473,
-        "mean_latency_ms": 0.9045,
-        "p95_latency_ms": 2.5013,
-        "control_hz": 1105.6
+        "mean_path_efficiency": 0.965,
+        "mean_time_s": 12.8,
+        "mean_min_clearance_m": 0.469,
+        "mean_latency_ms": 0.917,
+        "p95_latency_ms": 2.2366,
+        "control_hz": 1090.5
       }
     },
     "complex_worlds_limits": [
@@ -136,7 +136,7 @@
         "spatial_map_il": "TIMEOUT",
         "spatial_dist_m": 46.47,
         "cognitive_cnn": "SUCCESS",
-        "cognitive_dist_m": 59.57
+        "cognitive_dist_m": 58.52
       },
       {
         "key": "spiral_labyrinth",
@@ -151,7 +151,7 @@
         "spatial_map_il": "TIMEOUT",
         "spatial_dist_m": 31.83,
         "cognitive_cnn": "SUCCESS",
-        "cognitive_dist_m": 84.81
+        "cognitive_dist_m": 84.91
       },
       {
         "key": "warehouse_u_traps",
@@ -166,7 +166,7 @@
         "spatial_map_il": "TIMEOUT",
         "spatial_dist_m": 36.22,
         "cognitive_cnn": "SUCCESS",
-        "cognitive_dist_m": 31.1
+        "cognitive_dist_m": 31.02
       },
       {
         "key": "asteroid_slalom",
@@ -181,7 +181,7 @@
         "spatial_map_il": "TIMEOUT",
         "spatial_dist_m": 39.06,
         "cognitive_cnn": "SUCCESS",
-        "cognitive_dist_m": 39.01
+        "cognitive_dist_m": 38.42
       }
     ],
     "nav2_ref_latency_ms": 35.9
@@ -203,9 +203,9 @@
         "mean_path_efficiency": 0.968,
         "mean_time_s": 13.22,
         "mean_min_clearance_m": 0.44,
-        "mean_latency_ms": 0.5571,
-        "p95_latency_ms": 0.5882,
-        "control_hz": 1795.1
+        "mean_latency_ms": 0.6244,
+        "p95_latency_ms": 0.7859,
+        "control_hz": 1601.7
       },
       "extra_unseen": {
         "episodes": 20,
@@ -264,9 +264,9 @@
         "mean_path_efficiency": 0.952,
         "mean_time_s": 12.69,
         "mean_min_clearance_m": 0.454,
-        "mean_latency_ms": 0.3607,
-        "p95_latency_ms": 0.4123,
-        "control_hz": 2772.5
+        "mean_latency_ms": 0.3787,
+        "p95_latency_ms": 0.4429,
+        "control_hz": 2640.5
       },
       "extra_unseen": {
         "episodes": 20,
@@ -325,9 +325,9 @@
         "mean_path_efficiency": 0.975,
         "mean_time_s": 12.24,
         "mean_min_clearance_m": 0.45,
-        "mean_latency_ms": 0.9133,
-        "p95_latency_ms": 1.0777,
-        "control_hz": 1094.9
+        "mean_latency_ms": 0.8017,
+        "p95_latency_ms": 0.969,
+        "control_hz": 1247.4
       },
       "extra_unseen": {
         "episodes": 20,
@@ -386,9 +386,9 @@
         "mean_path_efficiency": 0.957,
         "mean_time_s": 11.06,
         "mean_min_clearance_m": 0.474,
-        "mean_latency_ms": 0.9973,
-        "p95_latency_ms": 1.1148,
-        "control_hz": 1002.7
+        "mean_latency_ms": 1.0639,
+        "p95_latency_ms": 1.2317,
+        "control_hz": 939.9
       },
       "extra_unseen": {
         "episodes": 20,
@@ -444,48 +444,48 @@
         "success_rate_pct": 100.0,
         "collision_rate_pct": 0.0,
         "timeout_rate_pct": 0.0,
-        "mean_path_efficiency": 0.949,
-        "mean_time_s": 13.01,
-        "mean_min_clearance_m": 0.473,
-        "mean_latency_ms": 0.8163,
-        "p95_latency_ms": 2.2898,
-        "control_hz": 1225.0
+        "mean_path_efficiency": 0.965,
+        "mean_time_s": 12.8,
+        "mean_min_clearance_m": 0.469,
+        "mean_latency_ms": 1.0688,
+        "p95_latency_ms": 2.6293,
+        "control_hz": 935.6
       },
       "extra_unseen": {
         "episodes": 20,
-        "success_count": 19,
-        "success_rate_pct": 95.0,
+        "success_count": 20,
+        "success_rate_pct": 100.0,
         "collision_count": 0
       },
       "complex_worlds": {
         "asteroid_slalom": {
           "outcome": "SUCCESS",
-          "path_length_m": 39.01,
-          "steps": 1371,
+          "path_length_m": 38.42,
+          "steps": 1364,
           "budget": 2000,
           "direct_dist_m": 15.01,
-          "efficiency": 0.385
+          "efficiency": 0.391
         },
         "warehouse_u_traps": {
           "outcome": "SUCCESS",
-          "path_length_m": 31.1,
-          "steps": 1188,
+          "path_length_m": 31.02,
+          "steps": 1202,
           "budget": 2000,
           "direct_dist_m": 12.34,
-          "efficiency": 0.397
+          "efficiency": 0.398
         },
         "extreme_gauntlet": {
           "outcome": "SUCCESS",
-          "path_length_m": 59.57,
-          "steps": 2713,
+          "path_length_m": 58.52,
+          "steps": 2697,
           "budget": 2900,
           "direct_dist_m": 18.53,
-          "efficiency": 0.311
+          "efficiency": 0.317
         },
         "spiral_labyrinth": {
           "outcome": "SUCCESS",
-          "path_length_m": 84.81,
-          "steps": 3103,
+          "path_length_m": 84.91,
+          "steps": 3161,
           "budget": 3800,
           "direct_dist_m": 10.1,
           "efficiency": 0.119
@@ -650,11 +650,11 @@
       "causal_dominance_ratio": 1.5134804013189893
     },
     "latency": {
-      "mean_ms": 0.25592577651786996,
-      "p50_ms": 0.24943650078057544,
-      "p95_ms": 0.2902475006521854,
-      "p99_ms": 0.35140123010933166,
-      "hz": 3907.3828889219967
+      "mean_ms": 0.25126921749517805,
+      "p50_ms": 0.24174050008696213,
+      "p95_ms": 0.2830401500887091,
+      "p99_ms": 0.383432019978045,
+      "hz": 3979.7950977389037
     }
   },
   "mlp": {
@@ -765,11 +765,11 @@
       "causal_dominance_ratio": 2.4482309781574743
     },
     "latency": {
-      "mean_ms": 0.09283010051512974,
-      "p50_ms": 0.08682300085638417,
-      "p95_ms": 0.11801249993368401,
-      "p99_ms": 0.15755745074784497,
-      "hz": 10772.367954476327
+      "mean_ms": 0.09944516700090844,
+      "p50_ms": 0.09763100001691782,
+      "p95_ms": 0.1281189998167065,
+      "p99_ms": 0.1569909200452457,
+      "hz": 10055.792857091436
     }
   }
 }
