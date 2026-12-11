@@ -116,14 +116,7 @@
     h2 { font-size: clamp(22px, 2.3vw, 29px); font-weight: 700; letter-spacing: -0.02em; color: var(--ink); line-height: 1.15; }
     h3 { font-size: 17px; font-weight: 700; color: var(--ink); margin-bottom: 2px; }
 
-    /* Buttons & Tabs */
-    .tabs { display: inline-flex; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 3px; gap: 3px; flex-shrink: 0; }
-    .tab-btn {
-      appearance: none; border: none; background: transparent; color: var(--ink-sec);
-      font-family: var(--font-sans); font-size: 13px; font-weight: 600; padding: 6px 13px;
-      border-radius: 6px; cursor: pointer;
-    }
-    .tab-btn.active { background: var(--paper); color: var(--blue); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    /* Buttons */
     .btn {
       appearance: none; border: 1px solid var(--line); background: var(--paper); color: var(--ink-sec);
       font-family: var(--font-sans); font-size: 13.5px; font-weight: 600; padding: 7px 14px;
@@ -311,10 +304,6 @@
             <div class="kicker">El Problema Que Resolvemos y Nuestra Metodología</div>
             <h2>Objetivo del Proyecto y Aprendizaje por Imitación</h2>
           </div>
-          <div class="tabs">
-            <button class="tab-btn active s2-mode" data-mode="diagram">Ciclo de Imitación</button>
-            <button class="tab-btn s2-mode" data-mode="fig1">Datos Reales (Fig. 1)</button>
-          </div>
         </div>
 
         <div class="two-col">
@@ -385,7 +374,6 @@
                 <text x="30" y="258" font-size="12" fill="#065f46">desde campo abierto hasta laberintos.</text>
               </svg>
             </div>
-            <img id="s2-fig" src="figures/fig1_dataset_analysis.png" alt="Análisis del dataset de 206 rutas" style="display:none;width:100%;max-height:295px;object-fit:contain;border-radius:8px;cursor:zoom-in;" data-zoom="Dataset limpio: 206 rutas reales y 34.855 instantes" />
             <div class="pill-row">
               <span class="pill">Sin mapa previo al arrancar</span>
               <span class="pill">Sin aprender chocando</span>
@@ -402,10 +390,6 @@
           <div>
             <div class="kicker">Dentro de Nuestro Navegador Neuronal</div>
             <h2>Qué Recibe Nuestra IA, Cómo Procesa y Cómo Conduce</h2>
-          </div>
-          <div class="tabs">
-            <button class="tab-btn active s3-arch-mode" data-mode="diagram">Flujo En Directo</button>
-            <button class="tab-btn s3-arch-mode" data-mode="fig5">Arquitectura (Fig. 5)</button>
           </div>
         </div>
 
@@ -486,7 +470,6 @@
                 <text x="536" y="242" text-anchor="middle" font-size="11.5" fill="#334155">Evita choques frontales</text>
               </svg>
             </div>
-            <img id="s3-arch-fig" src="figures/fig5_system_architecture.png" alt="Arquitectura detallada del navegador" style="display:none;width:100%;max-height:295px;object-fit:contain;border-radius:8px;cursor:zoom-in;" data-zoom="Bloques internos de la red convolucional y control en ROS 2" />
             <div class="pill-row">
               <span class="pill">Convolución sin corte atrás</span>
               <span class="pill">Más peso al error de giro</span>
@@ -504,16 +487,11 @@
             <div class="kicker">Qué Pasó Al Probar El Primer Modelo</div>
             <h2>El Atajo Oculto (<em>Causal Confusion</em>) y Cómo lo Corregimos</h2>
           </div>
-          <div class="tabs">
-            <button class="tab-btn active s3-media" data-m="vid">Vídeo Diagnóstico (60 FPS)</button>
-            <button class="tab-btn s3-media" data-m="fig">Gráfica de Atención (Fig. 6)</button>
-          </div>
         </div>
 
         <div class="media-layout">
           <div class="vid-plate">
             <video id="s3-vid" controls muted loop playsinline preload="metadata" src="figures/robot_xai_neural_brain.mp4#t=1.0"></video>
-            <img id="s3-fig" src="figures/fig6_xai_causal_confusion.png" alt="Diagnóstico de atención neuronal" style="display:none;cursor:zoom-in;" data-zoom="Qué mira la red al decidir cada giro" />
           </div>
 
           <div class="card">
@@ -546,16 +524,11 @@
             <div class="kicker">Pruebas En Entornos Nuevos Nunca Vistos</div>
             <h2>Conducción Sin Mapa y Cómo Escapa de Trampas en U</h2>
           </div>
-          <div class="tabs" id="s4-tabs">
-            <button class="tab-btn active" data-mode="video">Vídeo Demo Real (60 FPS)</button>
-            <button class="tab-btn" data-mode="chart">Resultados Gráficos (Fig. 3)</button>
-          </div>
         </div>
 
         <div class="media-layout">
           <div class="vid-plate">
             <video id="s4-video" controls muted loop playsinline preload="metadata" src="figures/robot_il_closed_loop_demo.mp4#t=0.5"></video>
-            <img id="s4-fig" src="figures/fig3_benchmark_comparison.png" alt="Comparativa en entorno nuevo" style="display:none;background:#fff;padding:12px;cursor:zoom-in;" data-zoom="Comparativa en escenario nuevo sin mapa previo" />
           </div>
 
           <div class="card">
@@ -588,16 +561,11 @@
             <div class="kicker">Del Modelo Básico Al Navegador Cognitivo</div>
             <h2>Evolución de Nuestras 5 Arquitecturas Hasta Superar Laberintos</h2>
           </div>
-          <div class="tabs">
-            <button class="tab-btn active s5-mode" data-mode="video">Vídeo 4 Laberintos (60 FPS)</button>
-            <button class="tab-btn s5-mode" data-mode="fig7">100 Pruebas y Ruido (Fig. 7)</button>
-          </div>
         </div>
 
         <div class="media-layout">
           <div class="vid-plate">
             <video id="s5-video" controls muted loop playsinline preload="metadata" poster="figures/robot_multi_scenarios_parallel.png" src="figures/robot_multi_scenarios_parallel.mp4#t=1.0"></video>
-            <img id="s5-fig" src="figures/fig7_deep_analysis_robustness.png" alt="100 pruebas y ruido en el láser" style="display:none;background:#fff;padding:10px;cursor:zoom-in;" data-zoom="100 escenarios nuevos, ruido en el sensor y descubrimiento del mapa" />
           </div>
 
           <div class="card evo-card">
@@ -769,56 +737,15 @@
         document.getElementById("btn-prev").disabled = cur === 0;
         document.getElementById("btn-next").textContent = cur === slides.length - 1 ? "Inicio ↺" : "Siguiente →";
 
-        if (cur === 3 && s3MediaMode === "vid") pauseVideosExcept(document.getElementById("s3-vid"));
-        else if (cur === 4 && s4Mode === "video") pauseVideosExcept(document.getElementById("s4-video"));
-        else if (cur === 5 && s5Mode === "video") pauseVideosExcept(document.getElementById("s5-video"));
+        if (cur === 3) pauseVideosExcept(document.getElementById("s3-vid"));
+        else if (cur === 4) pauseVideosExcept(document.getElementById("s4-video"));
+        else if (cur === 5) pauseVideosExcept(document.getElementById("s5-video"));
         else pauseVideosExcept(null);
       }
 
       dots.forEach(d => d.addEventListener("click", () => go(parseInt(d.dataset.slide, 10))));
       document.getElementById("btn-prev").addEventListener("click", () => go(cur - 1));
       document.getElementById("btn-next").addEventListener("click", () => go(cur === slides.length - 1 ? 0 : cur + 1));
-
-      document.querySelectorAll(".s2-mode").forEach(b => b.addEventListener("click", () => {
-        const mode = b.dataset.mode;
-        document.querySelectorAll(".s2-mode").forEach(el => el.classList.toggle("active", el === b));
-        document.getElementById("s2-diagram").style.display = mode === "diagram" ? "flex" : "none";
-        document.getElementById("s2-fig").style.display = mode === "fig1" ? "block" : "none";
-      }));
-
-      document.querySelectorAll(".s3-arch-mode").forEach(b => b.addEventListener("click", () => {
-        const mode = b.dataset.mode;
-        document.querySelectorAll(".s3-arch-mode").forEach(el => el.classList.toggle("active", el === b));
-        document.getElementById("s3-arch-diagram").style.display = mode === "diagram" ? "flex" : "none";
-        document.getElementById("s3-arch-fig").style.display = mode === "fig5" ? "block" : "none";
-      }));
-
-      let s3MediaMode = "vid";
-      document.querySelectorAll(".s3-media").forEach(b => b.addEventListener("click", () => {
-        s3MediaMode = b.dataset.m;
-        document.querySelectorAll(".s3-media").forEach(el => el.classList.toggle("active", el === b));
-        const im = document.getElementById("s3-fig"), vid = document.getElementById("s3-vid");
-        if (s3MediaMode === "vid") { im.style.display = "none"; vid.style.display = "block"; }
-        else { vid.pause(); vid.style.display = "none"; im.style.display = "block"; }
-      }));
-
-      let s4Mode = "video";
-      document.querySelectorAll("#s4-tabs .tab-btn").forEach(b => b.addEventListener("click", () => {
-        s4Mode = b.dataset.mode;
-        document.querySelectorAll("#s4-tabs .tab-btn").forEach(el => el.classList.toggle("active", el === b));
-        const v = document.getElementById("s4-video"), im = document.getElementById("s4-fig");
-        if (s4Mode === "video") { im.style.display = "none"; v.style.display = "block"; }
-        else { v.pause(); v.style.display = "none"; im.style.display = "block"; }
-      }));
-
-      let s5Mode = "video";
-      document.querySelectorAll(".s5-mode").forEach(b => b.addEventListener("click", () => {
-        s5Mode = b.dataset.mode;
-        document.querySelectorAll(".s5-mode").forEach(el => el.classList.toggle("active", el === b));
-        const v = document.getElementById("s5-video"), im = document.getElementById("s5-fig");
-        if (s5Mode === "video") { im.style.display = "none"; v.style.display = "block"; }
-        else { v.pause(); v.style.display = "none"; im.style.display = "block"; }
-      }));
 
       // Q&A Modal & Lightbox
       const trnCnn = TRN.cnn || {};
