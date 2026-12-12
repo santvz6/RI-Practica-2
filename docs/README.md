@@ -76,7 +76,7 @@ Conjunto de figuras de alta resolución (300 DPI) generadas para la memoria téc
 
 ### 11. [Presentación Académica Simplificada en 6 Diapositivas](presentation_studio.html)
 - Aplicación web local autocontenida (**zero CORS**, `docs/presentation_studio.html`, `6` diapositivas claras para `< 10` min, `←/→` o `1–6`, `P` guía de 3 ponentes, `A` anexos Q&A):
-  1. **Portada:** *Navegación Autónoma por Imitación* (`100%`, `0` colisiones, `< 1 ms`, equipo Santiago / Guillermo / Tarón).
+  1. **Portada:** *Navegación Autónoma por Imitación* (`100%`, `0` colisiones, `< 1 ms`, equipo Santiago / Guillermo / Taron).
   2. **Qué Hace:** Idea en 3 pasos + esquema simplificado Offline → Online.
   3. **Causalidad (*Causal Confusion*):** Por qué fallaba al copiar la velocidad previa y cómo se corrigió con *DAgger* + *State Dropout*.
   4. **Demo Bucle Cerrado (`60 FPS`):** Campo abierto vs trampa en U (reactivos vs `Gen 5`).

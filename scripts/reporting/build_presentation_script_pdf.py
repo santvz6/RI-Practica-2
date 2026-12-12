@@ -141,7 +141,7 @@ HTML_SCRIPT = """<!DOCTYPE html>
   <div class="doc-head">
     <div>
       <h1>Guion de Presentación — Navegación Autónoma por Imitación</h1>
-      <div class="doc-meta">3 partes iguales de 3 min 05 s · Santiago (0:00–3:05) · Guillermo (3:05–6:10) · Tarón (6:10–9:15)</div>
+      <div class="doc-meta">3 partes iguales de 3 min 05 s · Santiago (0:00–3:05) · Guillermo (3:05–6:10) · Taron (6:10–9:15)</div>
     </div>
     <div class="total-pill">Total: 9 min 15 s (&lt; 10:00)</div>
   </div>
@@ -157,7 +157,7 @@ HTML_SCRIPT = """<!DOCTYPE html>
       <span class="slide-clock">0:00 – 0:45 (45 s)</span>
     </div>
     <div class="speech">
-      <p>«Hola, somos Santiago, Guillermo y Tarón. Os presentamos nuestra práctica de navegación autónoma por imitación.</p>
+      <p>«Hola, somos Santiago, Guillermo y Taron. Os presentamos nuestra práctica de navegación autónoma por imitación.</p>
       <p>Entrenamos una red neuronal en ROS 2 y Gazebo para conducir un robot imitando a un piloto experto.</p>
       <p>En resumen: nuestra red recibe 40 datos del láser y la meta, decide cómo moverse en menos de 1 milisegundo (frente a 36 milisegundos del sistema clásico) y consigue un 100% de éxito sin choques en sitios nuevos.»</p>
     </div>
@@ -228,14 +228,14 @@ HTML_SCRIPT = """<!DOCTYPE html>
       <p>A la derecha aparece el límite de una red sin memoria en una trampa en U, cuando la meta queda detrás de una pared. La línea naranja es la red reactiva: solo ve el instante actual, no recuerda cómo salir y se frena.</p>
       <p>La línea azul es nuestra solución completa: arranca con el mapa en blanco, anota solo los muros que ve el láser al avanzar y marca puntos de rodeo para salir hacia la meta.»</p>
     </div>
-    <div class="handoff">«Ahora Tarón os cuenta cómo evolucionamos cinco modelos hasta superar laberintos enteros.»</div>
+    <div class="handoff">«Ahora Taron os cuenta cómo evolucionamos cinco modelos hasta superar laberintos enteros.»</div>
   </div>
 
-  <!-- ==================== PÁGINA 3: TARÓN ==================== -->
+  <!-- ==================== PÁGINA 3: TARON ==================== -->
   <div class="page-break"></div>
 
   <div class="speaker-head sp-t">
-    <div class="sp-name">3 · TARÓN</div>
+    <div class="sp-name">3 · TARON</div>
     <div class="sp-time">6:10 – 9:15 (3 min 05 s) · Diapositivas 6 y 7 (con vídeo)</div>
   </div>
 

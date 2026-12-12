@@ -6,7 +6,7 @@ de presentation_studio.html para tablets (PowerPoint iPad/Android, Keynote, Goog
   - Barra superior interactiva (1..7) y botones Anterior / Siguiente con hipervínculos internos
   - Vídeos MP4 embebidos con reproducción automática y bucle infinito (OOXML delay=0, repeatCount=indefinite)
   - Botón "Anexos Q&A" -> Tabla comparativa OOD completa + 9 figuras + 2 vídeos extra (Slides 8..13)
-  - Notas del orador con guion cronometrado exacto (< 10 min) para Santiago, Guillermo y Tarón
+  - Notas del orador con guion cronometrado exacto (< 10 min) para Santiago, Guillermo y Taron
 """
 
 import json
@@ -74,7 +74,7 @@ NAV_LABELS = [
 SPEAKER_NOTES = [
     (
         "PONENTE 1: SANTIAGO (0:00 – 0:45 · 45 s)\n\n"
-        "«Hola, somos Santiago, Guillermo y Tarón. Os presentamos nuestra práctica de navegación autónoma por imitación.\n"
+        "«Hola, somos Santiago, Guillermo y Taron. Os presentamos nuestra práctica de navegación autónoma por imitación.\n"
         "Entrenamos una red neuronal en ROS 2 y Gazebo para conducir un robot imitando a un piloto experto.\n"
         "En resumen: nuestra red recibe 40 datos del láser y la meta, decide cómo moverse en menos de 1 milisegundo "
         "(frente a 36 milisegundos del sistema clásico) y consigue un 100% de éxito sin choques en sitios nuevos.»"
@@ -121,10 +121,10 @@ SPEAKER_NOTES = [
         "La línea naranja es la red reactiva: solo ve el instante actual, no recuerda cómo salir y se frena.\n"
         "La línea azul es nuestra solución completa: arranca con el mapa en blanco, anota solo los muros que ve el láser al "
         "avanzar y marca puntos de rodeo para salir hacia la meta.»\n\n"
-        "Paso a Tarón: «Ahora Tarón os cuenta cómo evolucionamos cinco modelos hasta superar laberintos enteros.»"
+        "Paso a Taron: «Ahora Taron os cuenta cómo evolucionamos cinco modelos hasta superar laberintos enteros.»"
     ),
     (
-        "PONENTE 3: TARÓN (6:10 – 7:55 · 1 min 45 s · Vídeo automático 25,5 s)\n\n"
+        "PONENTE 3: TARON (6:10 – 7:55 · 1 min 45 s · Vídeo automático 25,5 s)\n\n"
         "«Gracias, Guillermo. En el vídeo veis el resultado final: cuatro laberintos largos en Gazebo 3D resueltos sin mapa "
         "previo y sin choques. Para llegar aquí probamos cinco modelos:\n"
         "1. Red Densa: saca 97% en pruebas simples, pero no capta la forma continua alrededor del robot.\n"
@@ -135,7 +135,7 @@ SPEAKER_NOTES = [
         "Así mantiene un 98% en 100 pruebas y supera los 4 laberintos de hasta 85 metros.»"
     ),
     (
-        "PONENTE 3: TARÓN (7:55 – 9:15 · 1 min 20 s)\n\n"
+        "PONENTE 3: TARON (7:55 – 9:15 · 1 min 20 s)\n\n"
         "«Para cerrar, tres conclusiones clave:\n"
         "Resultados: todo corre en ROS 2 bajo 1 milisegundo, con 100% en 20 rutas nuevas, 98% en 100 escenarios y cero choques en 600 pruebas.\n"
         "Aprendizajes: en imitación no basta medir el error en datos grabados, hay que probar en directo para evitar atajos; "
@@ -505,7 +505,7 @@ def main() -> None:
             _add_textbox(s1, kx + Inches(0.08), Inches(4.36), Inches(1.74), Inches(0.58), small_t, font_size=10.0, color=C_MUT)
 
         _add_textbox(s1, Inches(0.55), Inches(5.26), Inches(6.0), Inches(0.56),
-                     "Equipo: Santiago Álvarez Geanta · Guillermo García Blázquez · Tarón Sargsyan\nGrado en Ingeniería en Inteligencia Artificial (4º Curso) · EPS Universidad de Alicante",
+                     "Equipo: Santiago Álvarez Geanta · Guillermo García Blázquez · Taron Sargsyan\nGrado en Ingeniería en Inteligencia Artificial (4º Curso) · EPS Universidad de Alicante",
                      font_size=11.0, color=C_MUT)
 
         _add_rect(s1, Inches(6.75), Inches(1.12), Inches(6.08), Inches(5.15), fill_rgb=C_PAPER, line_rgb=C_LINE_SOFT, radius=True)
