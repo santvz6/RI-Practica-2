@@ -195,6 +195,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     .arch-svg-wrap { display: flex; align-items: center; justify-content: center; flex: 1; min-height: 0; }
     .arch-svg-wrap svg { width: 100%; height: auto; max-height: 295px; }
+    .arch-svg-wrap.full svg { max-height: 430px; }
 
     .vid-plate {
       background: #0d1117; border: 1px solid var(--line); border-radius: var(--radius);
@@ -323,80 +324,71 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           </div>
         </div>
 
-        <div class="two-col">
-          <div class="card">
-            <h3>Qué Queremos Conseguir y Cómo Funciona</h3>
-            <div class="step-box">
-              <div class="label">1. Objetivo del Proyecto</div>
-              <div>
-                Sustituir el sistema de navegación clásico (que requiere un mapa previo y tarda unos 36 ms por ciclo) por una IA capaz de conducir en escenarios nuevos <strong>solo mirando su láser</strong>, en <strong>menos de 1 ms</strong> y sin chocar.
-              </div>
-            </div>
+        <div class="card">
+          <div class="arch-svg-wrap full" id="s2-diagram">
+            <svg viewBox="0 0 1160 415" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Objetivo del proyecto y ciclo de Aprendizaje por Imitación en 4 pasos">
+              <defs>
+                <marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+                </marker>
+              </defs>
 
-            <div class="step-box" style="background:var(--blue-bg);border-color:#bae6fd;">
-              <div class="label">2. ¿Qué Es el Aprendizaje por Imitación?</div>
-              <div>
-                En lugar de programar reglas a mano o aprender a base de golpes por prueba y error, grabamos a un <strong>conductor experto</strong> y entrenamos a la red para que <strong>imite sus maniobras</strong> cuando ve la misma escena en el láser.
-              </div>
-            </div>
+              <!-- Fila superior: Objetivo y Definición (compacto, 0 redundancia) -->
+              <rect x="12" y="10" width="556" height="86" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+              <text x="32" y="34" font-size="11.5" font-weight="700" fill="#0369a1">1º · OBJETIVO DEL PROYECTO</text>
+              <text x="32" y="57" font-size="12.5" fill="#0f172a">Sustituir el navegador clásico (con mapa previo, ~36 ms) por una IA que</text>
+              <text x="32" y="77" font-size="12.5" font-weight="700" fill="#0369a1">conduzca en mundos nuevos solo mirando su láser en &lt; 1 ms y sin chocar.</text>
 
-            <div class="step-box" style="background:var(--emerald-bg);border-color:#a7f3d0;">
-              <div class="label">3. Cómo Lo Realizamos Paso a Paso</div>
-              <div>
-                Un piloto experto resuelve <strong>206 rutas reales</strong> en Gazebo, limpiamos colisiones o bloqueos hasta quedarnos con <strong>34.855 instantes válidos</strong>, duplicamos curvas en espejo, reforzamos los fallos con <strong>DAgger</strong> y probamos la red conduciendo sola.
-              </div>
-            </div>
+              <rect x="592" y="10" width="556" height="86" rx="12" fill="#e0f2fe" stroke="#7dd3fc" stroke-width="1.5"/>
+              <text x="612" y="34" font-size="11.5" font-weight="700" fill="#0369a1">2º · ¿QUÉ ES EL APRENDIZAJE POR IMITACIÓN?</text>
+              <text x="612" y="57" font-size="12.5" fill="#0f172a">En vez de programar reglas o aprender a golpes, grabamos a un piloto</text>
+              <text x="612" y="77" font-size="12.5" font-weight="700" fill="#0369a1">experto y la red aprende a imitar sus giros ante la misma vista del láser.</text>
+
+              <!-- Contenedor del flujo 4 pasos -->
+              <rect x="12" y="114" width="1136" height="290" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+              <text x="32" y="140" font-size="12" font-weight="700" fill="#475569">3º · CÓMO LO REALIZAMOS EN 4 PASOS (DE LOS DATOS AL ROBOT AUTÓNOMO)</text>
+
+              <!-- Paso 1 -->
+              <rect x="30" y="158" width="516" height="106" rx="12" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6"/>
+              <text x="50" y="185" font-size="11.5" font-weight="700" fill="#0369a1">PASO 1 · DEMOSTRACIÓN EXPERTA</text>
+              <text x="50" y="210" font-size="16" font-weight="700" fill="#0f172a">Controlador Experto en Gazebo</text>
+              <text x="50" y="233" font-size="13.5" fill="#334155">Un piloto experto recorre 206 rutas distintas evitando</text>
+              <text x="50" y="252" font-size="13.5" fill="#334155">obstáculos y guardando qué ve el láser y qué orden envía.</text>
+
+              <line x1="546" y1="211" x2="606" y2="211" stroke="#475569" stroke-width="2.4" marker-end="url(#arr2)"/>
+
+              <!-- Paso 2 -->
+              <rect x="614" y="158" width="516" height="106" rx="12" fill="#e0f2fe" stroke="#0369a1" stroke-width="1.6"/>
+              <text x="634" y="185" font-size="11.5" font-weight="700" fill="#0369a1">PASO 2 · LIMPIEZA Y ESPEJO</text>
+              <text x="634" y="210" font-size="16" font-weight="700" fill="#0f172a">34.855 Instantes Válidos (10 muestras/s)</text>
+              <text x="634" y="233" font-size="13.5" fill="#334155">Quitamos choques o atascos, separamos por rutas completas</text>
+              <text x="634" y="252" font-size="13.5" fill="#334155">y duplicamos las curvas en espejo izquierda-derecha.</text>
+
+              <!-- Flecha bajada -->
+              <path d="M 872 264 L 872 280" fill="none" stroke="#475569" stroke-width="2.4" marker-end="url(#arr2)"/>
+
+              <!-- Paso 3 -->
+              <rect x="614" y="286" width="516" height="104" rx="12" fill="#fef3c7" stroke="#b45309" stroke-width="1.6"/>
+              <text x="634" y="313" font-size="11.5" font-weight="700" fill="#b45309">PASO 3 · ENTRENAR + DAGGER</text>
+              <text x="634" y="338" font-size="16" font-weight="700" fill="#0f172a">Imitación y Corrección de Errores (463 rutas)</text>
+              <text x="634" y="361" font-size="13.5" fill="#334155">La red imita al experto; luego conduce sola y el experto</text>
+              <text x="634" y="380" font-size="13.5" fill="#334155">anota cómo salir de sus propios errores para reentrenar.</text>
+
+              <line x1="614" y1="338" x2="554" y2="338" stroke="#047857" stroke-width="2.4" marker-end="url(#arr2)"/>
+
+              <!-- Paso 4 -->
+              <rect x="30" y="286" width="516" height="104" rx="12" fill="#d1fae5" stroke="#047857" stroke-width="1.8"/>
+              <text x="50" y="313" font-size="11.5" font-weight="700" fill="#047857">PASO 4 · ROBOT AUTÓNOMO</text>
+              <text x="50" y="338" font-size="16" font-weight="700" fill="#0f172a">Evaluación Sin Mapa Previo</text>
+              <text x="50" y="361" font-size="13.5" fill="#065f46">Probamos el modelo conduciendo completamente solo en</text>
+              <text x="50" y="380" font-size="13.5" fill="#065f46">mundos nuevos, desde campo abierto hasta laberintos.</text>
+            </svg>
           </div>
-
-          <div class="card">
-            <h3>Cómo Aplicamos la Imitación en ROS 2 y Gazebo</h3>
-            <div class="arch-svg-wrap" id="s2-diagram" style="flex-direction:column;gap:12px;">
-              <svg viewBox="0 0 640 295" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ciclo de Aprendizaje por Imitación en 4 pasos">
-                <defs>
-                  <marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
-                  </marker>
-                </defs>
-                <!-- Paso 1 y Paso 2 arriba -->
-                <rect x="14" y="14" width="288" height="114" rx="12" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6"/>
-                <text x="30" y="42" font-size="11.5" font-weight="700" fill="#0369a1">PASO 1 · DEMOSTRACIÓN EXPERTA</text>
-                <text x="30" y="68" font-size="14.2" font-weight="700" fill="#0f172a">Controlador Experto en Gazebo</text>
-                <text x="30" y="90" font-size="12" fill="#334155">Recorre 206 rutas evitando obstáculos</text>
-                <text x="30" y="108" font-size="12" fill="#334155">y guardando qué ve y hacia dónde gira.</text>
-
-                <line x1="302" y1="71" x2="334" y2="71" stroke="#475569" stroke-width="2" marker-end="url(#arr2)"/>
-
-                <rect x="338" y="14" width="288" height="114" rx="12" fill="#e0f2fe" stroke="#0369a1" stroke-width="1.6"/>
-                <text x="354" y="42" font-size="11.5" font-weight="700" fill="#0369a1">PASO 2 · DATOS LIMPIOS Y ESPEJO</text>
-                <text x="354" y="68" font-size="14.2" font-weight="700" fill="#0f172a">34.855 Instantes Válidos</text>
-                <text x="354" y="90" font-size="12" fill="#334155">Quitamos atascos, dividimos por</text>
-                <text x="354" y="108" font-size="12" fill="#334155">rutas y duplicamos en espejo izq./der.</text>
-
-                <!-- Flecha bajada -->
-                <path d="M 482 128 L 482 160" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arr2)"/>
-
-                <!-- Paso 3 derecha abajo, Paso 4 izquierda abajo -->
-                <rect x="338" y="164" width="288" height="116" rx="12" fill="#fef3c7" stroke="#b45309" stroke-width="1.6"/>
-                <text x="354" y="192" font-size="11.5" font-weight="700" fill="#b45309">PASO 3 · APRENDER + DAGGER</text>
-                <text x="354" y="218" font-size="14.2" font-weight="700" fill="#0f172a">Imitación y Corrección en Vivo</text>
-                <text x="354" y="240" font-size="12" fill="#334155">La red imita al experto; conduce sola</text>
-                <text x="354" y="258" font-size="12" fill="#334155">y el experto corrige justo sus errores.</text>
-
-                <line x1="338" y1="222" x2="306" y2="222" stroke="#047857" stroke-width="2" marker-end="url(#arr2)"/>
-
-                <rect x="14" y="164" width="288" height="116" rx="12" fill="#d1fae5" stroke="#047857" stroke-width="1.8"/>
-                <text x="30" y="192" font-size="11.5" font-weight="700" fill="#047857">PASO 4 · ROBOT AUTÓNOMO</text>
-                <text x="30" y="218" font-size="14.2" font-weight="700" fill="#0f172a">Conducción Sin Mapa Previo</text>
-                <text x="30" y="240" font-size="12" fill="#065f46">Evaluamos en mundos nunca vistos,</text>
-                <text x="30" y="258" font-size="12" fill="#065f46">desde campo abierto hasta laberintos.</text>
-              </svg>
-            </div>
-            <div class="pill-row">
-              <span class="pill">Sin mapa previo al arrancar</span>
-              <span class="pill">Sin aprender chocando</span>
-              <span class="pill">Separación por rutas completas</span>
-              <span class="pill">Validación conduciendo sola</span>
-            </div>
+          <div class="pill-row" style="justify-content:center;">
+            <span class="pill" style="background:var(--blue-bg);color:var(--blue);border-color:#bae6fd;">1º Sin mapa clásico</span>
+            <span class="pill">2º Imitar piloto experto</span>
+            <span class="pill">3º 206 rutas · 34.855 · espejo</span>
+            <span class="pill">4º DAgger + prueba sola</span>
           </div>
         </div>
       </section>
@@ -410,89 +402,87 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           </div>
         </div>
 
-        <div class="two-col">
-          <div class="card">
-            <h3>Cómo Toma Decisiones En Cada Instante</h3>
-            <div class="step-box">
-              <div class="label">1. Qué Datos Recibe en Cada Instante (40 Valores)</div>
-              <div>
-                <strong>• Entorno cercano:</strong> 36 distancias del láser alrededor del robot (una cada 10°, normalizadas de 0 a 1).<br/>
-                <strong>• Destino:</strong> a qué distancia y hacia qué ángulo queda la meta respecto al frente del robot.<br/>
-                <strong>• Movimiento previo:</strong> qué velocidad de avance y giro llevaba justo en el instante anterior.
-              </div>
-            </div>
+        <div class="card">
+          <div class="arch-svg-wrap full" id="s3-arch-diagram">
+            <svg viewBox="0 0 1160 415" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Arquitectura completa de la IA: 40 entradas, red Conv1D circular y salidas con freno de seguridad">
+              <defs>
+                <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+                </marker>
+              </defs>
 
-            <div class="step-box" style="background:var(--blue-bg);border-color:#bae6fd;">
-              <div class="label">2. Qué Red Usamos: Convolucional 1D Circular (81.154 Parámetros)</div>
-              <div>
-                Analiza los 36 sectores del láser en círculo (sin cortar detrás del robot entre derecha e izquierda), busca pasillos libres, los une con la meta y decide <strong>dos salidas</strong>: cuánto avanzar y cuánto girar.
-              </div>
-            </div>
+              <!-- COLUMNA 1: ENTRADAS (40 VALORES) -->
+              <rect x="14" y="14" width="368" height="386" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.6"/>
+              <text x="34" y="42" font-size="12" font-weight="700" fill="#0369a1">1 · ENTRADAS EN CADA INSTANTE (40 VALORES)</text>
 
-            <div class="step-box" style="background:var(--emerald-bg);border-color:#a7f3d0;">
-              <div class="label">3. Cómo La Entrenamos y Protegemos En Vivo</div>
-              <div>
-                Damos más importancia a los fallos de giro para trazar bien las curvas, regulamos la velocidad en giros cerrados y añadimos un freno automático si algún obstáculo queda demasiado cerca delante.
-              </div>
-            </div>
+              <rect x="32" y="60" width="332" height="114" rx="10" fill="#ffffff" stroke="#0369a1" stroke-width="1.6"/>
+              <text x="50" y="88" font-size="15" font-weight="700" fill="#0f172a">36 Rayos del Láser (Entorno)</text>
+              <text x="50" y="112" font-size="13" fill="#334155">Anillo completo de 360° alrededor del</text>
+              <text x="50" y="131" font-size="13" fill="#334155">robot: 1 distancia cada 10°, normalizada</text>
+              <text x="50" y="150" font-size="13" fill="#334155">de 0 (cerca) a 1 (libre hasta 3,5 m).</text>
+
+              <rect x="32" y="188" width="332" height="92" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+              <text x="50" y="216" font-size="15" font-weight="700" fill="#0f172a">2 Valores de Meta (Destino)</text>
+              <text x="50" y="240" font-size="13" fill="#334155">A qué distancia y hacia qué ángulo queda</text>
+              <text x="50" y="259" font-size="13" fill="#334155">la meta respecto al frente del robot.</text>
+
+              <rect x="32" y="294" width="332" height="90" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+              <text x="50" y="322" font-size="15" font-weight="700" fill="#0f172a">2 Valores Previos (Inercia)</text>
+              <text x="50" y="346" font-size="13" fill="#334155">Velocidad de avance y de giro que</text>
+              <text x="50" y="365" font-size="13" fill="#334155">llevaba justo en el instante anterior.</text>
+
+              <!-- Flechas Col 1 -> Col 2 -->
+              <line x1="382" y1="117" x2="424" y2="160" stroke="#475569" stroke-width="2.4" marker-end="url(#arr)"/>
+              <line x1="382" y1="234" x2="424" y2="220" stroke="#475569" stroke-width="2.4" marker-end="url(#arr)"/>
+              <line x1="382" y1="339" x2="424" y2="280" stroke="#475569" stroke-width="2.4" marker-end="url(#arr)"/>
+
+              <!-- COLUMNA 2: RED NEURONAL Y ENTRENAMIENTO -->
+              <rect x="432" y="14" width="360" height="386" rx="14" fill="#e0f2fe" stroke="#0369a1" stroke-width="1.8"/>
+              <text x="452" y="42" font-size="12" font-weight="700" fill="#0369a1">2 · RED NEURONAL (81.154 PARÁMETROS)</text>
+
+              <rect x="450" y="60" width="324" height="170" rx="11" fill="#ffffff" stroke="#0369a1" stroke-width="1.6"/>
+              <text x="468" y="90" font-size="16" font-weight="700" fill="#0f172a">Convolucional 1D Circular</text>
+              <text x="468" y="116" font-size="13" fill="#334155">• Analiza los 36 sectores en círculo sin</text>
+              <text x="468" y="135" font-size="13" fill="#334155">  cortar detrás entre derecha e izquierda.</text>
+              <text x="468" y="160" font-size="13" fill="#334155">• Detecta pasillos libres y los combina</text>
+              <text x="468" y="179" font-size="13" fill="#334155">  con el rumbo a meta y el movimiento.</text>
+              <text x="468" y="204" font-size="13" font-weight="700" fill="#0369a1">• Tiempo de cálculo: menos de 1 ms.</text>
+
+              <rect x="450" y="246" width="324" height="138" rx="11" fill="#f0fdf4" stroke="#86efac" stroke-width="1.6"/>
+              <text x="468" y="274" font-size="12" font-weight="700" fill="#047857">CLAVES DE ENTRENAMIENTO</text>
+              <text x="468" y="299" font-size="13" fill="#065f46">• Más peso a los fallos de giro para</text>
+              <text x="468" y="318" font-size="13" fill="#065f46">  trazar bien las curvas.</text>
+              <text x="468" y="342" font-size="13" fill="#065f46">• Ruido realista en el láser para</text>
+              <text x="468" y="361" font-size="13" fill="#065f46">  aguantar fallos de sensor.</text>
+
+              <!-- Flecha Col 2 -> Col 3 -->
+              <line x1="792" y1="205" x2="834" y2="145" stroke="#047857" stroke-width="2.6" marker-end="url(#arr)"/>
+
+              <!-- COLUMNA 3: SALIDAS Y FRENO -->
+              <rect x="842" y="14" width="304" height="386" rx="14" fill="#f0fdf4" stroke="#86efac" stroke-width="1.6"/>
+              <text x="862" y="42" font-size="12" font-weight="700" fill="#047857">3 · CONTROL EN DIRECTO (15 Hz)</text>
+
+              <rect x="860" y="60" width="268" height="150" rx="11" fill="#d1fae5" stroke="#047857" stroke-width="1.8"/>
+              <text x="994" y="92" text-anchor="middle" font-size="16" font-weight="700" fill="#0f172a">2 Órdenes de Salida</text>
+              <text x="994" y="122" text-anchor="middle" font-size="13.5" font-weight="700" fill="#047857">1. Velocidad de avance</text>
+              <text x="994" y="142" text-anchor="middle" font-size="12.5" fill="#065f46">(regulada en giros cerrados)</text>
+              <text x="994" y="170" text-anchor="middle" font-size="13.5" font-weight="700" fill="#047857">2. Velocidad de giro</text>
+              <text x="994" y="190" text-anchor="middle" font-size="12.5" fill="#065f46">(izquierda / derecha)</text>
+
+              <line x1="994" y1="210" x2="994" y2="246" stroke="#be123c" stroke-width="2.4" marker-end="url(#arr)"/>
+
+              <rect x="860" y="254" width="268" height="130" rx="11" fill="#ffe4e6" stroke="#be123c" stroke-width="1.8"/>
+              <text x="994" y="286" text-anchor="middle" font-size="16" font-weight="700" fill="#881337">Freno de Seguridad</text>
+              <text x="994" y="314" text-anchor="middle" font-size="13" fill="#334155">Supervisa el cono frontal</text>
+              <text x="994" y="334" text-anchor="middle" font-size="13" fill="#334155">y frena automáticamente si</text>
+              <text x="994" y="354" text-anchor="middle" font-size="13" fill="#334155">un obstáculo queda cerca.</text>
+            </svg>
           </div>
-
-          <div class="card">
-            <h3>De los Sensores a las Ruedas en Menos de 1 ms</h3>
-            <div class="arch-svg-wrap" id="s3-arch-diagram">
-              <svg viewBox="0 0 640 295" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Flujo de decisión en tiempo real de la IA">
-                <defs>
-                  <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
-                  </marker>
-                </defs>
-                <!-- Arriba: Entradas -->
-                <rect x="14" y="14" width="612" height="108" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
-                <text x="28" y="37" font-size="11.5" font-weight="700" fill="#0369a1">1 · QUÉ VE EL ROBOT EN CADA CICLO (40 DATOS · 15 VECES POR SEGUNDO)</text>
-                <rect x="28" y="50" width="214" height="58" rx="8" fill="#fff" stroke="#0369a1" stroke-width="1.5"/>
-                <text x="135" y="75" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">36 Rayos del Láser</text>
-                <text x="135" y="94" text-anchor="middle" font-size="11.5" fill="#475569">Anillo completo de 360°</text>
-
-                <rect x="256" y="50" width="174" height="58" rx="8" fill="#fff" stroke="#94a3b8" stroke-width="1.5"/>
-                <text x="343" y="75" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">Rumbo a Meta</text>
-                <text x="343" y="94" text-anchor="middle" font-size="11.5" fill="#475569">Distancia y ángulo</text>
-
-                <rect x="444" y="50" width="168" height="58" rx="8" fill="#fff" stroke="#94a3b8" stroke-width="1.5"/>
-                <text x="528" y="75" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">Inercia Previa</text>
-                <text x="528" y="94" text-anchor="middle" font-size="11.5" fill="#475569">Avance y giro anterior</text>
-
-                <!-- Flechas hacia red -->
-                <line x1="135" y1="122" x2="135" y2="152" stroke="#475569" stroke-width="2" marker-end="url(#arr)"/>
-                <line x1="343" y1="122" x2="343" y2="152" stroke="#475569" stroke-width="2" marker-end="url(#arr)"/>
-                <line x1="528" y1="122" x2="528" y2="152" stroke="#475569" stroke-width="2" marker-end="url(#arr)"/>
-
-                <!-- Abajo: Red -> Salidas -> Freno -->
-                <rect x="14" y="156" width="612" height="126" rx="10" fill="#f0fdf4" stroke="#86efac" stroke-width="1.5"/>
-                <text x="28" y="179" font-size="11.5" font-weight="700" fill="#047857">2 · CEREBRO NEURONAL Y PROTECCIÓN SOBRE EL ROBOT REAL / GAZEBO</text>
-
-                <rect x="28" y="194" width="194" height="72" rx="8" fill="#e0f2fe" stroke="#0369a1" stroke-width="1.8"/>
-                <text x="125" y="222" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">CNN 1D Circular</text>
-                <text x="125" y="242" text-anchor="middle" font-size="11.5" fill="#0369a1">Detecta huecos libres</text>
-
-                <line x1="222" y1="230" x2="250" y2="230" stroke="#047857" stroke-width="2" marker-end="url(#arr)"/>
-
-                <rect x="254" y="194" width="174" height="72" rx="8" fill="#d1fae5" stroke="#047857" stroke-width="1.8"/>
-                <text x="341" y="222" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">2 Órdenes (&lt; 1 ms)</text>
-                <text x="341" y="242" text-anchor="middle" font-size="11.5" fill="#047857">Avance suave + giro</text>
-
-                <line x1="428" y1="230" x2="456" y2="230" stroke="#047857" stroke-width="2" marker-end="url(#arr)"/>
-
-                <rect x="460" y="194" width="152" height="72" rx="8" fill="#ffe4e6" stroke="#be123c" stroke-width="1.8"/>
-                <text x="536" y="222" text-anchor="middle" font-size="13.5" font-weight="700" fill="#881337">Freno Seguridad</text>
-                <text x="536" y="242" text-anchor="middle" font-size="11.5" fill="#334155">Evita choques frontales</text>
-              </svg>
-            </div>
-            <div class="pill-row">
-              <span class="pill">Convolución sin corte atrás</span>
-              <span class="pill">Más peso al error de giro</span>
-              <span class="pill">Ruido realista en el láser</span>
-              <span class="pill">Mapa en vivo opcional</span>
-            </div>
+          <div class="pill-row" style="justify-content:center;">
+            <span class="pill" style="background:var(--blue-bg);color:var(--blue);border-color:#bae6fd;">1º 40 datos (36 láser + meta + previa)</span>
+            <span class="pill">2º CNN circular (sin corte atrás)</span>
+            <span class="pill">3º Peso al giro + freno frontal</span>
+            <span class="pill" style="background:var(--amber-bg);color:var(--amber);border-color:#fde68a;">→ Paso a Guillermo</span>
           </div>
         </div>
       </section>

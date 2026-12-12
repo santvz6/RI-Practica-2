@@ -159,11 +159,11 @@ def _render_svgs_and_posters(tmp_dir: Path) -> Dict[str, Path]:
 
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
-        page = b.new_page(viewport={"width": 1280, "height": 590}, device_scale_factor=2)
+        page = b.new_page(viewport={"width": 1160, "height": 415}, device_scale_factor=2)
         for svg_markup, out_png in [(svgs[0], svg2_png), (svgs[1], svg3_png)]:
             page.set_content(
                 f"<html><body style='margin:0;background:transparent;display:flex;align-items:center;justify-content:center;'>"
-                f"<div style='width:1280px;height:590px;'>{svg_markup.replace('<svg ', '<svg style=\"width:100%;height:100%;\" ', 1)}</div>"
+                f"<div style='width:1160px;height:415px;'>{svg_markup.replace('<svg ', '<svg style=\"width:100%;height:100%;\" ', 1)}</div>"
                 f"</body></html>"
             )
             page.locator("svg").screenshot(path=str(out_png), omit_background=True)
@@ -444,7 +444,7 @@ def _add_pills_row(slide, left, top, max_w, pills: List[str]) -> None:
     x = left
     y = top
     for p_txt in pills:
-        pw = Inches(0.28 + len(p_txt) * 0.088)
+        pw = Inches(0.22 + len(p_txt) * 0.080)
         if x + pw > left + max_w:
             x = left
             y += Inches(0.36)
@@ -514,54 +514,19 @@ def main() -> None:
         # ==================== SLIDE 2: OBJETIVO E IMITACIÓN ====================
         s2 = main_slides[1]
         _add_slide_header(s2, "El Problema Que Resolvemos y Nuestra Metodología", "Objetivo del Proyecto y Aprendizaje por Imitación")
-
-        _add_rect(s2, Inches(0.45), Inches(1.52), Inches(6.05), Inches(5.24), fill_rgb=C_PAPER, line_rgb=C_LINE_SOFT, radius=True)
-        _add_textbox(s2, Inches(0.66), Inches(1.66), Inches(5.6), Inches(0.35), "Qué Queremos Conseguir y Cómo Funciona", font_size=14.5, color=C_INK, bold=True)
-        _add_step_box(s2, Inches(0.66), Inches(2.12), Inches(5.63), Inches(1.36), "1. Objetivo del Proyecto", [
-            ("Sustituir el sistema de navegación clásico (que requiere un mapa previo y tarda unos 36 ms por ciclo) por una IA capaz de conducir en escenarios nuevos ", False),
-            ("solo mirando su láser", True), (", en ", False), ("menos de 1 ms", True), (" y sin chocar.", False),
-        ])
-        _add_step_box(s2, Inches(0.66), Inches(3.60), Inches(5.63), Inches(1.36), "2. ¿Qué Es el Aprendizaje por Imitación?", [
-            ("En lugar de programar reglas a mano o aprender a base de golpes por prueba y error, grabamos a un ", False),
-            ("conductor experto", True), (" y entrenamos a la red para que ", False), ("imite sus maniobras", True), (" cuando ve la misma escena en el láser.", False),
-        ], fill_rgb=C_BLUE_BG, line_rgb=C_BLUE_BD)
-        _add_step_box(s2, Inches(0.66), Inches(5.08), Inches(5.63), Inches(1.48), "3. Cómo Lo Realizamos Paso a Paso", [
-            ("Un piloto experto resuelve ", False), ("206 rutas reales", True), (" en Gazebo, limpiamos colisiones o bloqueos hasta quedarnos con ", False),
-            ("34.855 instantes válidos", True), (", duplicamos curvas en espejo, reforzamos los fallos con ", False),
-            ("DAgger", True), (" y probamos la red conduciendo sola.", False),
-        ], fill_rgb=C_EMERALD_BG, line_rgb=C_EMERALD_BD, label_rgb=C_EMERALD)
-
-        _add_rect(s2, Inches(6.70), Inches(1.52), Inches(6.18), Inches(5.24), fill_rgb=C_PAPER, line_rgb=C_LINE_SOFT, radius=True)
-        _add_textbox(s2, Inches(6.91), Inches(1.66), Inches(5.7), Inches(0.35), "Cómo Aplicamos la Imitación en ROS 2 y Gazebo", font_size=14.5, color=C_INK, bold=True)
-        _add_picture_fit(s2, assets["svg2"], Inches(6.90), Inches(2.22), Inches(5.78), Inches(3.10))
-        _add_pills_row(s2, Inches(6.91), Inches(5.66), Inches(5.78), [
-            "Sin mapa previo al arrancar", "Sin aprender chocando", "Separación por rutas completas", "Validación conduciendo sola"
+        _add_rect(s2, Inches(0.45), Inches(1.52), Inches(12.43), Inches(5.24), fill_rgb=C_PAPER, line_rgb=C_LINE_SOFT, radius=True)
+        _add_picture_fit(s2, assets["svg2"], Inches(0.62), Inches(1.66), Inches(12.09), Inches(4.42))
+        _add_pills_row(s2, Inches(1.45), Inches(6.24), Inches(10.8), [
+            "1º Sin mapa clásico", "2º Imitar piloto experto", "3º 206 rutas · 34.855 · espejo", "4º DAgger + prueba sola"
         ])
 
         # ==================== SLIDE 3: MODELO DE IA ====================
         s3 = main_slides[2]
         _add_slide_header(s3, "Dentro de Nuestro Navegador Neuronal", "Qué Recibe Nuestra IA, Cómo Procesa y Cómo Conduce")
-
-        _add_rect(s3, Inches(0.45), Inches(1.52), Inches(6.05), Inches(5.24), fill_rgb=C_PAPER, line_rgb=C_LINE_SOFT, radius=True)
-        _add_textbox(s3, Inches(0.66), Inches(1.66), Inches(5.6), Inches(0.35), "Cómo Toma Decisiones En Cada Instante", font_size=14.5, color=C_INK, bold=True)
-        _add_step_box(s3, Inches(0.66), Inches(2.10), Inches(5.63), Inches(1.64), "1. Qué Datos Recibe en Cada Instante (40 Valores)", [
-            ("• Entorno cercano: ", True), ("36 distancias del láser alrededor del robot (una cada 10°, normalizadas de 0 a 1).\n", False),
-            ("• Destino: ", True), ("a qué distancia y hacia qué ángulo queda la meta respecto al frente del robot.\n", False),
-            ("• Movimiento previo: ", True), ("qué velocidad de avance y giro llevaba justo en el instante anterior.", False),
-        ])
-        _add_step_box(s3, Inches(0.66), Inches(3.86), Inches(5.63), Inches(1.36), "2. Qué Red Usamos: Convolucional 1D Circular (81.154 Parámetros)", [
-            ("Analiza los 36 sectores del láser en círculo (sin cortar detrás del robot entre derecha e izquierda), busca pasillos libres, los une con la meta y decide ", False),
-            ("dos salidas", True), (": cuánto avanzar y cuánto girar.", False),
-        ], fill_rgb=C_BLUE_BG, line_rgb=C_BLUE_BD)
-        _add_step_box(s3, Inches(0.66), Inches(5.34), Inches(5.63), Inches(1.24), "3. Cómo La Entrenamos y Protegemos En Vivo", [
-            ("Damos más importancia a los fallos de giro para trazar bien las curvas, regulamos la velocidad en giros cerrados y añadimos un freno automático si algún obstáculo queda demasiado cerca delante.", False),
-        ], fill_rgb=C_EMERALD_BG, line_rgb=C_EMERALD_BD, label_rgb=C_EMERALD)
-
-        _add_rect(s3, Inches(6.70), Inches(1.52), Inches(6.18), Inches(5.24), fill_rgb=C_PAPER, line_rgb=C_LINE_SOFT, radius=True)
-        _add_textbox(s3, Inches(6.91), Inches(1.66), Inches(5.7), Inches(0.35), "De los Sensores a las Ruedas en Menos de 1 ms", font_size=14.5, color=C_INK, bold=True)
-        _add_picture_fit(s3, assets["svg3"], Inches(6.90), Inches(2.22), Inches(5.78), Inches(3.10))
-        _add_pills_row(s3, Inches(6.91), Inches(5.66), Inches(5.78), [
-            "Convolución sin corte atrás", "Más peso al error de giro", "Ruido realista en el láser", "Mapa en vivo opcional"
+        _add_rect(s3, Inches(0.45), Inches(1.52), Inches(12.43), Inches(5.24), fill_rgb=C_PAPER, line_rgb=C_LINE_SOFT, radius=True)
+        _add_picture_fit(s3, assets["svg3"], Inches(0.62), Inches(1.66), Inches(12.09), Inches(4.42))
+        _add_pills_row(s3, Inches(1.15), Inches(6.24), Inches(11.4), [
+            "1º 40 datos (36 láser + meta + previa)", "2º CNN circular (sin corte atrás)", "3º Peso al giro + freno frontal", "→ Paso a Guillermo"
         ])
 
         # ==================== SLIDE 4: CAUSALIDAD ====================
