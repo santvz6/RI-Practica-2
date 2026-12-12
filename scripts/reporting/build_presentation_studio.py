@@ -508,7 +508,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
         <div class="media-layout">
           <div class="vid-plate">
-            <video id="s3-vid" controls muted loop playsinline preload="metadata" src="figures/robot_xai_neural_brain.mp4#t=1.0"></video>
+            <video id="s3-vid" autoplay muted loop playsinline preload="auto" src="figures/robot_xai_neural_brain.mp4"></video>
           </div>
 
           <div class="card">
@@ -545,7 +545,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
         <div class="media-layout">
           <div class="vid-plate">
-            <video id="s4-video" controls muted loop playsinline preload="metadata" src="figures/robot_il_closed_loop_demo.mp4#t=0.5"></video>
+            <video id="s4-video" autoplay muted loop playsinline preload="auto" src="figures/robot_il_closed_loop_demo.mp4"></video>
           </div>
 
           <div class="card">
@@ -582,7 +582,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
         <div class="media-layout">
           <div class="vid-plate">
-            <video id="s5-video" controls muted loop playsinline preload="metadata" poster="figures/robot_multi_scenarios_parallel.png" src="figures/robot_multi_scenarios_parallel.mp4#t=1.0"></video>
+            <video id="s5-video" autoplay muted loop playsinline preload="auto" poster="figures/robot_multi_scenarios_parallel.png" src="figures/robot_multi_scenarios_parallel.mp4"></video>
           </div>
 
           <div class="card evo-card">
@@ -740,7 +740,15 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       let cur = 0;
 
       function pauseVideosExcept(keep) {
-        document.querySelectorAll("video").forEach(v => { if (v !== keep && !v.paused) v.pause(); });
+        document.querySelectorAll("video").forEach(v => {
+          if (v === keep) {
+            try { v.currentTime = 0; } catch (_) {}
+            const p = v.play();
+            if (p && p.catch) p.catch(() => {});
+          } else if (!v.paused) {
+            v.pause();
+          }
+        });
       }
 
       function go(idx) {

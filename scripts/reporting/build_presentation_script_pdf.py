@@ -207,11 +207,12 @@ HTML_SCRIPT = """<!DOCTYPE html>
       <span class="slide-title">Diapositiva 4 · Causalidad</span>
       <span class="slide-clock">3:05 – 4:40 (1 min 35 s)</span>
     </div>
-    <div class="vid-cue">▶ Play vídeo al entrar (dura 17,5 s en bucle)</div>
+    <div class="vid-cue">Vídeo automático en bucle · 17,5 s</div>
     <div class="speech">
       <p>«Gracias, Santiago. Al entrenar el primer modelo vimos algo raro: en los datos grabados el error era mínimo, pero al conducir solo, el robot ignoraba obstáculos nuevos.</p>
-      <p>Lo veis en el vídeo. Se llama confusión causal. Como la red también recibía su velocidad anterior, encontró un truco: en rectas casi siempre acierta copiando lo que ya hacía, así que dejó de mirar el láser.</p>
-      <p>Para obligarla a mirar el entorno hicimos dos cosas: ocultar esa velocidad previa el 85% de las veces al entrenar, y grabar maniobras cerca de muros con DAgger. Como muestran las barras del vídeo, hoy el 93% de su decisión sale del láser y de la meta.»</p>
+      <p>¿Por qué pasaba? Se llama confusión causal. Como la red también recibía su velocidad anterior, encontró un truco: en rectas casi siempre acierta copiando lo que ya hacía, y dejaba de mirar el láser.</p>
+      <p>Para arreglarlo ocultamos esa velocidad previa el 85% de las veces al entrenar y grabamos rescates cerca de muros con DAgger.</p>
+      <p>En el vídeo veis el resultado ya corregido: a la izquierda el robot esquiva obstáculos hasta la meta, y a la derecha veis que alrededor del 90% de cada giro sale del láser azul y la meta verde —llegando al 93% en el total de pruebas— frente a apenas un 10% de velocidad previa.»</p>
     </div>
   </div>
 
@@ -220,7 +221,7 @@ HTML_SCRIPT = """<!DOCTYPE html>
       <span class="slide-title">Diapositiva 5 · Demo En Vivo</span>
       <span class="slide-clock">4:40 – 6:10 (1 min 30 s)</span>
     </div>
-    <div class="vid-cue">▶ Play vídeo al entrar (dura 12,0 s · dejar 2 pasadas = 24 s)</div>
+    <div class="vid-cue">Vídeo automático en bucle · 12,0 s (2 pasadas = 24 s)</div>
     <div class="speech">
       <p>«Con ese fallo corregido, probamos la red en dos sitios que no había visto nunca.</p>
       <p>A la izquierda va por un campo de obstáculos nuevo. Completa cuatro metas seguidas con un 100% de éxito, 20 de 20, y cero choques en menos de 1 milisegundo.</p>
@@ -243,7 +244,7 @@ HTML_SCRIPT = """<!DOCTYPE html>
       <span class="slide-title">Diapositiva 6 · Evolución</span>
       <span class="slide-clock">6:10 – 7:55 (1 min 45 s)</span>
     </div>
-    <div class="vid-cue">▶ Play vídeo al entrar (dura 25,5 s completos)</div>
+    <div class="vid-cue">Vídeo automático en bucle · 25,5 s</div>
     <div class="speech">
       <p>«Gracias, Guillermo. En el vídeo veis el resultado final: cuatro laberintos largos en Gazebo 3D resueltos sin mapa previo y sin choques. Para llegar aquí probamos cinco modelos:</p>
       <ul class="steps">
