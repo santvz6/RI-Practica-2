@@ -653,8 +653,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     </main>
 
     <footer class="deck-footer">
-      <div>Teclas: <span class="mono">←</span> <span class="mono">→</span> o <span class="mono">1–7</span> · <span class="mono">P</span> guía tiempos (&lt; 10 min) · <span class="mono">A</span> anexos técnicos Q&amp;A</div>
-      <div class="presenter-bar mono" id="presenter-bar">Guía</div>
+      <div><span class="presenter-bar mono" id="presenter-bar">Guía</span></div>
       <div style="display:flex;gap:10px;">
         <button class="btn" id="btn-prev">← Anterior</button>
         <button class="btn primary" id="btn-next">Siguiente →</button>
