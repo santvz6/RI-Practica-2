@@ -727,13 +727,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       }
 
       const PRESENTER_GUIDE = [
-        "Ponente 1 (Santiago) · 0:00–0:50 · Portada: presentación del proyecto y resultados clave",
-        "Ponente 1 (Santiago) · 0:50–2:15 · Objetivo del proyecto y cómo funciona el Aprendizaje por Imitación",
-        "Ponente 1 (Santiago) · 2:15–3:45 · Qué recibe nuestra IA (40 valores), red Conv1D y freno de seguridad",
-        "Ponente 2 (Guillermo) · 3:45–5:10 · El atajo Causal Confusion y cómo lo corregimos",
-        "Ponente 2 (Guillermo) · 5:10–6:35 · Demo en vivo: rutas nuevas y salida de trampas en U",
-        "Ponente 3 (Tarón) · 6:35–8:00 · Evolución de las 5 versiones hasta superar laberintos",
-        "Ponente 3 (Tarón) · 8:00–9:15 · Conclusiones, límites detectados y trabajo futuro"
+        "Ponente 1 (Santiago) · 0:00–0:45 (0:45) · Portada: presentación del proyecto y resultados clave",
+        "Ponente 1 (Santiago) · 0:45–1:55 (1:10) · Objetivo del proyecto y Aprendizaje por Imitación",
+        "Ponente 1 (Santiago) · 1:55–3:05 (1:10) · Qué recibe nuestra IA (40 valores), red Conv1D y freno",
+        "Ponente 2 (Guillermo) · 3:05–4:40 (1:35 incl. vídeo 17.5s) · Causal Confusion y solución",
+        "Ponente 2 (Guillermo) · 4:40–6:10 (1:30 incl. vídeo 12s×2) · Demo en vivo y escape de trampas en U",
+        "Ponente 3 (Tarón) · 6:10–7:55 (1:45 incl. vídeo 25.5s) · Evolución de los 5 modelos y laberintos",
+        "Ponente 3 (Tarón) · 7:55–9:15 (1:20) · Conclusiones, límites detectados y trabajo futuro"
       ];
 
       const slides = Array.from(document.querySelectorAll(".slide"));
