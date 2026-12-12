@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Genera docs/guion_presentacion.pdf: guion puro cronometrado en 3 bloques iguales (< 10 min)."""
+"""Genera docs/guion_presentacion.pdf: guion oral corto y memorizable en 3 bloques (< 10 min)."""
 
 import subprocess
 from pathlib import Path
@@ -35,8 +35,8 @@ HTML_SCRIPT = """<!DOCTYPE html>
     body {
       font-family: "Inter", "Segoe UI", Arial, sans-serif;
       color: #0f172a;
-      font-size: 9.8pt;
-      line-height: 1.5;
+      font-size: 10pt;
+      line-height: 1.52;
       background: #fff;
     }
     .doc-head {
@@ -48,7 +48,7 @@ HTML_SCRIPT = """<!DOCTYPE html>
       align-items: flex-end;
       gap: 12px;
     }
-    h1 { font-size: 16.5pt; font-weight: 800; letter-spacing: -0.02em; color: #0f172a; }
+    h1 { font-size: 16pt; font-weight: 800; letter-spacing: -0.02em; color: #0f172a; }
     .doc-meta { font-size: 8.8pt; color: #475569; margin-top: 2px; }
     .total-pill {
       font-family: "JetBrains Mono", "Consolas", monospace;
@@ -81,8 +81,8 @@ HTML_SCRIPT = """<!DOCTYPE html>
     .slide-card {
       border: 1px solid #cbd5e1;
       border-radius: 8px;
-      padding: 10px 13px;
-      margin-bottom: 10px;
+      padding: 10px 14px;
+      margin-bottom: 11px;
       break-inside: avoid;
       page-break-inside: avoid;
     }
@@ -93,9 +93,9 @@ HTML_SCRIPT = """<!DOCTYPE html>
       gap: 10px;
       border-bottom: 1px solid #e2e8f0;
       padding-bottom: 4px;
-      margin-bottom: 7px;
+      margin-bottom: 8px;
     }
-    .slide-title { font-size: 10.2pt; font-weight: 700; color: #0f172a; }
+    .slide-title { font-size: 10.3pt; font-weight: 700; color: #0f172a; }
     .slide-clock {
       font-family: "JetBrains Mono", "Consolas", monospace;
       font-size: 8.4pt;
@@ -112,15 +112,23 @@ HTML_SCRIPT = """<!DOCTYPE html>
       padding: 2px 8px;
       font-size: 8.3pt;
       font-weight: 700;
-      margin-bottom: 7px;
+      margin-bottom: 8px;
     }
     .speech p { margin-bottom: 6px; }
     .speech p:last-child { margin-bottom: 0; }
+    .steps {
+      list-style: none;
+      margin: 6px 0;
+      padding-left: 10px;
+      border-left: 2.5px solid #bae6fd;
+    }
+    .steps li { margin-bottom: 4px; }
+    .steps li:last-child { margin-bottom: 0; }
     .handoff {
-      margin-top: 7px;
+      margin-top: 8px;
       padding-top: 6px;
       border-top: 1px dashed #cbd5e1;
-      font-size: 9.2pt;
+      font-size: 9.4pt;
       font-style: italic;
       color: #0369a1;
       font-weight: 600;
@@ -149,8 +157,9 @@ HTML_SCRIPT = """<!DOCTYPE html>
       <span class="slide-clock">0:00 – 0:45 (45 s)</span>
     </div>
     <div class="speech">
-      <p>«Buenos días. Somos Santiago, Guillermo y Tarón, y os vamos a presentar nuestra práctica de Robótica Inteligente sobre navegación autónoma mediante aprendizaje por imitación.</p>
-      <p>En este proyecto hemos entrenado una red neuronal en ROS 2 y Gazebo capaz de conducir un robot y esquivar obstáculos imitando recorridos de un piloto experto. En resumen, nuestra red recibe únicamente 40 valores del láser y la meta, decide el avance y el giro en menos de un milisegundo —frente a los 36 milisegundos del sistema clásico— y logra un 100% de éxito sin colisiones en escenarios nuevos sin mapa.»</p>
+      <p>«Hola, somos Santiago, Guillermo y Tarón. Os presentamos nuestra práctica de navegación autónoma por imitación.</p>
+      <p>Entrenamos una red neuronal en ROS 2 y Gazebo para conducir un robot imitando a un piloto experto.</p>
+      <p>En resumen: nuestra red recibe 40 datos del láser y la meta, decide cómo moverse en menos de 1 milisegundo (frente a 36 milisegundos del sistema clásico) y consigue un 100% de éxito sin choques en sitios nuevos.»</p>
     </div>
   </div>
 
@@ -160,9 +169,15 @@ HTML_SCRIPT = """<!DOCTYPE html>
       <span class="slide-clock">0:45 – 1:55 (1 min 10 s)</span>
     </div>
     <div class="speech">
-      <p>«Nuestro objetivo era sustituir la navegación clásica —que depende de un mapa previo y de planificar rutas globales paso a paso— por un sistema capaz de moverse en entornos nuevos solo mirando su láser en directo, en menos de un milisegundo y sin chocar.</p>
-      <p>Para lograrlo usamos aprendizaje por imitación: en lugar de programar reglas a mano o hacer que el robot aprenda a golpes por prueba y error, grabamos a un controlador experto resolviendo rutas y enseñamos a la red a copiar sus decisiones ante la misma lectura del láser.</p>
-      <p>El proceso sigue cuatro pasos: primero, el piloto experto recorre 206 rutas reales en Gazebo. Segundo, limpiamos paradas y choques para quedarnos con 34.855 instantes válidos, dividimos por rutas completas y duplicamos las curvas en espejo izquierda-derecha. Tercero, entrenamos la red corrigiendo sus propios errores con DAgger. Y cuarto, evaluamos el robot conduciendo completamente solo.»</p>
+      <p>«Nuestro objetivo es evitar el navegador clásico, que necesita conocer el mapa antes y calcular rutas todo el rato. Queremos que el robot conduzca en mundos nuevos mirando solo su láser, rápido y sin chocar.</p>
+      <p>Usamos aprendizaje por imitación. En vez de programar reglas a mano o aprender chocando, grabamos a un piloto experto y enseñamos a la red a copiar sus giros ante la misma vista.</p>
+      <p>Lo hacemos en cuatro pasos:</p>
+      <ul class="steps">
+        <li><strong>1.</strong> Un experto recorre 206 rutas en Gazebo.</li>
+        <li><strong>2.</strong> Quitamos choques y atascos, guardamos 34.855 instantes válidos y duplicamos las curvas en espejo izquierda-derecha.</li>
+        <li><strong>3.</strong> Entrenamos la red y corregimos sus propios errores con DAgger.</li>
+        <li><strong>4.</strong> La evaluamos conduciendo completamente sola.»</li>
+      </ul>
     </div>
   </div>
 
@@ -172,11 +187,11 @@ HTML_SCRIPT = """<!DOCTYPE html>
       <span class="slide-clock">1:55 – 3:05 (1 min 10 s)</span>
     </div>
     <div class="speech">
-      <p>«Si miramos dentro del modelo, en cada ciclo recibe 40 valores: 36 distancias del láser repartidas cada 10 grados alrededor del robot, la distancia y el ángulo hacia la meta, y las velocidades de avance y giro del instante anterior.</p>
-      <p>Procesamos estas entradas con una red convolucional 1D circular de 81.154 parámetros. La hicimos circular para analizar los 360 grados sin cortar por detrás del robot entre derecha e izquierda, detectando huecos libres y uniéndolos con la meta para sacar dos órdenes: avance y giro.</p>
-      <p>Al entrenar damos más peso al error de giro para trazar bien las curvas y, ya en ejecución real, añadimos un freno automático de seguridad frente a obstáculos frontales.»</p>
+      <p>«¿Qué recibe la IA en cada instante? Exactamente 40 valores: 36 distancias del láser cada 10 grados alrededor, la distancia y el ángulo a la meta, y su velocidad del instante anterior.</p>
+      <p>Usamos una red convolucional 1D circular de unos 81.000 parámetros. Es circular a propósito para no cortar los 360 grados por detrás del robot, sino conectar derecha e izquierda buscando pasillos libres. Con eso decide dos cosas: cuánto avanzar y cuánto girar.</p>
+      <p>Al entrenar damos más peso al giro para trazar bien las curvas. Y en vivo añadimos un freno automático por si algo queda muy cerca delante.»</p>
     </div>
-    <div class="handoff">«Sin embargo, al probar nuestro primer modelo conduciendo solo surgió un fallo muy curioso; os lo explica Guillermo.»</div>
+    <div class="handoff">«Pero al probar el primer modelo conduciendo solo pasó algo curioso. Os lo explica Guillermo.»</div>
   </div>
 
   <!-- ==================== PÁGINA 2: GUILLERMO ==================== -->
@@ -194,9 +209,9 @@ HTML_SCRIPT = """<!DOCTYPE html>
     </div>
     <div class="vid-cue">▶ Play vídeo al entrar (dura 17,5 s en bucle)</div>
     <div class="speech">
-      <p>«Gracias, Santiago. Cuando entrenamos el primer modelo ocurrió algo inesperado: el error sobre los datos grabados era muy bajo, pero al poner el robot en simulación conduciendo solo, se desviaba un poco e ignoraba obstáculos nuevos.</p>
-      <p>Lo que veis en el vídeo de diagnóstico es un problema conocido como <em>Causal Confusion</em> o confusión causal. Como la red también recibía su propia velocidad anterior, encontró un atajo: en la mayor parte de una trayectoria recta basta con repetir lo que ya estaba haciendo, así que dejó de prestar atención al láser.</p>
-      <p>Para forzarla a mirar el entorno hicimos dos cambios: ocultar esa velocidad previa el 85% de las veces durante el entrenamiento y grabar maniobras de recuperación con DAgger cuando la propia red se acercaba a las paredes. Como muestran las barras del vídeo, hoy el 93% de su decisión sale directamente del láser y la meta.»</p>
+      <p>«Gracias, Santiago. Al entrenar el primer modelo vimos algo raro: en los datos grabados el error era mínimo, pero al conducir solo, el robot ignoraba obstáculos nuevos.</p>
+      <p>Lo veis en el vídeo. Se llama confusión causal. Como la red también recibía su velocidad anterior, encontró un truco: en rectas casi siempre acierta copiando lo que ya hacía, así que dejó de mirar el láser.</p>
+      <p>Para obligarla a mirar el entorno hicimos dos cosas: ocultar esa velocidad previa el 85% de las veces al entrenar, y grabar maniobras cerca de muros con DAgger. Como muestran las barras del vídeo, hoy el 93% de su decisión sale del láser y de la meta.»</p>
     </div>
   </div>
 
@@ -207,12 +222,12 @@ HTML_SCRIPT = """<!DOCTYPE html>
     </div>
     <div class="vid-cue">▶ Play vídeo al entrar (dura 12,0 s · dejar 2 pasadas = 24 s)</div>
     <div class="speech">
-      <p>«Con ese problema corregido, probamos la red en escenarios totalmente inéditos, que es lo que veis ahora en el vídeo.</p>
-      <p>A la izquierda tenéis un campo de obstáculos nuevo: la red convolucional encadena metas aleatorias y alcanza un 100%, 20 de 20 rutas exitosas con cero colisiones en menos de un milisegundo.</p>
-      <p>A la derecha aparece el límite de una red puramente reactiva frente a un callejón cerrado en forma de U, donde la meta queda justo detrás del muro frontal. La línea naranja es la red sin memoria: al ver solo el instante actual, no recuerda cómo rodear y acaba frenándose frente a la pared.</p>
-      <p>La línea azul cian es nuestra solución completa: el robot arranca con el mapa en blanco, va anotando únicamente los muros que detecta su láser y marca puntos de rodeo para guiar a la red neuronal hasta escapar hacia la meta.»</p>
+      <p>«Con ese fallo corregido, probamos la red en dos sitios que no había visto nunca.</p>
+      <p>A la izquierda va por un campo de obstáculos nuevo. Completa cuatro metas seguidas con un 100% de éxito, 20 de 20, y cero choques en menos de 1 milisegundo.</p>
+      <p>A la derecha aparece el límite de una red sin memoria en una trampa en U, cuando la meta queda detrás de una pared. La línea naranja es la red reactiva: solo ve el instante actual, no recuerda cómo salir y se frena.</p>
+      <p>La línea azul es nuestra solución completa: arranca con el mapa en blanco, anota solo los muros que ve el láser al avanzar y marca puntos de rodeo para salir hacia la meta.»</p>
     </div>
-    <div class="handoff">«Os dejo ahora con Tarón, que os mostrará la evolución completa de nuestras arquitecturas hasta superar laberintos.»</div>
+    <div class="handoff">«Ahora Tarón os cuenta cómo evolucionamos cinco modelos hasta superar laberintos enteros.»</div>
   </div>
 
   <!-- ==================== PÁGINA 3: TARÓN ==================== -->
@@ -230,11 +245,14 @@ HTML_SCRIPT = """<!DOCTYPE html>
     </div>
     <div class="vid-cue">▶ Play vídeo al entrar (dura 25,5 s completos)</div>
     <div class="speech">
-      <p>«Gracias, Guillermo. Aquí resumimos las cinco generaciones que desarrollamos hasta lograr lo que estáis viendo en el vídeo de la izquierda: completar cuatro laberintos largos en Gazebo 3D sin mapa previo y con cero colisiones.</p>
-      <p>Empezamos con una Red Densa básica, que logra un 97% en 100 pruebas abiertas pero no capta la forma circular del entorno.</p>
-      <p>Con la CNN Circular subimos al 98% —y al 100% incluso con ruido fuerte en el láser— aunque sin memoria sigue frenando en trampas en U.</p>
-      <p>Probamos entonces una memoria recurrente GRU, que sale más lejos de las U pero olvida pasillos tras cientos de pasos; y un modelo de Mapa Directo, que bajó al 85% por acumular desvíos en rutas largas.</p>
-      <p>Finalmente, Mapa Vivo más CNN separa las tareas: anota los muros descubiertos para planificar el rodeo y deja el control fino a la CNN rápida. Así mantiene un 98% en 100 pruebas y completa los 4 laberintos de hasta 85 metros.»</p>
+      <p>«Gracias, Guillermo. En el vídeo veis el resultado final: cuatro laberintos largos en Gazebo 3D resueltos sin mapa previo y sin choques. Para llegar aquí probamos cinco modelos:</p>
+      <ul class="steps">
+        <li><strong>1. Red Densa:</strong> saca 97% en pruebas simples, pero no capta la forma continua alrededor del robot.</li>
+        <li><strong>2. CNN Circular:</strong> sube al 98% y aguanta ruido fuerte en el láser, aunque sin memoria frena en las U.</li>
+        <li><strong>3. Memoria GRU:</strong> recuerda giros recientes y sale más lejos, pero olvida pasillos largos.</li>
+        <li><strong>4. Mapa Directo:</strong> intentó conducir mirando un mapa local dibujado y bajó al 85% por desvíos acumulados.</li>
+        <li><strong>5. Mapa Vivo más CNN:</strong> separa mapa y control. El mapa recuerda muros para rodear y nuestra CNN rápida conduce. Así mantiene un 98% en 100 pruebas y supera los 4 laberintos de hasta 85 metros.»</li>
+      </ul>
     </div>
   </div>
 
@@ -244,10 +262,13 @@ HTML_SCRIPT = """<!DOCTYPE html>
       <span class="slide-clock">7:55 – 9:15 (1 min 20 s)</span>
     </div>
     <div class="speech">
-      <p>«Para terminar, resumimos tres ideas principales.</p>
-      <p>En resultados, hemos completado todo el sistema en ROS 2 bajo el milisegundo por ciclo, con 100% en 20 rutas nuevas, 98% en 100 escenarios inéditos y cero colisiones en las 600 pruebas acumuladas.</p>
-      <p>En aprendizajes, comprobamos que medir solo el error sobre datos grabados engaña por culpa de la confusión causal —hay que validar siempre conduciendo en directo— y que separar memoria espacial viva y control neuronal rápido resuelve laberintos complejos.</p>
-      <p>Por último, en nuestras pruebas de estrés detectamos que, si las ruedas patinan mucho sin corrección, el mapa en vivo se deforma al cabo de muchos metros; por eso el siguiente paso para llevarlo al robot físico real será integrarlo con localización SLAM continua por láser. Muchas gracias, quedamos a vuestra disposición para cualquier pregunta.»</p>
+      <p>«Para cerrar, tres conclusiones clave:</p>
+      <ul class="steps">
+        <li><strong>Resultados:</strong> todo corre en ROS 2 bajo 1 milisegundo, con 100% en 20 rutas nuevas, 98% en 100 escenarios y cero choques en 600 pruebas.</li>
+        <li><strong>Aprendizajes:</strong> en imitación no basta medir el error en datos grabados, hay que probar en directo para evitar atajos; y separar mapa vivo y red rápida resuelve laberintos.</li>
+        <li><strong>Futuro:</strong> si las ruedas patinan mucho sin corrección, el mapa en vivo se deforma con los metros. El siguiente paso para un robot físico real es conectarlo con SLAM por láser.</li>
+      </ul>
+      <p>Muchas gracias, quedamos atentos a vuestras preguntas.»</p>
     </div>
   </div>
 
