@@ -317,15 +317,15 @@
               </defs>
 
               <!-- Fila superior: Objetivo y Definición (compacto, 0 redundancia) -->
-              <rect x="12" y="10" width="556" height="90" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
-              <text x="32" y="33" font-size="11.5" font-weight="700" fill="#0369a1">1º · OBJETIVO DEL PROYECTO</text>
-              <text x="32" y="56" font-size="12.5" fill="#0f172a">Sustituir el navegador con mapa (~36 ms) por una IA que</text>
-              <text x="32" y="78" font-size="12.5" font-weight="700" fill="#0369a1">conduzca sin mapa viendo solo su láser en &lt; 1 ms.</text>
+              <rect x="12" y="10" width="556" height="86" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+              <text x="32" y="34" font-size="11.5" font-weight="700" fill="#0369a1">1º · OBJETIVO DEL PROYECTO</text>
+              <text x="32" y="57" font-size="12.5" fill="#0f172a">Sustituir el navegador clásico (con mapa previo, ~36 ms) por una IA que</text>
+              <text x="32" y="77" font-size="12.5" font-weight="700" fill="#0369a1">conduzca en mundos nuevos solo mirando su láser en &lt; 1 ms y sin chocar.</text>
 
-              <rect x="592" y="10" width="556" height="90" rx="12" fill="#e0f2fe" stroke="#7dd3fc" stroke-width="1.5"/>
-              <text x="612" y="33" font-size="11.5" font-weight="700" fill="#0369a1">2º · ¿QUÉ ES EL APRENDIZAJE POR IMITACIÓN?</text>
-              <text x="612" y="56" font-size="12.5" fill="#0f172a">Sin reglas manuales ni choques: grabamos a un piloto</text>
-              <text x="612" y="78" font-size="12.5" font-weight="700" fill="#0369a1">experto y la red imita sus giros ante el láser.</text>
+              <rect x="592" y="10" width="556" height="86" rx="12" fill="#e0f2fe" stroke="#7dd3fc" stroke-width="1.5"/>
+              <text x="612" y="34" font-size="11.5" font-weight="700" fill="#0369a1">2º · ¿QUÉ ES EL APRENDIZAJE POR IMITACIÓN?</text>
+              <text x="612" y="57" font-size="12.5" fill="#0f172a">En vez de programar reglas o aprender a golpes, grabamos a un piloto</text>
+              <text x="612" y="77" font-size="12.5" font-weight="700" fill="#0369a1">experto y la red aprende a imitar sus giros ante la misma vista del láser.</text>
 
               <!-- Contenedor del flujo 4 pasos -->
               <rect x="12" y="114" width="1136" height="290" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
@@ -481,7 +481,7 @@
 
         <div class="media-layout">
           <div class="vid-plate">
-            <video id="s3-vid" autoplay muted loop playsinline preload="auto" src="figures/robot_xai_neural_brain.mp4"></video>
+            <video id="s3-vid" muted loop playsinline preload="auto" data-src="figures/robot_xai_neural_brain.mp4"></video>
           </div>
 
           <div class="card">
@@ -518,7 +518,7 @@
 
         <div class="media-layout">
           <div class="vid-plate">
-            <video id="s4-video" autoplay muted loop playsinline preload="auto" src="figures/robot_il_closed_loop_demo.mp4"></video>
+            <video id="s4-video" muted loop playsinline preload="auto" data-src="figures/robot_il_closed_loop_demo.mp4"></video>
           </div>
 
           <div class="card">
@@ -555,7 +555,7 @@
 
         <div class="media-layout">
           <div class="vid-plate">
-            <video id="s5-video" autoplay muted loop playsinline preload="auto" poster="figures/robot_multi_scenarios_parallel.png" src="figures/robot_multi_scenarios_parallel.mp4"></video>
+            <video id="s5-video" muted loop playsinline preload="auto" poster="figures/robot_multi_scenarios_parallel.png" data-src="figures/robot_multi_scenarios_parallel.mp4"></video>
           </div>
 
           <div class="card evo-card">
@@ -712,17 +712,50 @@
       const dots = Array.from(document.querySelectorAll(".dot-btn"));
       let cur = 0;
 
-      function pauseVideosExcept(keep) {
-        document.querySelectorAll("video").forEach(v => {
-          if (v === keep) {
-            try { v.currentTime = 0; } catch (_) {}
+      function startActiveVideo(v) {
+        if (!v) return;
+        const targetSrc = v.dataset.src;
+        const tryPlay = () => {
+          if (v.closest(".slide.active") && v.paused) {
             const p = v.play();
             if (p && p.catch) p.catch(() => {});
-          } else if (!v.paused) {
-            v.pause();
+          }
+        };
+        if (targetSrc && v.getAttribute("src") !== targetSrc) {
+          v.src = targetSrc;
+          v.load();
+          v.addEventListener("canplay", () => requestAnimationFrame(tryPlay), { once: true });
+        } else if (v.readyState >= 2) {
+          try { if (v.currentTime > 0.35) v.currentTime = 0.05; } catch (_) {}
+          requestAnimationFrame(tryPlay);
+        } else {
+          v.addEventListener("canplay", () => requestAnimationFrame(tryPlay), { once: true });
+        }
+      }
+
+      function pauseVideosExcept(keep) {
+        document.querySelectorAll(".slide video").forEach(v => {
+          if (v !== keep) {
+            if (!v.paused) v.pause();
+            if (v.hasAttribute("src")) {
+              v.removeAttribute("src");
+              v.load();
+            }
           }
         });
+        if (keep) requestAnimationFrame(() => startActiveVideo(keep));
       }
+
+      document.querySelectorAll(".slide video").forEach(v => {
+        v.addEventListener("click", () => { if (v.paused) { const p = v.play(); if (p && p.catch) p.catch(() => {}); } });
+        v.addEventListener("error", () => {
+          if (v.closest(".slide.active") && v.dataset.src && !v.dataset.retried) {
+            v.dataset.retried = "1";
+            v.src = v.dataset.src;
+            v.load();
+          }
+        });
+      });
 
       function go(idx) {
         cur = Math.max(0, Math.min(slides.length - 1, idx));

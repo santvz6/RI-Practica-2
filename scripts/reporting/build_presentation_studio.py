@@ -498,7 +498,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
         <div class="media-layout">
           <div class="vid-plate">
-            <video id="s3-vid" autoplay muted loop playsinline preload="auto" src="figures/robot_xai_neural_brain.mp4"></video>
+            <video id="s3-vid" muted loop playsinline preload="auto" data-src="figures/robot_xai_neural_brain.mp4"></video>
           </div>
 
           <div class="card">
@@ -535,7 +535,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
         <div class="media-layout">
           <div class="vid-plate">
-            <video id="s4-video" autoplay muted loop playsinline preload="auto" src="figures/robot_il_closed_loop_demo.mp4"></video>
+            <video id="s4-video" muted loop playsinline preload="auto" data-src="figures/robot_il_closed_loop_demo.mp4"></video>
           </div>
 
           <div class="card">
@@ -572,7 +572,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
         <div class="media-layout">
           <div class="vid-plate">
-            <video id="s5-video" autoplay muted loop playsinline preload="auto" poster="figures/robot_multi_scenarios_parallel.png" src="figures/robot_multi_scenarios_parallel.mp4"></video>
+            <video id="s5-video" muted loop playsinline preload="auto" poster="figures/robot_multi_scenarios_parallel.png" data-src="figures/robot_multi_scenarios_parallel.mp4"></video>
           </div>
 
           <div class="card evo-card">
@@ -729,17 +729,50 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const dots = Array.from(document.querySelectorAll(".dot-btn"));
       let cur = 0;
 
-      function pauseVideosExcept(keep) {
-        document.querySelectorAll("video").forEach(v => {
-          if (v === keep) {
-            try { v.currentTime = 0; } catch (_) {}
+      function startActiveVideo(v) {
+        if (!v) return;
+        const targetSrc = v.dataset.src;
+        const tryPlay = () => {
+          if (v.closest(".slide.active") && v.paused) {
             const p = v.play();
             if (p && p.catch) p.catch(() => {});
-          } else if (!v.paused) {
-            v.pause();
+          }
+        };
+        if (targetSrc && v.getAttribute("src") !== targetSrc) {
+          v.src = targetSrc;
+          v.load();
+          v.addEventListener("canplay", () => requestAnimationFrame(tryPlay), { once: true });
+        } else if (v.readyState >= 2) {
+          try { if (v.currentTime > 0.35) v.currentTime = 0.05; } catch (_) {}
+          requestAnimationFrame(tryPlay);
+        } else {
+          v.addEventListener("canplay", () => requestAnimationFrame(tryPlay), { once: true });
+        }
+      }
+
+      function pauseVideosExcept(keep) {
+        document.querySelectorAll(".slide video").forEach(v => {
+          if (v !== keep) {
+            if (!v.paused) v.pause();
+            if (v.hasAttribute("src")) {
+              v.removeAttribute("src");
+              v.load();
+            }
           }
         });
+        if (keep) requestAnimationFrame(() => startActiveVideo(keep));
       }
+
+      document.querySelectorAll(".slide video").forEach(v => {
+        v.addEventListener("click", () => { if (v.paused) { const p = v.play(); if (p && p.catch) p.catch(() => {}); } });
+        v.addEventListener("error", () => {
+          if (v.closest(".slide.active") && v.dataset.src && !v.dataset.retried) {
+            v.dataset.retried = "1";
+            v.src = v.dataset.src;
+            v.load();
+          }
+        });
+      });
 
       function go(idx) {
         cur = Math.max(0, Math.min(slides.length - 1, idx));
